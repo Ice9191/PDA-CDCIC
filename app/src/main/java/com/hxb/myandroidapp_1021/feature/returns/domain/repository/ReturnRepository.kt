@@ -12,5 +12,10 @@ interface ReturnRepository {
 
     suspend fun loadScanOrder(): ReturnOrder
 
+    /**
+     * 查询原始 EPC 绑定的业务 RFID 编码，供扫描页 RFID 核对使用。
+     */
+    suspend fun findRfidByEpc(epc: String): String?
+
     suspend fun submitPutaway(request: ReturnConfirmRequest): Boolean
 }

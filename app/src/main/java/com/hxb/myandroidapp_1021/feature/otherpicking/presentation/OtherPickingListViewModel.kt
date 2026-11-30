@@ -26,7 +26,7 @@ class OtherPickingListViewModel @Inject constructor(
     val uiState: StateFlow<OtherPickingListUiState> = _uiState.asStateFlow()
 
     /**
-     * 刷新列表；首次进入由 PullToRefresh 在页面完全展示后自动触发。
+     * 刷新列表；首次进入由 PullToRefresh 自动触发。
      * 临时借出生成的临时拣选单不在仓库加载结果里，刷新后需要保留，避免被覆盖。
      */
     fun refresh() {

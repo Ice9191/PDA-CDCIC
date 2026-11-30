@@ -21,7 +21,7 @@ data class PickingToolScanItem(
 )
 
 /**
- * 前端扫描状态；单据和明细是接口数据，加载标记及筛选列表只供页面使用。
+ * 前端扫描状态；单据和明细是接口数据，加载标记、筛选列表、盘存状态和提示只供页面使用。
  */
 data class PickingScanUiState(
     val isLoading: Boolean = false,
@@ -30,7 +30,10 @@ data class PickingScanUiState(
     val showConfirmDrawer: Boolean = false,
     val isSubmitting: Boolean = false,
     val submitSucceeded: Boolean = false,
-    val submitError: String? = null
+    val submitError: String? = null,
+    val isScanning: Boolean = false,
+    val notificationMessage: String? = null,
+    val notificationId: Int = 0
 ) {
     val readList: List<PickingToolScanItem> get() = tools.filter { it.isRead }
     val unreadList: List<PickingToolScanItem> get() = tools.filterNot { it.isRead }

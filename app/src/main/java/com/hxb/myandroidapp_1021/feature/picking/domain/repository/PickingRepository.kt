@@ -15,6 +15,11 @@ interface PickingRepository {
     suspend fun loadScanOrder(): PickingOrder
 
     /**
+     * 查询原始 EPC 绑定的业务 RFID 编码。
+     */
+    suspend fun findRfidByEpc(epc: String): String?
+
+    /**
      * 提交本批次拣选，返回是否成功。
      */
     suspend fun submitPicking(request: PickingConfirmRequest): Boolean

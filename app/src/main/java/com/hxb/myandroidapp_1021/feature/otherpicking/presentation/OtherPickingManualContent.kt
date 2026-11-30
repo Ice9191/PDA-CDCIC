@@ -28,7 +28,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 
 /**
- * 其他拣选的人工拣选页；按已读取/未读取分页，勾选后人工读取或取消读取。
+ * 其他拣选的人工拣选页；按已拣选/未拣选分页，勾选后人工读取或取消读取。
  */
 @SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
@@ -68,7 +68,7 @@ fun OtherPickingManualContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            val tabLabels = listOf("已读取 ${readList.size}", "未读取 ${unreadList.size}")
+            val tabLabels = listOf("已拣选 ${readList.size}", "未拣选 ${unreadList.size}")
             ScanTabs(
                 labels = tabLabels,
                 selectedIndex = selectedTab,
@@ -79,7 +79,7 @@ fun OtherPickingManualContent(
             OrderList(
                 orders = visibleTools,
                 listState = listState,
-                emptyText = if (selectedTab == 0) "暂无已读取工具" else "暂无未读取工具",
+                emptyText = if (selectedTab == 0) "暂无已拣选工具" else "暂无未拣选工具",
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

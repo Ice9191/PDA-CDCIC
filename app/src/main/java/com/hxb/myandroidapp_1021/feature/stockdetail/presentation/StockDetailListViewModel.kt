@@ -25,7 +25,7 @@ class StockDetailListViewModel @Inject constructor(
     val uiState: StateFlow<StockDetailListUiState> = _uiState.asStateFlow()
 
     /**
-     * 加载库存明细：首次进入由下拉刷新容器在页面完全展示后自动触发，手动下拉复用同一入口。
+     * 加载库存明细：首次进入由下拉刷新容器自动触发，手动下拉复用同一入口。
      */
     fun refresh() {
         if (_uiState.value.isRefreshing) return

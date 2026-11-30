@@ -167,6 +167,16 @@ private fun DateFilterButton(
                             fontSize = 18.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        // 置空：清掉当前正在编辑的开始或结束日期，仍按取消关闭本次日历
+                        TextButton(
+                            shape = RoundedCornerShape(4.dp),
+                            onClick = {
+                                onSelect("")
+                                showPicker = false
+                            }
+                        ) {
+                            Text("置空", color = MaterialTheme.colorScheme.error)
+                        }
                         TextButton(
                             shape = RoundedCornerShape(4.dp),
                             onClick = { showPicker = false }

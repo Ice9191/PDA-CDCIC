@@ -23,7 +23,7 @@ class ReturnListViewModel @Inject constructor(
     val uiState: StateFlow<ReturnListUiState> = _uiState.asStateFlow()
 
     /**
-     * 首次进入由 PullToRefresh 在页面完全展示后自动触发一次下拉刷新，加载期间保留已有列表，完成后统一替换。
+     * 首次进入由 PullToRefresh 自动触发一次下拉刷新，加载期间保留已有列表，完成后统一替换。
      */
     fun refresh() {
         if (_uiState.value.isRefreshing) return

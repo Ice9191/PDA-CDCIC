@@ -31,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,7 +44,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * 通用下拉刷新容器：管理下拉状态、首次自动刷新、刷新完成提示和刷新头部高度。
  * content 必须把 refreshHeader 放到可滚动列表的第一个位置，头部展开时才能推动列表数据。
  * hasLoaded 用于首次自动下拉和刷新完成判断；autoRefresh 为 false 时跳过首次自动刷新。
- * 首次自动刷新会等待页面完全进入窗口后再开始，避免页面转场过程中就展开刷新头部。
+ * 首次进入组合时触发自动刷新，由刷新状态驱动头部展开。
+ * 手动下拉暂时只回弹，不调用刷新回调，不对数据做任何操作。
  */
 @Composable
 fun PullToRefresh(
@@ -61,15 +60,11 @@ fun PullToRefresh(
     var wasRefreshing by remember { mutableStateOf(false) }
     var showCompleted by remember { mutableStateOf(false) }
     var completedLabel by remember { mutableStateOf(false) }
-    var isPageFullyVisible by remember { mutableStateOf(false) }
     val pullProgress = pullState.distanceFraction.coerceIn(0f, 1f)
     val refreshingForUi = isRefreshing || wasRefreshing
 
-    LaunchedEffect(isPageFullyVisible) {
-        if (autoRefresh && isPageFullyVisible && !hasLoaded && !isRefreshing) {
-            delay(100.milliseconds)
-            pullState.animateToThreshold()
-            delay(300.milliseconds)
+    LaunchedEffect(Unit) {
+        if (autoRefresh && !hasLoaded && !isRefreshing) {
             onRefresh()
         }
     }
@@ -90,16 +85,12 @@ fun PullToRefresh(
         }
     }
 
+    // 手势刷新与首次加载隔离：手动下拉仅回弹，只有首次加载的 LaunchedEffect 会调用 onRefresh。
     PullToRefreshBox(
         isRefreshing = refreshingForUi || showCompleted,
-        onRefresh = onRefresh,
+        onRefresh = {},
         state = pullState,
-        modifier = modifier.onGloballyPositioned { coordinates ->
-            // 页面完全进入窗口后再自动下拉，避免页面还在转场时就开始刷新
-            if (!isPageFullyVisible && coordinates.positionInWindow().x <= 0.5f) {
-                isPageFullyVisible = true
-            }
-        },
+        modifier = modifier,
         indicator = {}
     ) {
         content {

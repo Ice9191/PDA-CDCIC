@@ -37,10 +37,9 @@ fun ReturnManualContent(
     onConfirmToggleRead: (Set<Int>) -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(1) }
     var selectedIds by remember(selectedTab) { mutableStateOf(emptySet<Int>()) }
     var showConfirmDialog by remember { mutableStateOf(false) }
-    // 仅待上架明细参与人工读取，损坏、待送检、已上架明细不进入上架流程
     val readList = uiState.readList.filter { it.canPutaway }
     val unreadList = uiState.unreadList.filter { it.canPutaway }
     val listState = rememberLazyListState()

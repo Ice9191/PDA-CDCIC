@@ -36,7 +36,8 @@ fun PickingManualContent(
     onConfirmToggleRead: (Set<Int>) -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    var selectedTab by remember { mutableIntStateOf(0) }
+    // 人工拣选默认打开“未拣选”（索引 1），与页面两个 Tab 的顺序一致
+    var selectedTab by remember { mutableIntStateOf(1) }
     var selectedIds by remember(selectedTab) { mutableStateOf(emptySet<Int>()) }
     var showConfirmDialog by remember { mutableStateOf(false) }
     val readList = uiState.readList
@@ -65,7 +66,7 @@ fun PickingManualContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            val tabLabels = listOf("已读取 ${readList.size}", "未读取 ${unreadList.size}")
+            val tabLabels = listOf("已拣选 ${readList.size}", "未拣选 ${unreadList.size}")
             ScanTabs(
                 labels = tabLabels,
                 selectedIndex = selectedTab,
@@ -76,7 +77,7 @@ fun PickingManualContent(
             OrderList(
                 orders = visibleTools,
                 listState = listState,
-                emptyText = if (selectedTab == 0) "暂无已读取工具" else "暂无未读取工具",
+                emptyText = if (selectedTab == 0) "暂无已拣选工具" else "暂无未拣选工具",
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

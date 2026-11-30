@@ -16,6 +16,16 @@ import kotlin.time.Duration.Companion.milliseconds
  * TODO: 字段未确定，模拟值需在接口字段确认后替换，时间格式需与后端统一。
  */
 class MockReturnRepository @Inject constructor() : ReturnRepository {
+    // 模拟建档绑定用 EPC 中的可打印 ASCII 文本作为业务 RFID 编码。
+    private val mockRfidBindings = mapOf(
+        "475730303430303034000000" to "GW0040004",
+        "475730303430303035000000" to "GW0040005",
+        "475730303430303033000000" to "GW0040003",
+        "475730303430303032000000" to "GW0040002"
+    )
+
+    override suspend fun findRfidByEpc(epc: String): String? = mockRfidBindings[epc]
+
     private val mockOrders = listOf(
         order(
             returnOrderNo = "GH20261111001",
@@ -44,7 +54,7 @@ class MockReturnRepository @Inject constructor() : ReturnRepository {
                 detail(
                     orderNo = "SJ20261111001",
                     lineNo = 2,
-                    rfid = "SJ202610270002-003",
+                    rfid = "GW0040002",
                     itemCode = "300203",
                     description = "绝缘操作杆",
                     unit = "件",
@@ -67,7 +77,7 @@ class MockReturnRepository @Inject constructor() : ReturnRepository {
                 detail(
                     orderNo = "SJ20261111001",
                     lineNo = 4,
-                    rfid = "SJ202610270002-005",
+                    rfid = "GW0040003",
                     itemCode = "300205",
                     description = "验电器 10kV",
                     unit = "支",
@@ -77,7 +87,7 @@ class MockReturnRepository @Inject constructor() : ReturnRepository {
                 detail(
                     orderNo = "SJ20261111001",
                     lineNo = 5,
-                    rfid = "SJ202610270002-006",
+                    rfid = "GW0040004",
                     itemCode = "300206",
                     description = "绝缘手套",
                     unit = "双",
@@ -97,7 +107,7 @@ class MockReturnRepository @Inject constructor() : ReturnRepository {
                 detail(
                     orderNo = "SJ20261112001",
                     lineNo = 1,
-                    rfid = "SJ202610280001-001",
+                    rfid = "GW0040005",
                     itemCode = "300301",
                     description = "安全带",
                     unit = "副",

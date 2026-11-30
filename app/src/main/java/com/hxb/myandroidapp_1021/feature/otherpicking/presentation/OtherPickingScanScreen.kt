@@ -99,7 +99,7 @@ fun OtherPickingScanScreen(
 }
 
 /**
- * 扫描内容：顶部单据信息、读取控制区与已读取/未读取分页，下方固定高度展示明细。
+ * 扫描内容：顶部单据信息、读取控制区与已拣选/未拣选分页，下方固定高度展示明细。
  */
 @Composable
 fun OtherPickingScanContent(
@@ -146,8 +146,8 @@ fun OtherPickingScanContent(
     }
     val tabLabels = listOf(
         "全部 ${uiState.tools.size}",
-        "已读取 ${uiState.readList.size}",
-        "未读取 ${uiState.unreadList.size}"
+        "已拣选 ${uiState.readList.size}",
+        "未拣选 ${uiState.unreadList.size}"
     )
 
     Scaffold(

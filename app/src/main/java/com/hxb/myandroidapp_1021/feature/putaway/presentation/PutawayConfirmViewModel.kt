@@ -3,6 +3,7 @@ package com.hxb.myandroidapp_1021.feature.putaway.presentation
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.core.rfid.ScanInput
 import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
@@ -15,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +29,8 @@ import javax.inject.Inject
 class PutawayConfirmViewModel @Inject constructor(
     private val putawayRepository: PutawayRepository,
     private val rfidScanner: RfidScanner,
-    private val barcodeScanner: BarcodeScanner
+    private val barcodeScanner: BarcodeScanner,
+    private val rfidScanSound: RfidScanSound
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PutawayConfirmUiState())
     val uiState: StateFlow<PutawayConfirmUiState> = _uiState.asStateFlow()
@@ -91,6 +94,8 @@ class PutawayConfirmViewModel @Inject constructor(
         if (previousListener?.isActive == true) return
         scanKeyJob = viewModelScope.launch {
             previousListener?.join()
+            val soundRequests = Channel<Unit>(Channel.UNLIMITED)
+            val soundPlayback = launch { rfidScanSound.playQueued(soundRequests) }
             val readerPreparation = launch {
                 try {
                     rfidScanner.prepareReader()
@@ -116,7 +121,7 @@ class PutawayConfirmViewModel @Inject constructor(
                     activeInput = input
                     scanJob = this@launch.launch {
                         when (input) {
-                            ScanInput.RFID -> scanInventory()
+                            ScanInput.RFID -> scanInventory { soundRequests.trySend(Unit) }
                             ScanInput.BARCODE -> scanLocation(onPutawayConfirmed)
                         }
                     }
@@ -126,6 +131,7 @@ class PutawayConfirmViewModel @Inject constructor(
             } catch (failure: Exception) {
                 showNotification(failure.message ?: "无法连接实体扫描键")
             } finally {
+                soundPlayback.cancel()
                 withContext(NonCancellable) {
                     scanJob?.cancelAndJoin()
                     scanJob = null
@@ -143,7 +149,7 @@ class PutawayConfirmViewModel @Inject constructor(
     /**
      * 持续盘存并标记读到的单件，待扫货位码后提交上架。
      */
-    private suspend fun scanInventory() {
+    private suspend fun scanInventory(onItemScanned: () -> Unit) {
         if (putawayJob?.isActive == true) return
         val candidates = _uiState.value.visibleDetails
             .map { it.detail }
@@ -160,6 +166,7 @@ class PutawayConfirmViewModel @Inject constructor(
                 if (rfid !in candidates || rfid in scannedRfids) return@collect
                 scannedRfids = scannedRfids + rfid
                 refreshDetails()
+                onItemScanned()
             }
         } catch (failure: CancellationException) {
             throw failure

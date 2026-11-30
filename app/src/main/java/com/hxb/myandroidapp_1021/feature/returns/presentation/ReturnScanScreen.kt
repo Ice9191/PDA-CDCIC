@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
@@ -58,7 +61,24 @@ fun ReturnScanScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
+    // 人工读取切换时不销毁扫描页的页签、内外两层滚动位置和已测高度
+    val scanStateHolder = rememberSaveableStateHolder()
     BackHandler(enabled = showManual) { showManual = false }
+    // 恢复时启动提示音队列并预加载；暂停或销毁时停止盘存并释放提示音
+    LifecycleResumeEffect(viewModel) {
+        viewModel.startScanSound()
+        onPauseOrDispose {
+            viewModel.stopRfidScan()
+            viewModel.stopScanSound()
+        }
+    }
+
+    // 实体侧边键/扳机只在扫描内容显示且页面 resumed 时监听，进入人工页或打开确认抽屉即注销
+    val listenScanKeys = !showManual && !uiState.showConfirmDrawer
+    LifecycleResumeEffect(viewModel, listenScanKeys) {
+        if (listenScanKeys) viewModel.startScanKeyListener()
+        onPauseOrDispose { viewModel.stopScanKeyListener() }
+    }
 
     if (showManual) {
         ReturnManualContent(
@@ -68,14 +88,21 @@ fun ReturnScanScreen(
             onConfirmToggleRead = viewModel::toggleRead
         )
     } else {
-        ReturnScanContent(
-            uiState = uiState,
-            onManualClick = { showManual = true },
-            onToolClick = viewModel::selectTool,
-            onNotificationDismiss = viewModel::onNotificationDismiss,
-            onBackClick = onBackClick,
-            onHomeClick = onHomeClick
-        )
+        scanStateHolder.SaveableStateProvider("scan") {
+            ReturnScanContent(
+                uiState = uiState,
+                onRfidScanClick = viewModel::toggleRfidScan,
+                onManualClick = {
+                    viewModel.stopScanKeyListener()
+                    viewModel.stopRfidScan()
+                    showManual = true
+                },
+                onToolClick = viewModel::selectTool,
+                onNotificationDismiss = viewModel::onNotificationDismiss,
+                onBackClick = onBackClick,
+                onHomeClick = onHomeClick
+            )
+        }
     }
 
     // 单条上架抽屉：只核对并提交当前选中的一条明细，成功后留在本页继续上架
@@ -130,6 +157,7 @@ fun ReturnScanScreen(
 @Composable
 fun ReturnScanContent(
     uiState: ReturnScanUiState,
+    onRfidScanClick: () -> Unit,
     onManualClick: () -> Unit,
     onToolClick: (Int) -> Unit,
     onNotificationDismiss: () -> Unit = {},
@@ -153,8 +181,11 @@ fun ReturnScanContent(
         DisplayField("最后更新时间", order?.updatedAt.orEmpty())
     )
     var selectedTab by rememberSaveable { mutableStateOf(ScanTab.All) }
-    var viewportHeight by remember { mutableIntStateOf(0) }
-    var controlsAndTabsHeight by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
+    val toolsListState = rememberLazyListState()
+    // 高度随页签保存，重挂载首帧用上次有效高度，避免 0.dp 把已恢复的滚动位置钳回顶部
+    var viewportHeight by rememberSaveable { mutableIntStateOf(0) }
+    var controlsAndTabsHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
     val listScrollConnection = remember {
@@ -196,6 +227,7 @@ fun ReturnScanContent(
                 .padding(paddingValues)
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .onSizeChanged { viewportHeight = it.height }
@@ -212,9 +244,14 @@ fun ReturnScanContent(
                             // === 2. 读取控制区：下一步已取消，逐条在抽屉确认 ===
                             ScanControlButtons(
                                 firstButton = ScanControlButton(
-                                    "RFID 扫描",
-                                    onClick = {},
-                                    enabled = false
+                                    text = if (uiState.isScanning) "停止扫描" else "RFID 扫描",
+                                    onClick = onRfidScanClick,
+                                    enabled = !uiState.isLoading,
+                                    containerColor = if (uiState.isScanning) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        null
+                                    }
                                 ),
                                 secondButton = ScanControlButton(
                                     "人工读取",
@@ -267,7 +304,8 @@ fun ReturnScanContent(
                                 ReturnDetailStatus.PENDING_INSPECTION -> AppColors.InspectionBackground
                                 else -> null
                             }
-                        }
+                        },
+                        listState = toolsListState
                     )
                 }
             }

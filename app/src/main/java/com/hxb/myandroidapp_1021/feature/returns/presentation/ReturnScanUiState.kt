@@ -20,6 +20,7 @@ data class ReturnScanUiState(
     val draftLocation: String = "",
     val isSubmitting: Boolean = false,
     val submitError: String? = null,
+    val isScanning: Boolean = false,
     val notificationMessage: String? = null,
     val notificationId: Int = 0
 ) {

@@ -19,7 +19,7 @@ class OverdueAlertListViewModel @Inject constructor(
     val uiState: StateFlow<OverdueAlertListUiState> = _uiState.asStateFlow()
 
     /**
-     * 加载告警记录：首次进入由下拉刷新容器在页面完全展示后自动触发，手动下拉复用同一入口。
+     * 加载告警记录：首次进入由下拉刷新容器自动触发，手动下拉复用同一入口。
      * 告警由系统定时任务生成，PDA 不提供处理入口。
      */
     fun refresh() {

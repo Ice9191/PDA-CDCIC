@@ -11,6 +11,16 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 class MockPickingRepository @Inject constructor() : PickingRepository {
+    // 模拟建档绑定用 EPC 中的可打印 ASCII 文本作为业务 RFID 编码。
+    private val mockRfidBindings = mapOf(
+        "475730303430303034000000" to "GW0040004",
+        "475730303430303035000000" to "GW0040005",
+        "475730303430303033000000" to "GW0040003",
+        "475730303430303032000000" to "GW0040002"
+    )
+
+    override suspend fun findRfidByEpc(epc: String): String? = mockRfidBindings[epc]
+
     // 初始状态：全部拣选单和拣选单明细均为未拣选
     private val mockOrders = listOf(
         PickingOrder(
@@ -45,7 +55,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                 PickingDetail(
                     orderNo = "JC20261028001",
                     lineNo = 2,
-                    rfid = "E280 0002",
+                    rfid = "GW0040002",
                     itemCode = "GJ-002",
                     description = "数字万用表",
                     unit = "件",
@@ -61,7 +71,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                 PickingDetail(
                     orderNo = "JC20261028001",
                     lineNo = 3,
-                    rfid = "E280 0003",
+                    rfid = "GW0040003",
                     itemCode = "GJ-003",
                     description = "游标卡尺",
                     unit = "件",
@@ -92,7 +102,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                 PickingDetail(
                     orderNo = "JC20261028002",
                     lineNo = 1,
-                    rfid = "E280 0004",
+                    rfid = "GW0040004",
                     itemCode = "GJ-004",
                     description = "液压钳",
                     unit = "件",
@@ -108,7 +118,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                 PickingDetail(
                     orderNo = "JC20261028002",
                     lineNo = 2,
-                    rfid = "E280 0005",
+                    rfid = "GW0040005",
                     itemCode = "GJ-005",
                     description = "剥线钳",
                     unit = "件",

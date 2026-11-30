@@ -210,6 +210,7 @@ fun PickingListContent(
                         header = refreshHeader
                     ) { order ->
                         val selected = uiState.selectedOrderNo == order.orderNo
+                        val closed = order.status == PickingStatus.CLOSED
                         val lift by animateDpAsState(
                             targetValue = if (selected) 2.dp else 0.dp,
                             label = "pickingCardLift"
@@ -261,7 +262,12 @@ fun PickingListContent(
                                             Text(
                                                 text = order.status.label,
                                                 fontSize = 13.sp,
-                                                color = MaterialTheme.colorScheme.primary,
+                                                // 已关闭单据状态用主题 error 红色，其他状态保持原有主色
+                                                color = if (closed) {
+                                                    MaterialTheme.colorScheme.error
+                                                } else {
+                                                    MaterialTheme.colorScheme.primary
+                                                },
                                                 maxLines = 1
                                             )
                                             Button(
@@ -316,7 +322,11 @@ fun PickingListContent(
                                                 Text(
                                                     text = field.value,
                                                     fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    color = if (closed && field.label == "单据状态") {
+                                                        MaterialTheme.colorScheme.error
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
                                                     maxLines = 1,
                                                     modifier = Modifier
                                                         .padding(start = 16.dp)

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +37,7 @@ import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
  * 展示任意工具类型，字段和读取状态由调用页面映射。
  * 传入 selectedTool 与 onItemClick 时卡片可点击选中，badge 用于展示好坏件等标记。
  * 状态胶囊默认按读取状态着色；传入 statusContentColor/statusContainerColor 可按业务状态覆盖。
+ * listState 由页面传入时，页面往返后仍保留内层列表的滚动位置。
  */
 @SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
@@ -53,10 +56,12 @@ fun <T> ToolsScanList(
     onItemClick: ((T) -> Unit)? = null,
     badge: ((T) -> String?)? = null,
     statusContentColor: ((T) -> Color?)? = null,
-    statusContainerColor: ((T) -> Color?)? = null
+    statusContainerColor: ((T) -> Color?)? = null,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val textGray = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)

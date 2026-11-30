@@ -16,18 +16,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 
 /**
- * 按钮文字、可用状态和点击事件由调用页面提供。
+ * 按钮文字、可用状态、点击事件和首按钮容器色由调用页面提供。
  */
 data class ScanControlButton(
     val text: String,
     val onClick: () -> Unit,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    // 首按钮容器色：为 null 时用主题蓝，扫描进行中由页面传主题 error
+    val containerColor: Color? = null
 )
 
 @Composable
@@ -53,7 +56,10 @@ fun ScanControlButtons(
                 .weight(1f)
                 .height(44.dp),
             contentPadding = PaddingValues(4.dp),
-            shape = RoundedCornerShape(4.dp)
+            shape = RoundedCornerShape(4.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = firstButton.containerColor ?: themeBlue
+            )
         ) {
             Text(
                 text = firstButton.text,
