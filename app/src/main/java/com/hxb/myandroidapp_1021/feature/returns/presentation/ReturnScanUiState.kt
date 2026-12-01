@@ -18,6 +18,8 @@ data class ReturnScanUiState(
     val selectedLineId: Int? = null,
     val showConfirmDrawer: Boolean = false,
     val draftLocation: String = "",
+    // 货位码光学扫码进行中：只驱动「请扫描货位码」的描边动画与提示，不复用列表 RFID 的 isScanning
+    val isLocationScanning: Boolean = false,
     val isSubmitting: Boolean = false,
     val submitError: String? = null,
     val isScanning: Boolean = false,

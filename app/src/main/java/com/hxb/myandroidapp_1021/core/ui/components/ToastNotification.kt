@@ -41,7 +41,7 @@ fun ToastNotification(
     notificationId: Int,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    duration: Duration = 1.seconds
+    duration: Duration = 2.seconds
 ) {
     var displayedMessage by remember { mutableStateOf(message.orEmpty()) }
     LaunchedEffect(message, notificationId) {

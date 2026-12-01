@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.hxb.myandroidapp_1021.core.ui.common.inputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import kotlin.time.Duration.Companion.seconds
@@ -186,7 +187,7 @@ fun LoginContent(
                         OutlinedTextField(
                             value = uiState.username,
                             onValueChange = onUsernameChange,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().inputFocusDismissal(),
                             placeholder = { Text("请输入账号") },
                             isError = uiState.usernameError,
                             leadingIcon = {
@@ -213,7 +214,7 @@ fun LoginContent(
                         OutlinedTextField(
                             value = uiState.password,
                             onValueChange = onPasswordChange,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().inputFocusDismissal(),
                             placeholder = { Text("请输入密码") },
                             isError = uiState.passwordError,
                             leadingIcon = {

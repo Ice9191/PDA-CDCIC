@@ -38,19 +38,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
 import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButtons
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.ToolsScanList
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.TopInfo
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnDetailStatus
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
 
 @Composable
 fun ReturnScanScreen(
@@ -64,17 +64,18 @@ fun ReturnScanScreen(
     // 人工读取切换时不销毁扫描页的页签、内外两层滚动位置和已测高度
     val scanStateHolder = rememberSaveableStateHolder()
     BackHandler(enabled = showManual) { showManual = false }
-    // 恢复时启动提示音队列并预加载；暂停或销毁时停止盘存并释放提示音
+    // 恢复时启动提示音队列并预加载；暂停或销毁时停止扫描并释放提示音
     LifecycleResumeEffect(viewModel) {
         viewModel.startScanSound()
         onPauseOrDispose {
-            viewModel.stopRfidScan()
+            viewModel.stopScan()
             viewModel.stopScanSound()
         }
     }
 
-    // 实体侧边键/扳机只在扫描内容显示且页面 resumed 时监听，进入人工页或打开确认抽屉即注销
-    val listenScanKeys = !showManual && !uiState.showConfirmDrawer
+    // 实体侧边键/扳机只在扫描内容显示且页面 resumed 时监听，进入人工页即注销；抽屉开关不重注册，
+    // 按键由 ViewModel 按最新抽屉状态分流：列表页 RFID 键启停盘存，确认抽屉只处理条码键
+    val listenScanKeys = !showManual
     LifecycleResumeEffect(viewModel, listenScanKeys) {
         if (listenScanKeys) viewModel.startScanKeyListener()
         onPauseOrDispose { viewModel.stopScanKeyListener() }
@@ -94,7 +95,7 @@ fun ReturnScanScreen(
                 onRfidScanClick = viewModel::toggleRfidScan,
                 onManualClick = {
                     viewModel.stopScanKeyListener()
-                    viewModel.stopRfidScan()
+                    viewModel.stopScan()
                     showManual = true
                 },
                 onToolClick = viewModel::selectTool,
@@ -119,37 +120,43 @@ fun ReturnScanScreen(
             onConfirm = { viewModel.confirmPutaway(flowViewModel::updateOrder) },
             onDismiss = viewModel::dismissConfirmDrawer
         ) {
-            DrawerFieldRow("物资编码", selectedTool.itemCode)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                DrawerFieldRow("物资编码", selectedTool.itemCode)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "物资描述",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        selectedTool.description,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                DrawerFieldRow("RFID编码", selectedTool.rfid)
+                // 实际货位是明细字段，本次由货位码扫描或键盘输入确定，提交时随明细上报
                 Text(
-                    "物资描述",
+                    "实际货位",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    selectedTool.description,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                InputFieldOne(
+                    value = uiState.draftLocation,
+                    onValueChange = viewModel::onDraftLocationChange,
+                    placeholder = "请扫描货位码",
+                    scanningPlaceholder = if (uiState.isLocationScanning) "正在扫描货位码..." else null,
+                    showSearchIcon = false,
+                    horizontalPadding = 0.dp
                 )
             }
-            DrawerFieldRow("RFID编码", selectedTool.rfid)
-            // 实际货位是明细字段，默认带出单据货位，允许按实际存放位置修改
-            Text(
-                "实际货位",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            InputFieldOne(
-                value = uiState.draftLocation,
-                onValueChange = viewModel::onDraftLocationChange,
-                placeholder = "请扫描货位码",
-                showSearchIcon = false,
-                horizontalPadding = 0.dp
-            )
         }
     }
 }
@@ -215,7 +222,7 @@ fun ReturnScanContent(
         containerColor = bgColor,
         topBar = {
             TopAppBar(
-                title = "工单归还上架",
+                title = "扫描归还上架",
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick
             )

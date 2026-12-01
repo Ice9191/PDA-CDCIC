@@ -58,10 +58,7 @@ fun ManualScanCard(
             .offset(y = -lift),
         shape = shape,
         color = containerColor,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) themeBlue else MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = if (selected) BorderStroke(2.dp, themeBlue) else null,
         shadowElevation = lift * 2
     ) {
         Column(

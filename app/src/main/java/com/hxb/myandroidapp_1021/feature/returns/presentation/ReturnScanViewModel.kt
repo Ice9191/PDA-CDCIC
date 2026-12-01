@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.core.rfid.ScanInput
+import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnOrder
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +34,7 @@ import javax.inject.Inject
 class ReturnScanViewModel @Inject constructor(
     private val returnRepository: ReturnRepository,
     private val rfidScanner: RfidScanner,
+    private val barcodeScanner: BarcodeScanner,
     private val rfidScanSound: RfidScanSound
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ReturnScanUiState(isLoading = true))
@@ -39,6 +42,9 @@ class ReturnScanViewModel @Inject constructor(
 
     // 同一时间只保留一笔盘存任务，旧任务清理完成前不会启动新任务
     private var scanJob: Job? = null
+
+    // 确认抽屉的光学扫码任务；取消中的任务仍算未清理，不与下一次条码按键或盘存重叠
+    private var barcodeJob: Job? = null
 
     // 提示音请求队列随页面 resumed 生命周期创建，盘存任务只负责入队
     private var soundRequests: Channel<Unit>? = null
@@ -71,10 +77,10 @@ class ReturnScanViewModel @Inject constructor(
     }
 
     /**
-     * 从列表进入扫描页时切换单据，先停止盘存，再按该单据明细重建扫描视图并清空上次读取结果。
+     * 从列表进入扫描页时切换单据，先停止扫描，再按该单据明细重建扫描视图并清空上次读取结果。
      */
     fun selectOrder(order: ReturnOrder) {
-        stopRfidScan()
+        stopScan()
         _uiState.update { it.withOrder(order) }
     }
 
@@ -86,7 +92,7 @@ class ReturnScanViewModel @Inject constructor(
         // 损坏、待送检明细没有系统推荐货位，也不能进入上架抽屉
         if (!tool.canPutaway) return
         // 只对可上架的明细停止盘存，打开抽屉后确认中的明细不再被中途读签改变
-        stopRfidScan()
+        stopScan()
         _uiState.update {
             it.copy(
                 selectedLineId = lineNo,
@@ -105,6 +111,8 @@ class ReturnScanViewModel @Inject constructor(
      * 关闭抽屉不提交，丢弃本次未保存的货位调整，保留已读取结果。
      */
     fun dismissConfirmDrawer() {
+        // 关闭抽屉即取消未完成的货位码扫码，避免迟到结果写回已关闭的抽屉
+        stopScan()
         _uiState.update { state ->
             if (state.isSubmitting) {
                 state
@@ -133,6 +141,8 @@ class ReturnScanViewModel @Inject constructor(
             _uiState.update { it.copy(submitError = "请先完成该器具的 RFID 核对") }
             return
         }
+        // 开始提交即停止扫码，避免迟到结果改动已提交的货位
+        stopScan()
         _uiState.update { it.copy(isSubmitting = true, submitError = null) }
         viewModelScope.launch {
             val success = returnRepository.submitPutaway(
@@ -225,18 +235,18 @@ class ReturnScanViewModel @Inject constructor(
      * RFID 按钮：空闲时开始盘存，盘存中再次点击停止。
      */
     fun toggleRfidScan() {
-        if (_uiState.value.isScanning) stopRfidScan() else startRfidScan()
+        if (_uiState.value.isScanning) stopScan() else startRfidScan()
     }
 
     /**
-     * 启动盘存：加载、确认、提交中或上一笔尚未清理完成时不启动，保证同一时间只有一笔。
+     * 启动盘存：加载、确认、提交中或上一笔扫描（盘存或光学扫码）尚未清理完成时不启动，保证同一时间只有一笔。
      * isScanning 在启动时同步置 true，只在任务 finally 清理完成后恢复；读签通知不再驱动按钮。
      * 读到的 EPC 只映射成业务 RFID 并标记当前单据的未读明细，不改明细业务状态、不提交。
      */
     private fun startRfidScan() {
         val state = _uiState.value
         if (state.isLoading || state.showConfirmDrawer || state.isSubmitting) return
-        if (scanJob?.isActive == true) return
+        if (scanJob?.isCompleted == false || barcodeJob?.isCompleted == false) return
         _uiState.update { it.copy(isScanning = true) }
         // UNDISPATCHED：任务创建后立即进入 try，即使马上被取消也一定会执行 finally 清理
         scanJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -261,10 +271,11 @@ class ReturnScanViewModel @Inject constructor(
     }
 
     /**
-     * 停止盘存：只取消任务，读头释放和按钮恢复由任务自己的 finally 完成。
+     * 停止扫描：取消盘存和货位码扫码任务，读头释放和按钮恢复由任务自己的 finally 完成。
      */
-    fun stopRfidScan() {
+    fun stopScan() {
         scanJob?.cancel()
+        barcodeJob?.cancel()
     }
 
     /**
@@ -288,8 +299,9 @@ class ReturnScanViewModel @Inject constructor(
     }
 
     /**
-     * 监听东集实体 UHF 侧边键和扳机：每次按下 RFID 键都复用屏幕按钮的 [toggleRfidScan]，
-     * 与按钮共享同一个 scanJob/isScanning，不建立第二条盘存流程；条码键不触发盘存。
+     * 监听东集实体 UHF 侧边键和扳机，按最新抽屉状态分流按键：
+     * 列表页 RFID 键复用屏幕按钮的 [toggleRfidScan]，与按钮共享同一个 scanJob/isScanning；
+     * 确认抽屉只处理条码键读取实际货位，RFID 键忽略，避免读签改变确认中的明细。
      * 长按去重由 RfidScannerImpl 完成，取消后由 callbackFlow 解绑实体键回调。
      */
     fun startScanKeyListener() {
@@ -299,7 +311,11 @@ class ReturnScanViewModel @Inject constructor(
             previousListener?.join()
             try {
                 rfidScanner.scanKeyInput().collect { input ->
-                    if (input == ScanInput.RFID) toggleRfidScan()
+                    if (_uiState.value.showConfirmDrawer) {
+                        if (input == ScanInput.BARCODE) startDraftLocationScan()
+                    } else if (input == ScanInput.RFID) {
+                        toggleRfidScan()
+                    }
                 }
             } catch (failure: CancellationException) {
                 throw failure
@@ -314,6 +330,51 @@ class ReturnScanViewModel @Inject constructor(
      */
     fun stopScanKeyListener() {
         scanKeyJob?.cancel()
+    }
+
+    /**
+     * 确认抽屉内按条码键：光学扫码读到的任意非空码都直接作为实际货位写入当前抽屉，
+     * 不做码制、格式或货位校验，也不自动上架；货位仍可用键盘人工调整。
+     * 打开抽屉时盘存已取消，这里先等它释放读头；光学扫码未清理时连按不再启动，避免抢占同一读头。
+     * 结果按启动时的明细核对，抽屉关闭、切换明细、提交中或页面暂停后到达的结果直接丢弃。
+     */
+    private fun startDraftLocationScan() {
+        val state = _uiState.value
+        if (!state.showConfirmDrawer || state.isSubmitting) return
+        if (barcodeJob?.isCompleted == false) return
+        val lineNo = state.selectedLineId ?: return
+        barcodeJob = viewModelScope.launch {
+            // 整轮扫码（等待盘存释放读头 + 光学解码）都标记为扫描中，取消、超时和异常由 finally 复原
+            try {
+                _uiState.update { it.copy(isLocationScanning = true) }
+                scanJob?.cancelAndJoin()
+                val code = try {
+                    barcodeScanner.scan {}
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    // 抽屉已关闭或切换明细时不再提示，避免影响其它页面
+                    if (isConfirmDrawerShown(lineNo)) showNotification(failure.message ?: "货位码扫描失败")
+                    return@launch
+                }
+                if (!isConfirmDrawerShown(lineNo)) return@launch
+                if (code == null) {
+                    showNotification("未读到货位码")
+                    return@launch
+                }
+                onDraftLocationChange(code)
+            } finally {
+                _uiState.update { it.copy(isLocationScanning = false) }
+            }
+        }
+    }
+
+    /**
+     * 确认抽屉是否仍是启动扫码时的明细：关闭、切换明细或已开始提交都视为失效。
+     */
+    private fun isConfirmDrawerShown(lineNo: Int): Boolean {
+        val state = _uiState.value
+        return state.showConfirmDrawer && !state.isSubmitting && state.selectedLineId == lineNo
     }
 
     /**

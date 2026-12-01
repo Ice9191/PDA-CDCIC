@@ -48,7 +48,7 @@ fun ReturnManualContent(
         containerColor = bgColor,
         topBar = {
             TopAppBar(
-                title = "工单归还上架",
+                title = "人工读取",
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick
             )

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
 
 /**
@@ -72,68 +73,70 @@ fun FormFilter(
         shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
         dragHandle = null
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .then(
-                    if (heightFraction != null) Modifier.fillMaxHeight(heightFraction) else Modifier
-                )
-                .imePadding()
-        ) {
-            Row(
+        InputFocusDismissal {
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onDismiss, shape = RoundedCornerShape(4.dp)) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    .then(
+                        if (heightFraction != null) Modifier.fillMaxHeight(heightFraction) else Modifier
                     )
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            if (heightFraction == null) {
-                Column(
+                    .imePadding()
+            ) {
+                Row(
                     Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(contentPadding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    content()
-                    error?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
+                    Text(title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = onDismiss, shape = RoundedCornerShape(4.dp)) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (heightFraction == null) {
+                    Column(
+                        Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(contentPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        content()
+                        error?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        FilterActionsRow(
+                            onReset = onReset,
+                            onConfirm = onConfirm,
+                            resetText = resetText,
+                            confirmText = confirmText,
+                            confirmEnabled = confirmEnabled
+                        )
+                    }
+                } else {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(contentPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        content()
+                        error?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     FilterActionsRow(
                         onReset = onReset,
                         onConfirm = onConfirm,
                         resetText = resetText,
                         confirmText = confirmText,
-                        confirmEnabled = confirmEnabled
+                        confirmEnabled = confirmEnabled,
+                        modifier = Modifier.padding(contentPadding)
                     )
                 }
-            } else {
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(contentPadding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    content()
-                    error?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilterActionsRow(
-                    onReset = onReset,
-                    onConfirm = onConfirm,
-                    resetText = resetText,
-                    confirmText = confirmText,
-                    confirmEnabled = confirmEnabled,
-                    modifier = Modifier.padding(contentPadding)
-                )
             }
         }
     }

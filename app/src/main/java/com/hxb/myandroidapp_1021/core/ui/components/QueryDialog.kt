@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
 
 /**
@@ -53,65 +54,67 @@ fun QueryDialog(
         onDismissRequest = onDismiss,
         modifier = modifier.imePadding()
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.9f),
-            shape = RectangleShape,
-            color = Color.White,
-            tonalElevation = 0.dp
-        ) {
-            Column(modifier = Modifier.padding(dialogPadding)) {
-                InputFieldOne(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = searchPlaceholder,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalPadding = 0.dp
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 280.dp)
-                ) {
-                    if (options.isEmpty()) {
-                        item {
-                            Text(
-                                text = emptyText,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp)
-                            )
-                        }
-                    } else {
-                        itemsIndexed(options) { index, option ->
-                            Column {
-                                if (index > 0) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                }
+        InputFocusDismissal {
+            Surface(
+                modifier = Modifier.fillMaxWidth(0.9f),
+                shape = RectangleShape,
+                color = Color.White,
+                tonalElevation = 0.dp
+            ) {
+                Column(modifier = Modifier.padding(dialogPadding)) {
+                    InputFieldOne(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        placeholder = searchPlaceholder,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalPadding = 0.dp
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp)
+                    ) {
+                        if (options.isEmpty()) {
+                            item {
                                 Text(
-                                    text = option,
+                                    text = emptyText,
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { onSelect(option) }
-                                        .padding(vertical = 12.dp)
+                                        .padding(vertical = 16.dp)
                                 )
+                            }
+                        } else {
+                            itemsIndexed(options) { index, option ->
+                                Column {
+                                    if (index > 0) {
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    }
+                                    Text(
+                                        text = option,
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelect(option) }
+                                            .padding(vertical = 12.dp)
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(shape = RoundedCornerShape(4.dp), onClick = onDismiss) {
-                        Text("取消", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(shape = RoundedCornerShape(4.dp), onClick = onDismiss) {
+                            Text("取消", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }

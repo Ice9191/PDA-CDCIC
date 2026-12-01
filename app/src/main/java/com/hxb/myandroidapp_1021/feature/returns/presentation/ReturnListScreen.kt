@@ -1,6 +1,5 @@
 package com.hxb.myandroidapp_1021.feature.returns.presentation
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -152,11 +151,7 @@ fun ReturnListContent(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RectangleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
+                                color = MaterialTheme.colorScheme.surface
                             ) {
                                 Column {
                                     Row(

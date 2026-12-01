@@ -231,11 +231,7 @@ fun PickingListContent(
                                     ),
                                 shape = RectangleShape,
                                 color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant
-                                ),
+                                border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                                 shadowElevation = lift * 2
                             ) {
                                 Column {

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
+import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
 
 /**
@@ -48,37 +49,39 @@ fun ConfirmDialog(
         onDismissRequest = onDismiss,
         modifier = modifier.wrapContentHeight()
     ) {
-        Surface(
-            shape = RectangleShape,
-            color = Color.White,
-            tonalElevation = 0.dp
-        ) {
-            Column(modifier = Modifier.padding(dialogPadding)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
-                    CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
-                    ) {
-                        Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                            content()
+        InputFocusDismissal {
+            Surface(
+                shape = RectangleShape,
+                color = Color.White,
+                tonalElevation = 0.dp
+            ) {
+                Column(modifier = Modifier.padding(dialogPadding)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                    ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
+                        CompositionLocalProvider(
+                            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Box(modifier = Modifier.padding(bottom = 16.dp)) {
+                                content()
+                            }
                         }
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(shape = RoundedCornerShape(4.dp), onClick = onDismiss) {
-                        Text(dismissText, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    TextButton(shape = RoundedCornerShape(4.dp), onClick = onConfirm) {
-                        Text(confirmText, color = MaterialTheme.colorScheme.primary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(shape = RoundedCornerShape(4.dp), onClick = onDismiss) {
+                            Text(dismissText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(shape = RoundedCornerShape(4.dp), onClick = onConfirm) {
+                            Text(confirmText, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }

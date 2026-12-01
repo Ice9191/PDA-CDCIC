@@ -1,6 +1,5 @@
 package com.hxb.myandroidapp_1021.feature.otherpicking.presentation
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -207,8 +206,7 @@ private fun OtherPickingCard(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RectangleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = MaterialTheme.colorScheme.surface
         ) {
             Column {
                 Row(
