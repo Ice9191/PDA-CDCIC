@@ -110,7 +110,7 @@ fun Modifier.inputFocusDismissal(): Modifier {
     val owner = LocalInputFocusOwner.current
     val field = remember { InputFocusTarget() }
     return if (owner == null) {
-        this5
+        this
     } else {
         this
             .onGloballyPositioned { field.coordinates = it }
