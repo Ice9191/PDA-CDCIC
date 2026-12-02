@@ -38,5 +38,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyAndroidApp-1021"
+rootProject.name = "PDA-CDCIC"
 include(":app")
