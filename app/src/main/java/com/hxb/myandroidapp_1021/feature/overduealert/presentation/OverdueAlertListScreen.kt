@@ -113,11 +113,6 @@ fun OverdueAlertListContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "告警记录",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
                         "已显示 ${uiState.filteredAlerts.size} 条",
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
