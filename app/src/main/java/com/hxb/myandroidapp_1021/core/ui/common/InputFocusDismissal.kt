@@ -1,10 +1,12 @@
 package com.hxb.myandroidapp_1021.core.ui.common
 
+import android.view.View
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -122,4 +124,34 @@ fun Modifier.inputFocusDismissal(): Modifier {
                 }
             }
     }
+}
+
+/**
+ * 把原生编辑框登记到所在窗口的失焦容器：聚焦时记录其装饰框坐标，失焦时只撤销自己的登记。
+ * 链式保留编辑框原有焦点监听，避免破坏输入会话与软键盘处理；外层没有 [InputFocusDismissal] 时不做任何处理。
+ */
+@Composable
+fun Modifier.inputFocusDismissal(nativeEditor: View?): Modifier {
+    val owner = LocalInputFocusOwner.current
+    val field = remember { InputFocusTarget() }
+    if (owner == null || nativeEditor == null) return this
+    DisposableEffect(nativeEditor) {
+        val previousListener = nativeEditor.onFocusChangeListener
+        val listener = View.OnFocusChangeListener { view, hasFocus ->
+            previousListener?.onFocusChange(view, hasFocus)
+            if (hasFocus) {
+                owner.focusedField = field
+            } else if (owner.focusedField === field) {
+                owner.focusedField = null
+            }
+        }
+        nativeEditor.onFocusChangeListener = listener
+        onDispose {
+            nativeEditor.onFocusChangeListener = previousListener
+            if (owner.focusedField === field) {
+                owner.focusedField = null
+            }
+        }
+    }
+    return this.onGloballyPositioned { field.coordinates = it }
 }
