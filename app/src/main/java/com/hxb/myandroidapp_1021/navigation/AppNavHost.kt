@@ -164,7 +164,16 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
             popExitTransition = { ExitTransition.None }
         ) { entry ->
             if (isSignedIn) {
+                val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
+                val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
+                val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
                 DashboardScreen { route ->
+                    // 仅从首页进入时清除加载标记，使列表页的下拉刷新重新触发；
+                    // 从确认页/工器具页返回列表页时不走这里，保留已加载状态。
+                    when (route) {
+                        TempBorrow -> borrowViewModel.markNotLoaded()
+                        TempReturn -> returnViewModel.markNotLoaded()
+                    }
                     navController.runFrom(entry) {
                         navController.navigate(route) { launchSingleTop = true }
                     }

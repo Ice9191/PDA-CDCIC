@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -34,10 +33,6 @@ fun TempReturnListScreen(
     onSelectOrder: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // ViewModel 跨页面复用，离开列表时清除加载标记，保证下次进入由 PullToRefresh 自动刷新。
-    DisposableEffect(Unit) {
-        onDispose { viewModel.markNotLoaded() }
-    }
     TempReturnListContent(
         state = state,
         onBackClick = onBackClick,
