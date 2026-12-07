@@ -1,14 +1,15 @@
 package com.hxb.myandroidapp_1021.feature.tempreturn.presentation
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -18,6 +19,7 @@ import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.core.ui.components.OrderList
 import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.components.TempListCard
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
@@ -32,16 +34,17 @@ fun TempReturnListScreen(
     onSelectOrder: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // 每次进入列表都重新读取共享数据，避免漏掉借出确认后新生成的归还单。
-    LaunchedEffect(Unit) {
-        viewModel.refresh()
+    // ViewModel 跨页面复用，离开列表时清除加载标记，保证下次进入由 PullToRefresh 自动刷新。
+    DisposableEffect(Unit) {
+        onDispose { viewModel.markNotLoaded() }
     }
     TempReturnListContent(
         state = state,
         onBackClick = onBackClick,
         onSelectOrder = onSelectOrder,
         onQueryChange = viewModel::onQueryChange,
-        onTabSelected = viewModel::onTabSelected
+        onTabSelected = viewModel::onTabSelected,
+        onRefresh = viewModel::refresh
     )
 }
 
@@ -51,7 +54,8 @@ fun TempReturnListContent(
     onBackClick: () -> Unit,
     onSelectOrder: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onTabSelected: (Int) -> Unit
+    onTabSelected: (Int) -> Unit,
+    onRefresh: () -> Unit
 ) {
     val listState = rememberLazyListState()
 
@@ -81,34 +85,45 @@ fun TempReturnListContent(
                 state.selectedTab,
                 onTabSelected
             )
-            OrderList(
-                orders = state.visibleOrders,
-                listState = listState,
-                emptyText = "",
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                key = { it.orderNo }
-            ) { current ->
-                TempListCard(
-                    title = current.orderNo,
-                    status = current.status.label,
-                    fields = listOf(
-                        DisplayField("来源借出单号", current.borrowOrderNo.ifBlank { "-" }),
-                        DisplayField("工单号", current.workOrderNo.ifBlank { "-" }),
-                        DisplayField("车间", current.workshop.ifBlank { "-" }),
-                        DisplayField("工班", current.workGroup.ifBlank { "-" }),
-                        DisplayField("借用人", current.borrower.ifBlank { "-" }),
-                        DisplayField("归还人", current.returner.ifBlank { "-" }),
-                        DisplayField("归还时间", current.returnTime.ifBlank { "-" })
-                    ),
-                    progress = OrderProgress(
-                        "归还进度",
-                        current.returnedCount,
-                        current.totalCount
-                    ),
-                    actionText = "查看单据",
-                    onAction = { onSelectOrder(current.orderNo) }
-                )
+            PullToRefresh(
+                isRefreshing = state.isRefreshing,
+                hasLoaded = state.hasLoaded,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) { refreshHeader ->
+                OrderList(
+                    orders = if (state.hasLoaded) state.visibleOrders else emptyList(),
+                    listState = listState,
+                    emptyText = "",
+                    modifier = Modifier.fillMaxSize(),
+                    key = { it.orderNo },
+                    header = refreshHeader
+                ) { current ->
+                    Box(Modifier.padding(bottom = 8.dp)) {
+                        TempListCard(
+                            title = current.orderNo,
+                            status = current.status.label,
+                            fields = listOf(
+                                DisplayField("来源借出单号", current.borrowOrderNo.ifBlank { "-" }),
+                                DisplayField("工单号", current.workOrderNo.ifBlank { "-" }),
+                                DisplayField("车间", current.workshop.ifBlank { "-" }),
+                                DisplayField("工班", current.workGroup.ifBlank { "-" }),
+                                DisplayField("借用人", current.borrower.ifBlank { "-" }),
+                                DisplayField("归还人", current.returner.ifBlank { "-" }),
+                                DisplayField("归还时间", current.returnTime.ifBlank { "-" })
+                            ),
+                            progress = OrderProgress(
+                                "归还进度",
+                                current.returnedCount,
+                                current.totalCount
+                            ),
+                            actionText = "查看单据",
+                            onAction = { onSelectOrder(current.orderNo) }
+                        )
+                    }
+                }
             }
         }
     }

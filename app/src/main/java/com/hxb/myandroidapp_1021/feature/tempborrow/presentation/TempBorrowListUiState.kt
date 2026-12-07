@@ -34,6 +34,8 @@ data class TempBorrowListUiState(
     val selectedRfids: Set<String> = emptySet(),
     val pickedRfids: Set<String> = emptySet(),
     val isSubmitting: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val hasLoaded: Boolean = false,
     val notificationMessage: String? = null,
     val notificationId: Int = 0,
     val workshopOptions: List<String> = emptyList(),

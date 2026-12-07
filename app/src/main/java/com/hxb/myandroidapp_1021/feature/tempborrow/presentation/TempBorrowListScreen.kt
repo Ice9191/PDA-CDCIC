@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -27,6 +28,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.core.ui.components.OrderList
 import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
 import com.hxb.myandroidapp_1021.core.ui.components.QueryDialog
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.components.TempListCard
@@ -41,6 +43,10 @@ fun TempBorrowListScreen(
     onSelectOrder: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // ViewModel 跨页面复用，离开列表时清除加载标记，保证下次进入由 PullToRefresh 自动刷新。
+    DisposableEffect(Unit) {
+        onDispose { viewModel.markNotLoaded() }
+    }
     val back = {
         if (state.editing) viewModel.showList() else onBackClick()
     }
@@ -64,7 +70,8 @@ fun TempBorrowListScreen(
         onToggleTool = viewModel::toggleTool,
         onSaveOrder = viewModel::saveOrder,
         onSearchToolsClick = onSearchToolsClick,
-        onNotificationDismiss = viewModel::dismissNotification
+        onNotificationDismiss = viewModel::dismissNotification,
+        onRefresh = viewModel::refresh
     )
 }
 
@@ -88,7 +95,8 @@ fun TempBorrowListContent(
     onToggleTool: (String) -> Unit,
     onSaveOrder: () -> Unit,
     onSearchToolsClick: () -> Unit,
-    onNotificationDismiss: () -> Unit
+    onNotificationDismiss: () -> Unit,
+    onRefresh: () -> Unit
 ) {
     val listState = rememberLazyListState()
     val formListState = rememberLazyListState()
@@ -138,7 +146,8 @@ fun TempBorrowListContent(
                                     Column {
                                         Text(
                                             "借用信息",
-                                            Modifier.padding(horizontal = 16.dp)
+                                            Modifier
+                                                .padding(horizontal = 16.dp)
                                                 .padding(top = 12.dp, bottom = 6.dp),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
@@ -191,7 +200,7 @@ fun TempBorrowListContent(
                                         .padding(horizontal = 16.dp),
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
-                                    Text("前往检索工器具")
+                                    Text("前往选择工器具")
                                 }
                             }
                         }
@@ -222,30 +231,41 @@ fun TempBorrowListContent(
                             onTabSelected
                         )
                     }
-                    OrderList(
-                        orders = state.visibleOrders,
-                        listState = listState,
-                        emptyText = "",
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        key = { it.orderNo }
-                    ) { current ->
-                        TempListCard(
-                            title = current.orderNo,
-                            status = current.status.label,
-                            fields = listOf(
-                                DisplayField("工单号", current.workOrderNo),
-                                DisplayField("借用人", current.borrower),
-                                DisplayField("借出时间", current.borrowTime.ifBlank { "-" })
-                            ),
-                            progress = OrderProgress(
-                                "借出进度",
-                                current.borrowedCount,
-                                current.totalCount
-                            ),
-                            actionText = "查看单据",
-                            onAction = { onSelectOrder(current.orderNo) }
-                        )
+                    PullToRefresh(
+                        isRefreshing = state.isRefreshing,
+                        hasLoaded = state.hasLoaded,
+                        onRefresh = onRefresh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) { refreshHeader ->
+                        OrderList(
+                            orders = if (state.hasLoaded) state.visibleOrders else emptyList(),
+                            listState = listState,
+                            emptyText = "",
+                            modifier = Modifier.fillMaxSize(),
+                            key = { it.orderNo },
+                            header = refreshHeader
+                        ) { current ->
+                            Box(Modifier.padding(bottom = 8.dp)) {
+                                TempListCard(
+                                    title = current.orderNo,
+                                    status = current.status.label,
+                                    fields = listOf(
+                                        DisplayField("工单号", current.workOrderNo),
+                                        DisplayField("借用人", current.borrower),
+                                        DisplayField("借出时间", current.borrowTime.ifBlank { "-" })
+                                    ),
+                                    progress = OrderProgress(
+                                        "借出进度",
+                                        current.borrowedCount,
+                                        current.totalCount
+                                    ),
+                                    actionText = "查看单据",
+                                    onAction = { onSelectOrder(current.orderNo) }
+                                )
+                            }
+                        }
                     }
                 }
             }

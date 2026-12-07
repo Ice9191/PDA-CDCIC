@@ -8,6 +8,8 @@ import com.hxb.myandroidapp_1021.feature.tempreturn.domain.model.TempReturnStatu
  */
 data class TempReturnListUiState(
     val orders: List<TempReturnOrder> = emptyList(),
+    val isRefreshing: Boolean = false,
+    val hasLoaded: Boolean = false,
     val selectedOrderNo: String? = null,
     val selectedTab: Int = 0,
     val query: String = "",

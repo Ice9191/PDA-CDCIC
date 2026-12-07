@@ -30,7 +30,6 @@ class TempBorrowListViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val inventory = repository.loadInventory()
-            val orders = repository.loadOrders()
             val workshops = repository.loadWorkshops()
             val workGroups = repository.loadWorkGroups()
             val borrowers = repository.loadBorrowers()
@@ -38,13 +37,34 @@ class TempBorrowListViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     inventory = inventory,
-                    orders = orders,
                     workshopOptions = workshops,
                     workGroupOptions = workGroups,
                     borrowerOptions = borrowers
                 )
             }
         }
+    }
+
+    /**
+     * 下拉刷新：重新读取单据列表；首次进入由 PullToRefresh 自动触发。
+     */
+    fun refresh() {
+        if (_uiState.value.isRefreshing) return
+        _uiState.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            val orders = repository.loadOrders()
+            _uiState.update {
+                it.copy(orders = orders, isRefreshing = false, hasLoaded = true)
+            }
+        }
+    }
+
+    /**
+     * ViewModel 作用域在首页，跨页面复用；离开列表时清除加载标记，
+     * 使下次进入仍由 PullToRefresh 的 autoRefresh 触发一次下拉刷新。
+     */
+    fun markNotLoaded() {
+        _uiState.update { it.copy(hasLoaded = false) }
     }
 
     fun onQueryChange(value: String) {
@@ -182,7 +202,6 @@ class TempBorrowListViewModel @Inject constructor(
         val selectedRfids = state.selectedRfids
         val error = when {
             state.borrower.isBlank() -> "请填写借用人"
-            state.workOrderNo.isBlank() -> "请填写工单号"
             state.inventory.none { it.rfid in selectedRfids } -> "请至少添加一件器具"
             else -> null
         }

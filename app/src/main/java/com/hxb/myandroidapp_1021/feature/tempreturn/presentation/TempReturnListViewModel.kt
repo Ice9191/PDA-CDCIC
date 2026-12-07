@@ -27,18 +27,24 @@ class TempReturnListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(TempReturnListUiState())
     val uiState = _uiState.asStateFlow()
 
-    init {
-        refresh()
+    /**
+     * 下拉刷新：重新读取共享数据源；首次进入由 PullToRefresh 自动触发。
+     */
+    fun refresh() {
+        if (_uiState.value.isRefreshing) return
+        _uiState.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            val orders = repository.loadOrders()
+            _uiState.update { it.copy(orders = orders, isRefreshing = false, hasLoaded = true) }
+        }
     }
 
     /**
-     * 重新读取共享数据源；进入列表时调用，确保看到借出确认后新生成的归还单。
+     * ViewModel 作用域在首页，跨页面复用；离开列表时清除加载标记，
+     * 使下次进入仍由 PullToRefresh 的 autoRefresh 触发一次下拉刷新。
      */
-    fun refresh() {
-        viewModelScope.launch {
-            val orders = repository.loadOrders()
-            _uiState.update { it.copy(orders = orders) }
-        }
+    fun markNotLoaded() {
+        _uiState.update { it.copy(hasLoaded = false) }
     }
 
     fun onQueryChange(value: String) {

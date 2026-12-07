@@ -45,7 +45,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * content 必须把 refreshHeader 放到可滚动列表的第一个位置，头部展开时才能推动列表数据。
  * hasLoaded 用于首次自动下拉和刷新完成判断；autoRefresh 为 false 时跳过首次自动刷新。
  * 首次进入组合时触发自动刷新，由刷新状态驱动头部展开。
- * 手动下拉暂时只回弹，不调用刷新回调，不对数据做任何操作。
+ * 手动下拉与首次自动刷新共用同一个 onRefresh 回调。
  */
 @Composable
 fun PullToRefresh(
@@ -85,10 +85,10 @@ fun PullToRefresh(
         }
     }
 
-    // 手势刷新与首次加载隔离：手动下拉仅回弹，只有首次加载的 LaunchedEffect 会调用 onRefresh。
+    // 手势下拉和首次自动刷新都调用同一个 onRefresh。
     PullToRefreshBox(
         isRefreshing = refreshingForUi || showCompleted,
-        onRefresh = {},
+        onRefresh = onRefresh,
         state = pullState,
         modifier = modifier,
         indicator = {}
