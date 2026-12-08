@@ -10,12 +10,12 @@ import com.hxb.myandroidapp_1021.core.ui.components.CalendarSelection
 import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
 import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.InventoryStatus
+import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFilterState
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.ToolCondition
+import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockStatus
 
 /**
- * 库存明细筛选面板内容：库存状态、好坏件、仓库、货位、物资分类、规格型号和下次送检日期；骨架与按钮由 FormFilter 提供。
+ * 库存明细筛选面板内容：库存状态、好坏件状态、仓库、货位、物资分类、物资描述和下次送检日期；骨架与按钮由 FormFilter 提供。
  * 物资分类选项由调用页面提供，null 表示“全部”。
  * 抽屉高度固定为屏幕的四分之三，避免筛选内容较少时抽屉高度跳动。
  */
@@ -38,24 +38,24 @@ fun StockDetailFormFilter(
     ) {
         Text("库存状态", fontSize = 13.sp)
         DropdownSelection(
-            options = InventoryStatus.entries,
-            selected = filter.status,
-            onSelect = { onChange(filter.copy(status = it)) },
+            options = StockStatus.entries,
+            selected = filter.stockStatus,
+            onSelect = { onChange(filter.copy(stockStatus = it)) },
             label = { it.label },
-            contentDescription = "Show inventory statuses"
+            contentDescription = "Show stock statuses"
         )
         Text("好坏件状态", fontSize = 13.sp)
         DropdownSelection(
-            options = ToolCondition.entries,
-            selected = filter.condition,
-            onSelect = { onChange(filter.copy(condition = it)) },
+            options = QualityStatus.entries,
+            selected = filter.qualityStatus,
+            onSelect = { onChange(filter.copy(qualityStatus = it)) },
             label = { it.label },
-            contentDescription = "Show tool conditions"
+            contentDescription = "Show quality statuses"
         )
         Text("仓库", fontSize = 13.sp)
         InputFieldOne(
-            value = filter.warehouse,
-            onValueChange = { onChange(filter.copy(warehouse = it)) },
+            value = filter.warehouseName,
+            onValueChange = { onChange(filter.copy(warehouseName = it)) },
             placeholder = "请输入仓库名称",
             modifier = Modifier.fillMaxWidth(),
             showSearchIcon = false,
@@ -63,8 +63,8 @@ fun StockDetailFormFilter(
         )
         Text("货位", fontSize = 13.sp)
         InputFieldOne(
-            value = filter.location,
-            onValueChange = { onChange(filter.copy(location = it)) },
+            value = filter.locator,
+            onValueChange = { onChange(filter.copy(locator = it)) },
             placeholder = "请输入货位",
             modifier = Modifier.fillMaxWidth(),
             showSearchIcon = false,
@@ -77,11 +77,11 @@ fun StockDetailFormFilter(
             onSelect = { onChange(filter.copy(category = it)) },
             contentDescription = "Show categories"
         )
-        Text("规格型号", fontSize = 13.sp)
+        Text("物资描述", fontSize = 13.sp)
         InputFieldOne(
-            value = filter.specification,
-            onValueChange = { onChange(filter.copy(specification = it)) },
-            placeholder = "请输入规格型号",
+            value = filter.materialDesc,
+            onValueChange = { onChange(filter.copy(materialDesc = it)) },
+            placeholder = "请输入物资描述",
             modifier = Modifier.fillMaxWidth(),
             showSearchIcon = false,
             horizontalPadding = 0.dp

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -49,16 +50,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
+import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
 import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
+import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderPager
+import com.hxb.myandroidapp_1021.core.ui.components.PaginationControls
+import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.ToolCondition
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 
 @Composable
 fun StockDetailListScreen(
@@ -70,33 +74,39 @@ fun StockDetailListScreen(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onRefresh = viewModel::refresh,
+        onPageSelected = viewModel::onPageSelected,
+        onPageInputChange = viewModel::onPageInputChange,
+        onPageSizeChange = viewModel::onPageSizeChange,
         onSelectRecord = viewModel::selectRecord,
         onChangeCondition = viewModel::openConditionChange,
         onShowFilters = viewModel::showFilters,
+        onDismissToast = viewModel::dismissToast,
         onBackClick = onBackClick
     )
     uiState.selectedRecord?.let { record ->
         StockDetailBottomDrawer(
-            title = record.description,
-            status = record.inventoryStatus,
+            title = record.materialDesc,
+            status = record.stockStatus,
             fields = listOf(
-                DisplayField("RFID编码", record.rfid),
-                DisplayField("物资编码", record.itemCode),
-                DisplayField("物资描述", record.description),
-                DisplayField("规格型号", record.specification ?: "未提供"),
-                DisplayField("单位", record.unit),
+                DisplayField("RFID编码", record.rfidCode),
+                DisplayField("物资编码", record.materialCode),
+                DisplayField("物资描述", record.materialDesc),
+                DisplayField("计量单位", record.unit),
                 DisplayField("物资分类", record.category ?: "未提供"),
-                DisplayField("库存状态", record.inventoryStatus),
-                DisplayField("好坏件状态", record.condition),
-                DisplayField("当前故障描述", record.faultDescription ?: "—"),
-                DisplayField("仓库", record.warehouse),
-                DisplayField("货位", record.location ?: "未提供"),
+                DisplayField("库存状态", record.stockStatus),
+                DisplayField("好坏件状态", record.qualityStatus),
+                DisplayField("当前故障描述", record.faultDesc ?: "—"),
+                DisplayField("仓库", record.warehouseName),
+                DisplayField("货位", record.locator ?: "未提供"),
                 DisplayField(
-                    "是否送检", when (record.requiresInspection) {
+                    "是否送检", when (record.needCheck) {
                         true -> "是"; false -> "否"; null -> "未提供"
                     }
                 ),
-                DisplayField("送检周期", record.inspectionCycle ?: "—")
+                DisplayField("送检周期", record.checkCycle ?: "—"),
+                DisplayField("下次送检日期", record.nextCheckDate ?: "—"),
+                DisplayField("最后盘点时间", record.lastStocktakeTime ?: "—"),
+                DisplayField("最后更新时间", record.lastUpdateTime ?: "—")
             ),
             onDismiss = viewModel::dismissDetail
         )
@@ -119,13 +129,13 @@ fun StockDetailListScreen(
             onDismiss = viewModel::dismissConditionChange
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(record.description)
+                Text(record.materialDesc)
                 Text(
-                    record.rfid,
+                    record.rfidCode,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                listOf(ToolCondition.GOOD.label, ToolCondition.BAD.label).forEach { condition ->
+                listOf(QualityStatus.GOOD.label, QualityStatus.BAD.label).forEach { condition ->
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -154,14 +164,19 @@ fun StockDetailListContent(
     uiState: StockDetailListUiState,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
+    onPageSelected: (Int) -> Unit,
+    onPageInputChange: (String) -> Unit,
+    onPageSizeChange: (Int) -> Unit,
     onSelectRecord: (String) -> Unit,
     onChangeCondition: (String) -> Unit,
     onShowFilters: () -> Unit,
+    onDismissToast: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     val clearFocus = { focusManager.clearFocus() }
+    val pager = uiState.pager
+
     Scaffold(
         modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -173,65 +188,70 @@ fun StockDetailListContent(
             )
         }
     ) { paddingValues ->
-        Column(
-            Modifier
+        InputFocusDismissal(
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .pointerInput(Unit) { detectTapGestures(onTap = { clearFocus() }) }
         ) {
-            InputFieldOne(uiState.searchQuery, onSearchQueryChange, "物资编码 / 名称 / RFID")
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
+                    InputFieldOne(uiState.searchQuery, onSearchQueryChange, "物资编码 / RFID")
 
-            // 筛选行固定在列表上方，不随明细滚动。
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = { clearFocus(); onShowFilters() },
-                    shape = RoundedCornerShape(4.dp)
-                ) { Text("筛选") }
-                Text(
-                    "已显示 ${uiState.filteredRecords.size} 条",
-                    Modifier.weight(1f),
-                    textAlign = TextAlign.End,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            uiState.message?.let {
-                Text(
-                    it,
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+                    // 筛选与分页控制行：左侧筛选入口，右侧复用通用分页控制条。
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { clearFocus(); onShowFilters() },
+                            shape = RoundedCornerShape(4.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) { Text("筛选", fontSize = 13.sp) }
 
-            // 下拉刷新 + 列表：刷新头部作为列表 header，列表数据跟随头部移动。
-            PullToRefresh(
-                isRefreshing = uiState.isRefreshing,
-                hasLoaded = uiState.hasLoaded,
-                onRefresh = onRefresh,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) { refreshHeader ->
-                OrderList(
-                    orders = if (uiState.hasLoaded) uiState.filteredRecords else emptyList(),
-                    listState = listState,
-                    emptyText = "",
-                    modifier = Modifier.fillMaxSize(),
-                    key = { it.rfid },
-                    header = refreshHeader
-                ) { record ->
-                    StockDetailCard(
-                        record = record,
-                        onClick = { clearFocus(); onSelectRecord(record.rfid) },
-                        onChangeCondition = { clearFocus(); onChangeCondition(record.rfid) }
-                    )
+                        PaginationControls(
+                            pageInput = pager.pageInput,
+                            totalPages = pager.totalPages,
+                            pageSize = pager.pageSize,
+                            pageSizeOptions = PagedListState.PAGE_SIZE_OPTIONS,
+                            onPageInputChange = onPageInputChange,
+                            onPageSizeChange = { clearFocus(); onPageSizeChange(it) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    PagedOrderPager(
+                        state = pager,
+                        key = { it.rfidCode },
+                        emptyText = "暂无库存明细",
+                        onRefresh = onRefresh,
+                        onPageSelected = onPageSelected,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) { record ->
+                        val onCardClick = remember(record.rfidCode, onSelectRecord, focusManager) {
+                            { focusManager.clearFocus(); onSelectRecord(record.rfidCode) }
+                        }
+                        val onCardConditionClick =
+                            remember(record.rfidCode, onChangeCondition, focusManager) {
+                                { focusManager.clearFocus(); onChangeCondition(record.rfidCode) }
+                            }
+                        StockDetailCard(
+                            record = record,
+                            onClick = onCardClick,
+                            onChangeCondition = onCardConditionClick
+                        )
+                    }
                 }
+
+                ToastNotification(
+                    message = pager.toastMessage,
+                    notificationId = pager.toastId,
+                    onDismiss = onDismissToast,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
             }
         }
     }
@@ -260,7 +280,7 @@ private fun StockDetailCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                record.description,
+                record.materialDesc,
                 Modifier.weight(1f),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -269,7 +289,7 @@ private fun StockDetailCard(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    record.inventoryStatus,
+                    record.stockStatus,
                     Modifier.padding(end = 8.dp),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.primary
@@ -292,39 +312,43 @@ private fun StockDetailCard(
             Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            listOf(
-                DisplayField("RFID编码", record.rfid),
-                DisplayField("物资编码", record.itemCode),
-                DisplayField("规格型号", record.specification ?: "未提供"),
-                DisplayField("单位", record.unit),
-                DisplayField("仓库", record.warehouse),
-                DisplayField("货位", record.location ?: "未提供"),
-                DisplayField("好坏件状态", record.condition)
-            ).forEach { field ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(
-                        field.label,
-                        Modifier.alignByBaseline(),
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        field.value,
-                        Modifier
-                            .weight(1f)
-                            .alignByBaseline(),
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.End,
-                        color = if (field.label == "好坏件状态") {
-                            conditionValueColor(record.condition)
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
-                    )
-                }
-            }
+            StockFieldRow("RFID编码", record.rfidCode)
+            StockFieldRow("物资编码", record.materialCode)
+            StockFieldRow("计量单位", record.unit)
+            StockFieldRow("仓库", record.warehouseName)
+            StockFieldRow("货位", record.locator ?: "未提供")
+            StockFieldRow(
+                label = "好坏件状态",
+                value = record.qualityStatus,
+                valueColor = conditionValueColor(record.qualityStatus)
+            )
         }
         HorizontalDivider(thickness = 8.dp, color = MaterialTheme.colorScheme.background)
+    }
+}
+
+@Composable
+private fun StockFieldRow(
+    label: String,
+    value: String,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            label,
+            Modifier.alignByBaseline(),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            value,
+            Modifier
+                .weight(1f)
+                .alignByBaseline(),
+            fontSize = 13.sp,
+            textAlign = TextAlign.End,
+            color = valueColor
+        )
     }
 }
 
@@ -333,8 +357,8 @@ private fun StockDetailCard(
  */
 @Composable
 private fun conditionValueColor(condition: String): Color = when (condition) {
-    ToolCondition.GOOD.label -> MaterialTheme.colorScheme.primary
-    ToolCondition.BAD.label -> MaterialTheme.colorScheme.error
+    QualityStatus.GOOD.label -> MaterialTheme.colorScheme.primary
+    QualityStatus.BAD.label -> MaterialTheme.colorScheme.error
     else -> MaterialTheme.colorScheme.onSurface
 }
 

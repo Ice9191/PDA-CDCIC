@@ -400,8 +400,10 @@ internal constructor(
                 else -> fromCodeOrNull(statusCode) ?: OTHER_HTTP_ERROR
             }
 
-            fun fromBusinessCode(code: Int): NetworkError =
-                fromCodeOrNull(code) ?: BUSINESS
+            fun fromBusinessCode(code: Int): NetworkError {
+                val normalized = if (code in 10000..99999) code / 100 else code
+                return fromCodeOrNull(normalized) ?: BUSINESS
+            }
         }
     }
 

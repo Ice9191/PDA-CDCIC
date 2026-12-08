@@ -20,7 +20,7 @@ import com.hxb.myandroidapp_1021.feature.returns.data.repository.MockReturnRepos
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
 import com.hxb.myandroidapp_1021.feature.serverconfig.data.repository.ServerConfigRepositoryImpl
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
-import com.hxb.myandroidapp_1021.feature.stockdetail.data.repository.MockStockDetailRepository
+import com.hxb.myandroidapp_1021.feature.stockdetail.data.repository.StockDetailRepositoryImpl
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
 import com.hxb.myandroidapp_1021.feature.tempborrow.data.repository.MockTempBorrowRepository
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.repository.TempBorrowRepository
@@ -67,7 +67,7 @@ abstract class RepositoryModule {
     abstract fun bindServerConfigRepository(repository: ServerConfigRepositoryImpl): ServerConfigRepository
 
     @Binds
-    abstract fun bindStockDetailRepository(repository: MockStockDetailRepository): StockDetailRepository
+    abstract fun bindStockDetailRepository(repository: StockDetailRepositoryImpl): StockDetailRepository
 
     @Binds
     abstract fun bindTempBorrowRepository(repository: MockTempBorrowRepository): TempBorrowRepository
