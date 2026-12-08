@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.overduealert.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,11 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,11 +23,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,13 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
+import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
-import com.hxb.myandroidapp_1021.core.ui.components.ScrollToTopButton
+import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderPager
+import com.hxb.myandroidapp_1021.core.ui.components.PaginationControls
+import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlert
-import kotlinx.coroutines.launch
 
 @Composable
 fun OverdueAlertListScreen(
@@ -56,32 +57,48 @@ fun OverdueAlertListScreen(
     OverdueAlertListContent(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
-        onToggleExpanded = viewModel::toggleExpanded,
         onRefresh = viewModel::refresh,
+        onPageSelected = viewModel::onPageSelected,
+        onPageInputChange = viewModel::onPageInputChange,
+        onPageSizeChange = viewModel::onPageSizeChange,
+        onToggleExpanded = viewModel::toggleExpanded,
+        onShowFilters = viewModel::showFilters,
+        onDismissToast = viewModel::dismissToast,
         onBackClick = onBackClick
     )
+    if (uiState.showFilters) {
+        OverdueAlertFormFilter(
+            filter = uiState.draftFilter,
+            error = uiState.filterError,
+            onChange = viewModel::onFilterChange,
+            onReset = viewModel::resetFilters,
+            onConfirm = viewModel::applyFilters,
+            onDismiss = viewModel::dismissFilters
+        )
+    }
 }
 
 @Composable
 fun OverdueAlertListContent(
     uiState: OverdueAlertListUiState,
     onSearchQueryChange: (String) -> Unit,
-    onToggleExpanded: (String) -> Unit,
     onRefresh: () -> Unit,
+    onPageSelected: (Int) -> Unit,
+    onPageInputChange: (String) -> Unit,
+    onPageSizeChange: (Int) -> Unit,
+    onToggleExpanded: (String) -> Unit,
+    onShowFilters: () -> Unit,
+    onDismissToast: () -> Unit,
     onBackClick: () -> Unit = {}
 ) {
-    val pageBg = MaterialTheme.colorScheme.background
-    val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
-    val showScrollToTopButton by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 2 } // 向下滑过 2 个条目再显示回到顶部按钮
-    }
     val focusManager = LocalFocusManager.current
     val clearFocus = { focusManager.clearFocus() }
+    val pager = uiState.pager
+    val displayPager = remember(pager, uiState.searchQuery) { uiState.filteredPager() }
 
     Scaffold(
         modifier = Modifier.imePadding(),
-        containerColor = pageBg,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = "超期告警",
@@ -90,74 +107,73 @@ fun OverdueAlertListContent(
             )
         }
     ) { paddingValues ->
-        Box(
+        InputFocusDismissal(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .pointerInput(Unit) { detectTapGestures(onTap = { clearFocus() }) }
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // === 1. 顶部搜索框：按告警号、借用人、工单号、借用单号、RFID 和器具名称筛选 ===
-                InputFieldOne(
-                    value = uiState.searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = "借用人 / 单号 / RFID"
-                )
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
+                    InputFieldOne(uiState.searchQuery, onSearchQueryChange, "借用人 / 单号 / RFID")
 
-                // === 2. 固定标题行：不放入列表，滚动时保持可见 ===
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "已显示 ${uiState.filteredAlerts.size} 条",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                    // 筛选与分页控制行：与库存明细页保持完全一致的布局与高度。
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { clearFocus(); onShowFilters() },
+                            shape = RoundedCornerShape(4.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) { Text("筛选", fontSize = 13.sp) }
 
-                // === 3. 下拉刷新 + 列表：刷新头部作为列表 header，列表数据跟随头部移动 ===
-                PullToRefresh(
-                    isRefreshing = uiState.isRefreshing,
-                    hasLoaded = uiState.hasLoaded,
-                    onRefresh = onRefresh,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) { refreshHeader ->
-                    OrderList(
-                        orders = if (uiState.hasLoaded) uiState.filteredAlerts else emptyList(),
-                        listState = listState,
-                        emptyText = "",
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 88.dp),
-                        key = { it.alertId },
-                        header = refreshHeader
+                        PaginationControls(
+                            pageInput = pager.pageInput,
+                            totalPages = pager.totalPages,
+                            pageSize = pager.pageSize,
+                            pageSizeOptions = PagedListState.PAGE_SIZE_OPTIONS,
+                            onPageInputChange = onPageInputChange,
+                            onPageSizeChange = { clearFocus(); onPageSizeChange(it) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    PagedOrderPager(
+                        state = displayPager,
+                        key = { it.alarmId },
+                        emptyText = "暂无超期告警",
+                        onRefresh = onRefresh,
+                        onPageSelected = onPageSelected,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
                     ) { alert ->
+                        val onCardToggle = remember(alert.alarmId, onToggleExpanded, focusManager) {
+                            { focusManager.clearFocus(); onToggleExpanded(alert.alarmId) }
+                        }
                         OverdueAlertCard(
                             alert = alert,
-                            expanded = alert.alertId in uiState.expandedAlertIds,
-                            onToggleExpanded = { onToggleExpanded(alert.alertId) }
+                            expanded = alert.alarmId in uiState.expandedAlertIds,
+                            onToggleExpanded = onCardToggle
                         )
                     }
                 }
+
+                ToastNotification(
+                    message = pager.toastMessage,
+                    notificationId = pager.toastId,
+                    onDismiss = onDismissToast,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
             }
-            ScrollToTopButton(
-                visible = showScrollToTopButton,
-                onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 32.dp)
-            )
         }
     }
 }
 
 /**
- * 单条告警卡片：摘要字段常显，详情字段随展开显示；条目高度由文本长度决定。
+ * 单条告警卡片：摘要字段常显，详情字段与告警内容框随展开显示；条目高度由文本长度决定。
  */
 @Composable
 private fun OverdueAlertCard(alert: OverdueAlert, expanded: Boolean, onToggleExpanded: () -> Unit) {
@@ -175,7 +191,7 @@ private fun OverdueAlertCard(alert: OverdueAlert, expanded: Boolean, onToggleExp
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                alert.alertId.ifBlank { "未提供" },
+                alert.alarmId.ifBlank { "未提供" },
                 modifier = Modifier.weight(1f),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -185,7 +201,7 @@ private fun OverdueAlertCard(alert: OverdueAlert, expanded: Boolean, onToggleExp
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    alert.status?.takeIf { it.isNotBlank() } ?: "未提供",
+                    alert.handleStatus?.takeIf { it.isNotBlank() } ?: "未提供",
                     modifier = Modifier
                         .widthIn(max = 96.dp)
                         .padding(end = 8.dp),
@@ -216,10 +232,10 @@ private fun OverdueAlertCard(alert: OverdueAlert, expanded: Boolean, onToggleExp
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            OverdueAlertField("器具名称", alert.toolName)
+            OverdueAlertField("器具名称", alert.materialDesc)
             OverdueAlertField("借用人", alert.borrower)
-            OverdueAlertField("RFID 编码", alert.rfid)
-            OverdueAlertField("应还时间", alert.dueAt)
+            OverdueAlertField("RFID 编码", alert.rfidCode)
+            OverdueAlertField("应还时间", alert.shouldReturnTime)
             OverdueAlertField(
                 "超期天数",
                 alert.overdueDays?.let { "$it 天" },
@@ -232,12 +248,14 @@ private fun OverdueAlertCard(alert: OverdueAlert, expanded: Boolean, onToggleExp
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
-                OverdueAlertField("告警类型", alert.alertType)
+                OverdueAlertField("告警类型", alert.alarmType)
                 OverdueAlertField("工单号", alert.workOrderNo)
-                OverdueAlertField("借用单号", alert.borrowOrderNo)
-                OverdueAlertField("物资编码", alert.itemCode)
-                OverdueAlertField("借出时间", alert.borrowedAt)
-                OverdueAlertField("处理状态", alert.handlingStatus)
+                OverdueAlertField("借用单号", alert.borrowNo)
+                OverdueAlertField("物资编码", alert.materialCode)
+                OverdueAlertField("借出时间", alert.borrowTime)
+                OverdueAlertField("发生时间", alert.happenTime)
+                OverdueAlertField("处理状态", alert.handleStatus)
+                AlarmContentRow("告警内容", alert.alarmContent)
             }
         }
     }
@@ -268,5 +286,44 @@ private fun OverdueAlertField(
             textAlign = TextAlign.End,
             color = color
         )
+    }
+}
+
+/**
+ * 告警内容只读展示行：右侧边框铺满剩余宽度，与左侧标签留出间距，高度随内容行数自动增减。
+ */
+@Composable
+private fun AlarmContentRow(label: String, value: String?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 32.dp)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            val displayText = value?.takeIf { it.isNotBlank() }
+            Text(
+                text = displayText ?: "未提供",
+                fontSize = 13.sp,
+                color = if (displayText != null) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
     }
 }

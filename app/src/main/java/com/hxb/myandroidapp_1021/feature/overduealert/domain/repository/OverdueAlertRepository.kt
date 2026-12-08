@@ -1,15 +1,19 @@
 package com.hxb.myandroidapp_1021.feature.overduealert.domain.repository
 
-import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlert
+import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlertFilterState
+import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlertPage
 
 /**
- * 超期告警数据来源。
+ * 超期告警查询入口，对应《工器具库对接-接口文档》IF-005 告警查询。
  * 告警由系统定时任务按未还清单的超期明细生成，PDA 只查询展示，不提供生成、催还或闭环操作。
  */
 interface OverdueAlertRepository {
     /**
-     * 查询当前超期告警。
-     * TODO: 字段未确定：查询条件、分页及接口字段名需后端确认；当前返回全部告警。
+     * 按页与筛选条件查询超期未还告警记录。
      */
-    suspend fun loadAlerts(): List<OverdueAlert>
+    suspend fun loadPage(
+        pageNo: Int,
+        pageSize: Int,
+        filter: OverdueAlertFilterState = OverdueAlertFilterState()
+    ): OverdueAlertPage
 }

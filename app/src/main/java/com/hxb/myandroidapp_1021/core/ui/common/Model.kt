@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.ui.common
 
 import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.Serializable
 
 /**
  * 两个以上业务模块使用的前端展示字段，不是数据库或接口模型。
@@ -34,4 +35,15 @@ data class ToolInfoRow(
     val quantity: Int = 1,
     val value: String? = null,
     val valueColor: Color? = null
+)
+
+/**
+ * 通用分页接口响应 data 体，适用于包含 pageNo、pageSize、total 与 rows 的查询接口。
+ */
+@Serializable
+data class PageResponseData<T>(
+    val pageNo: Int = 1,
+    val pageSize: Int = 20,
+    val total: Int = 0,
+    val rows: List<T> = emptyList()
 )
