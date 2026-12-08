@@ -65,7 +65,7 @@ fun StockDetailFormFilter(
         InputFieldOne(
             value = filter.location,
             onValueChange = { onChange(filter.copy(location = it)) },
-            placeholder = "请输入货位码",
+            placeholder = "请输入货位",
             modifier = Modifier.fillMaxWidth(),
             showSearchIcon = false,
             horizontalPadding = 0.dp
