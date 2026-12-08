@@ -19,11 +19,12 @@ class LoginRepositoryImpl @Inject constructor(
         val retrofit = httpClient.retrofit
         val loginApi = retrofit.create(LoginApi::class.java)
         val res = httpClient.request(loginApi.login(request), expectedStatus = 200) {
+            if (it == null) throw NetworkException(NetworkError.INVALID_RESPONSE)
             val expiresAt = Instant.parseOrNull(it.expiresAt)
             if (it.token.isBlank() || expiresAt == null || expiresAt <= Clock.System.now()) {
                 throw NetworkException(NetworkError.INVALID_RESPONSE)
             }
-        }
+        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
         httpClient.saveSession(retrofit, res.token, res.expiresAt)
         return LoginUser(userName = res.userName, userRole = res.userRole)
     }

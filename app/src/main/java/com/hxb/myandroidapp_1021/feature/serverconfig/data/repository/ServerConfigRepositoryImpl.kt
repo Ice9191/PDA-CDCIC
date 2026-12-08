@@ -37,7 +37,11 @@ class ServerConfigRepositoryImpl @Inject constructor(
             .create(ServerConfigApi::class.java)
         return try {
             httpClient.request(api.checkHealth(), expectedStatus = 200) { healthy ->
-                if (!healthy) throw NetworkException(NetworkError.BUSINESS, "服务器暂时不可用")
+                when (healthy) {
+                    null -> throw NetworkException(NetworkError.INVALID_RESPONSE)
+                    false -> throw NetworkException(NetworkError.BUSINESS, "服务器暂时不可用")
+                    true -> Unit
+                }
             }
             null
         } catch (error: NetworkException) {

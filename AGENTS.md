@@ -27,7 +27,7 @@
 
 18. 查读与验证优先用 pda-kit 工具（`root` 传当前项目根）：读文件前先 `outline` 看声明再定点读；编译验证用 `build`（只回错误行，按需跑不每次改动都跑）；规范体检用 `convention_audit`；镜像模块比对用 `mirror_check`。工具不可用或仓库非 Gradle 工程时回退普通命令，不阻塞任务。
 
-19. 项目 API（含登录）统一使用 `HttpClient.ApiResponse<T>`，响应体必须包含 `success: Boolean`、`code: Int`、`message: String?`、`data: T?` 四个字段。HTTP 成功后，`success = true` 且业务 `code = 200` 表示业务成功，成功响应的 `data` 必须非空，由 `HttpClient.request()` 校验并返回。业务失败保留 `code` 和 `message`。HTTP 或业务错误优先显示后端的非空白 `message`，缺少消息时使用对应的前端文案。
+19. 项目 API（含登录）统一使用 `HttpClient.ApiResponse<T>`，响应体包含 `code: Int`、`message: String? = null`、`data: T? = null` 三个字段。HTTP 成功后，业务 `code = 0` 表示业务成功，非 0 为业务失败；`data` 允许为 `null` 或省略，由 `HttpClient.request()` 返回 `T?`，需要非空数据的调用方自行校验。业务失败保留 `code` 和 `message`，并将 `400`/`401`/`404`/`500`/`503` 错误码含义映射到 `HttpClient.NetworkError`。HTTP 或业务错误优先显示后端的非空白 `message`，缺少消息时使用对应的前端文案。
 
 20. 泛型类型参数禁止显式使用 `Any` 或 `Any?` 作为上界，例如 `<T : Any>` 或 `where T : Any`。无需其他上界时直接写 `<T>`。
 

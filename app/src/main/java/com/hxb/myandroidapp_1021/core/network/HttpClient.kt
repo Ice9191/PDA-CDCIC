@@ -40,7 +40,7 @@ import retrofit2.Call as RetrofitCall
 
 internal val BASE_URL: String? = null
 
-private const val BUSINESS_SUCCESS_CODE = 200
+private const val BUSINESS_SUCCESS_CODE = 0
 
 @Singleton
 class HttpClient @Inject
@@ -50,10 +50,9 @@ internal constructor(
 ) {
     @Serializable
     data class ApiResponse<T>(
-        val success: Boolean,
         val code: Int,
-        val message: String?,
-        val data: T?
+        val message: String? = null,
+        val data: T? = null
     )
 
     @Serializable
@@ -165,7 +164,7 @@ internal constructor(
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .callFactory(callFactory)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .addConverterFactory(json.asConverterFactory("application/json; charset=UTF-8".toMediaType()))
             .build()
 
     internal val retrofit: Retrofit
@@ -283,13 +282,13 @@ internal constructor(
         }
 
     /**
-     * HTTP、业务和接口数据校验结束后记录同一条诊断日志。
+     * HTTP、业务和接口数据校验结束后记录同一条诊断日志；data 允许为 null 或省略。
      */
     internal suspend fun <T> request(
         call: RetrofitCall<ApiResponse<T>>,
         expectedStatus: Int? = null,
-        validateData: (T) -> Unit = {}
-    ): T {
+        validateData: (T?) -> Unit = {}
+    ): T? {
         val startTime = System.nanoTime()
         var response: Response<ApiResponse<T>>? = null
         val result = runCatching {
@@ -307,7 +306,7 @@ internal constructor(
     private suspend fun <T> validateResponse(
         response: Response<ApiResponse<T>>,
         expectedStatus: Int?
-    ): T {
+    ): T? {
         val rawRequest = response.raw().request
         val server = rawRequest.tag(Server::class.java)
         if (server != null && server !== session.value.server) {
@@ -324,10 +323,10 @@ internal constructor(
             throw error
         }
         val res = response.body() ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        if (!res.success || res.code != BUSINESS_SUCCESS_CODE) {
+        if (res.code != BUSINESS_SUCCESS_CODE) {
             throw NetworkException.Business(res.code, res.message)
         }
-        return res.data ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        return res.data
     }
 
     private fun <T> logRequest(
@@ -374,11 +373,12 @@ internal constructor(
         SERVER_NOT_CONFIGURED("请先配置服务器"),
         SERVER_CHANGED("服务器已切换，请重新登录"),
         SESSION_STORAGE_FAILURE("无法读写本地登录会话，请重试"),
-        BAD_REQUEST("请求参数有误，请检查后重试"),
-        UNAUTHORIZED("登录状态失效，请重新登录"),
+        BAD_REQUEST("参数/格式错误"),
+        UNAUTHORIZED("鉴权失败"),
         FORBIDDEN("当前账号没有执行此操作的权限"),
-        NOT_FOUND("未找到请求的资源"),
-        SERVER_ERROR("服务器暂时无法处理请求，请稍后重试"),
+        NOT_FOUND("业务对象不存在"),
+        SERVER_ERROR("对方系统异常"),
+        SERVICE_UNAVAILABLE("服务不可用"),
         OTHER_HTTP_ERROR("请求失败，请稍后重试"),
         BUSINESS("业务请求失败"),
         TIMEOUT("请求超时，请稍后重试"),
@@ -386,14 +386,22 @@ internal constructor(
         INVALID_RESPONSE("服务器响应无效，请稍后重试");
 
         companion object {
-            fun fromStatusCode(statusCode: Int): NetworkError = when (statusCode) {
+            private fun fromCodeOrNull(code: Int): NetworkError? = when (code) {
                 400 -> BAD_REQUEST
                 401 -> UNAUTHORIZED
-                403 -> FORBIDDEN
                 404 -> NOT_FOUND
+                503 -> SERVICE_UNAVAILABLE
                 in 500..599 -> SERVER_ERROR
-                else -> OTHER_HTTP_ERROR
+                else -> null
             }
+
+            fun fromStatusCode(statusCode: Int): NetworkError = when (statusCode) {
+                403 -> FORBIDDEN
+                else -> fromCodeOrNull(statusCode) ?: OTHER_HTTP_ERROR
+            }
+
+            fun fromBusinessCode(code: Int): NetworkError =
+                fromCodeOrNull(code) ?: BUSINESS
         }
     }
 
@@ -409,6 +417,6 @@ internal constructor(
             NetworkException(NetworkError.fromStatusCode(statusCode), serverMessage)
 
         class Business(val code: Int, serverMessage: String?) :
-            NetworkException(NetworkError.BUSINESS, serverMessage)
+            NetworkException(NetworkError.fromBusinessCode(code), serverMessage)
     }
 }

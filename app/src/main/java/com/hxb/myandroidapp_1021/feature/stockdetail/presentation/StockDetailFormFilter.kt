@@ -1,18 +1,13 @@
 package com.hxb.myandroidapp_1021.feature.stockdetail.presentation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hxb.myandroidapp_1021.core.ui.components.CalendarSelection
 import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
-import com.hxb.myandroidapp_1021.core.ui.components.FilterChip
 import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.InventoryStatus
@@ -42,38 +37,21 @@ fun StockDetailFormFilter(
         heightFraction = 0.75f
     ) {
         Text("库存状态", fontSize = 13.sp)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            FilterChip(
-                text = "全部",
-                selected = filter.status == null,
-                onClick = { onChange(filter.copy(status = null)) }
-            )
-            InventoryStatus.entries.forEach { status ->
-                FilterChip(
-                    text = status.label,
-                    selected = filter.status == status,
-                    onClick = { onChange(filter.copy(status = status)) }
-                )
-            }
-        }
+        DropdownSelection(
+            options = InventoryStatus.entries,
+            selected = filter.status,
+            onSelect = { onChange(filter.copy(status = it)) },
+            label = { it.label },
+            contentDescription = "Show inventory statuses"
+        )
         Text("好坏件状态", fontSize = 13.sp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                text = "全部",
-                selected = filter.condition == null,
-                onClick = { onChange(filter.copy(condition = null)) }
-            )
-            ToolCondition.entries.forEach { condition ->
-                FilterChip(
-                    text = condition.label,
-                    selected = filter.condition == condition,
-                    onClick = { onChange(filter.copy(condition = condition)) }
-                )
-            }
-        }
+        DropdownSelection(
+            options = ToolCondition.entries,
+            selected = filter.condition,
+            onSelect = { onChange(filter.copy(condition = it)) },
+            label = { it.label },
+            contentDescription = "Show tool conditions"
+        )
         Text("仓库", fontSize = 13.sp)
         InputFieldOne(
             value = filter.warehouse,
@@ -109,31 +87,11 @@ fun StockDetailFormFilter(
             horizontalPadding = 0.dp
         )
         Text("下次送检日期", fontSize = 13.sp)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            InputFieldOne(
-                value = filter.startDate,
-                onValueChange = { onChange(filter.copy(startDate = it)) },
-                placeholder = "开始日期",
-                modifier = Modifier.weight(1f),
-                showSearchIcon = false,
-                horizontalPadding = 0.dp
-            )
-            Text(
-                "至",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp
-            )
-            InputFieldOne(
-                value = filter.endDate,
-                onValueChange = { onChange(filter.copy(endDate = it)) },
-                placeholder = "结束日期",
-                modifier = Modifier.weight(1f),
-                showSearchIcon = false,
-                horizontalPadding = 0.dp
-            )
-        }
+        CalendarSelection(
+            startDate = filter.startDate,
+            endDate = filter.endDate,
+            onStartDateSelect = { onChange(filter.copy(startDate = it)) },
+            onEndDateSelect = { onChange(filter.copy(endDate = it)) }
+        )
     }
 }
