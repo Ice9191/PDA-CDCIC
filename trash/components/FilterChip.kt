@@ -15,3 +15,13 @@ fun FilterChip(
 ) {
     FilterButton(text = text, onClick = onClick, modifier = modifier, selected = selected)
 }
+
+@Composable
+fun FilterChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilterButton(text = text, onClick = onClick, modifier = modifier, selected = selected)
+}

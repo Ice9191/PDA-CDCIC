@@ -36,6 +36,7 @@ import com.hxb.myandroidapp_1021.core.ui.common.inputFocusDismissal
 private class TextFieldRemainState {
     var value: String = ""
     var onValueChange: (String) -> Unit = {}
+    var onFocusChanged: (Boolean) -> Unit = {}
     var syncing: Boolean = false
 }
 
@@ -57,7 +58,8 @@ fun TextFieldRemain(
     trailingIcon: (@Composable () -> Unit)? = null,
     supportingText: (@Composable () -> Unit)? = null,
     isError: Boolean = false,
-    colors: TextFieldColors = OutlinedTextFieldDefaults.colors()
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    onFocusChanged: (Boolean) -> Unit = {}
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val state = remember { TextFieldRemainState() }
@@ -95,6 +97,7 @@ fun TextFieldRemain(
                                 interactionSource.tryEmit(
                                     if (focused) focus else FocusInteraction.Unfocus(focus)
                                 )
+                                state.onFocusChanged(focused)
                                 if (!focused) {
                                     // 原生编辑器之间换焦由系统 IMM 直接切换，不收键盘；
                                     // 只有确认新焦点不是编辑器时才视为真正离开输入区并收起 IME。
@@ -139,6 +142,7 @@ fun TextFieldRemain(
                     update = { editText ->
                         state.value = value
                         state.onValueChange = onValueChange
+                        state.onFocusChanged = onFocusChanged
                         if (editText.text.toString() != value) {
                             state.syncing = true
                             val start = editText.selectionStart.coerceIn(0, value.length)

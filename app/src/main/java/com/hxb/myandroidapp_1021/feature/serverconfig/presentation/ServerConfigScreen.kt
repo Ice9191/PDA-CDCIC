@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.serverconfig.presentation
 
+import android.text.InputType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,14 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,12 +31,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.inputFocusDismissal
+import com.hxb.myandroidapp_1021.core.ui.components.TextFieldRemain
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
@@ -88,6 +86,11 @@ fun ServerConfigContent(
     }
     val actionsEnabled = !uiState.isTesting && !uiState.isSaving
     val focusManager = LocalFocusManager.current
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        focusedBorderColor = themeBlue,
+        cursorColor = themeBlue
+    )
 
     Scaffold(
         topBar = {
@@ -169,17 +172,12 @@ fun ServerConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
+                TextFieldRemain(
                     value = uiState.ipAddress,
                     onValueChange = onIpAddressChange,
-                    modifier = Modifier.fillMaxWidth().inputFocusDismissal(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(4.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedBorderColor = themeBlue,
-                        cursorColor = themeBlue
-                    )
+                    modifier = Modifier.fillMaxWidth(),
+                    inputType = InputType.TYPE_CLASS_TEXT,
+                    colors = fieldColors
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -191,20 +189,14 @@ fun ServerConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
+                TextFieldRemain(
                     value = uiState.port,
                     onValueChange = onPortChange,
-                    modifier = Modifier.fillMaxWidth().inputFocusDismissal(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(4.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    inputType = InputType.TYPE_CLASS_NUMBER,
                     isError = uiState.saveErrorMessage != null,
                     supportingText = uiState.saveErrorMessage?.let { message -> { Text(message) } },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedBorderColor = themeBlue,
-                        cursorColor = themeBlue
-                    )
+                    colors = fieldColors
                 )
             }
 

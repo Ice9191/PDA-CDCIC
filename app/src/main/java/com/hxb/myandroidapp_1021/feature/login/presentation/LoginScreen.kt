@@ -1,6 +1,8 @@
 package com.hxb.myandroidapp_1021.feature.login.presentation
 
 import android.text.InputType
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -104,7 +109,14 @@ fun LoginContent(
         if (uiState.passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
     val focusManager = LocalFocusManager.current
     val throttledLoginClick = rememberThrottledClick { onLoginClick() }
-    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding() * 0.5f
+    // 仅密码框聚焦时上移，切换焦点时通过权重动画平滑过渡高度避免瞬移
+    var passwordFocused by remember { mutableStateOf(false) }
+    val imeWeight by animateFloatAsState(
+        targetValue = if (passwordFocused) 0.5f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "loginImeWeight"
+    )
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding() * imeWeight
 
     Scaffold(
         modifier = Modifier.padding(bottom = imeBottom),
@@ -188,6 +200,7 @@ fun LoginContent(
                                 modifier = Modifier.fillMaxWidth(),
                                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
                                 obscureText = !uiState.passwordVisible,
+                                onFocusChanged = { passwordFocused = it },
                                 placeholder = { Text("请输入密码") },
                                 isError = uiState.passwordError,
                                 leadingIcon = {

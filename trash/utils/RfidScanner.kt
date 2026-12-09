@@ -147,6 +147,8 @@ class RfidScanner {
         }
     }
 
+    fun setPower(newPower: Int)
+
     /**
      * 彻底销毁
      */
