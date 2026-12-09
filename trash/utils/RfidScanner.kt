@@ -147,7 +147,17 @@ class RfidScanner {
         }
     }
 
-    fun setPower(newPower: Int)
+    fun setPower(newPower: Int) {
+        scope.launch {
+            val value = newPower.coerceIn(MIN_POWER, MAX_POWER)
+            try {
+                service?.let { check(it.setPowe(value)) { "Fail to Set Power " } }
+                _power.value = value
+            } catch (t: Throwable) {
+                report(t)
+            }
+        }
+    }
 
     /**
      * 彻底销毁
@@ -164,10 +174,29 @@ class RfidScanner {
         }
     }
 
+    fun destroy() {
+        scope.launch {
+            try {
+                foreground = false
+                close()
+            } finally {
+                scope.cancel()
+                dispatcher.close()
+            }
+        }
+    }
+
     private fun report(t: Throwable) {
-        if (t is CancellationException) throw t
+        if (t is CancellationExceptifon) throw t
         Log.e(TAG, "UHF调用失败", t)
         _errorMessage.value = "RFID失败：${t.message ?: t.javaClass.simpleName}"
+        _status.value = "设备异常，可点击扫描重试"
+    }
+
+    private fun report(t: Throwable) {
+        if (t is CancellationException) throw t
+        Log.e(TAG, "UHF 调用失败", t)
+        _errorMessage.value = "RFIF 失败：${t.message ?: t.javaClass.simpleName}"
         _status.value = "设备异常，可点击扫描重试"
     }
 

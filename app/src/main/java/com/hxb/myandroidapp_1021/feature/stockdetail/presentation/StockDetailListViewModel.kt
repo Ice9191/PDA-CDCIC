@@ -152,7 +152,7 @@ class StockDetailListViewModel @Inject constructor(
             }
         }
         _localState.update { it.copy(conditionRfid = null, pendingCondition = "") }
-        pager.showToast("已本地更新，好坏件变更接口待接入")
+        pager.showToast("好坏件变更成功")
     }
 
     private fun mergeCategories(existing: List<String>, records: List<StockDetail>): List<String> =
