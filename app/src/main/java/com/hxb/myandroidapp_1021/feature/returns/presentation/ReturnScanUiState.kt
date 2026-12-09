@@ -17,6 +17,7 @@ data class ReturnScanUiState(
     val tools: List<ReturnToolScanItem> = emptyList(),
     val selectedLineId: Int? = null,
     val showConfirmDrawer: Boolean = false,
+    val showBatchPutawayDialog: Boolean = false,
     val draftLocation: String = "",
     // 货位码光学扫码进行中：只驱动「请扫描货位码」的描边动画与提示，不复用列表 RFID 的 isScanning
     val isLocationScanning: Boolean = false,
@@ -27,8 +28,11 @@ data class ReturnScanUiState(
     val notificationId: Int = 0
 ) {
     val readList: List<ReturnToolScanItem> get() = tools.filter { it.isRead }
+    val readPutawayTools: List<ReturnToolScanItem> get() = readList.filter { it.canPutaway }
     val unreadList: List<ReturnToolScanItem> get() = tools.filterNot { it.isRead }
     val selectedTool: ReturnToolScanItem? get() = tools.firstOrNull { it.lineNo == selectedLineId }
+    // 任一货位码确认界面（单条抽屉或批量弹窗）打开时都禁止启动盘存并接管条码键
+    val isLocationConfirmOpen: Boolean get() = showConfirmDrawer || showBatchPutawayDialog
 }
 
 /**

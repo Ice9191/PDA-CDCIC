@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.returns.data.repository
 
+import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnBatchConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnDetail
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnDetailStatus
@@ -355,6 +356,11 @@ class MockReturnRepository @Inject constructor() : ReturnRepository {
     }
 
     override suspend fun submitPutaway(request: ReturnConfirmRequest): Boolean {
+        delay(800.milliseconds)
+        return true
+    }
+
+    override suspend fun submitBatchPutaway(request: ReturnBatchConfirmRequest): Boolean {
         delay(800.milliseconds)
         return true
     }

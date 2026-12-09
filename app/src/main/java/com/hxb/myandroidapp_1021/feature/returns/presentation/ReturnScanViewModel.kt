@@ -6,6 +6,7 @@ import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.core.rfid.ScanInput
 import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
+import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnBatchConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnOrder
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
@@ -88,7 +89,9 @@ class ReturnScanViewModel @Inject constructor(
      * 点击明细打开单条上架抽屉：仅待上架明细可操作，实际货位不预填，由扫描或输入确定。
      */
     fun selectTool(lineNo: Int) {
-        val tool = _uiState.value.tools.firstOrNull { it.lineNo == lineNo } ?: return
+        val state = _uiState.value
+        if (state.isSubmitting || state.showBatchPutawayDialog) return
+        val tool = state.tools.firstOrNull { it.lineNo == lineNo } ?: return
         // 损坏、待送检明细没有系统推荐货位，也不能进入上架抽屉
         if (!tool.canPutaway) return
         // 只对可上架的明细停止盘存，打开抽屉后确认中的明细不再被中途读签改变
@@ -97,6 +100,24 @@ class ReturnScanViewModel @Inject constructor(
             it.copy(
                 selectedLineId = lineNo,
                 showConfirmDrawer = true,
+                draftLocation = "",
+                submitError = null
+            )
+        }
+    }
+
+    /**
+     * 打开批量上架弹窗：仅当已读取列表存在可上架明细且空闲时打开，打开前先停止 RFID 盘存。
+     */
+    fun openBatchPutawayDialog() {
+        val state = _uiState.value
+        if (state.isLoading || state.isSubmitting || state.showConfirmDrawer || state.readPutawayTools.isEmpty()) {
+            return
+        }
+        stopScan()
+        _uiState.update {
+            it.copy(
+                showBatchPutawayDialog = true,
                 draftLocation = "",
                 submitError = null
             )
@@ -128,6 +149,25 @@ class ReturnScanViewModel @Inject constructor(
     }
 
     /**
+     * 关闭批量上架弹窗不提交，丢弃本次货位输入并保留已读取结果。
+     */
+    fun dismissBatchPutawayDialog() {
+        // 关闭弹窗即取消未完成的货位码扫码，避免迟到结果写回已关闭的弹窗
+        stopScan()
+        _uiState.update { state ->
+            if (state.isSubmitting) {
+                state
+            } else {
+                state.copy(
+                    showBatchPutawayDialog = false,
+                    draftLocation = "",
+                    submitError = null
+                )
+            }
+        }
+    }
+
+    /**
      * 只提交当前选中明细：要求已完成 RFID 核对且实际货位有效，成功后更新该明细与单据进度。
      * TODO: 字段未确定，接入真实接口后以响应结果更新明细、上架人和上架时间。
      */
@@ -141,11 +181,14 @@ class ReturnScanViewModel @Inject constructor(
             _uiState.update { it.copy(submitError = "请先完成该器具的 RFID 核对") }
             return
         }
-        // 开始提交即停止扫码，避免迟到结果改动已提交的货位
-        stopScan()
-        _uiState.update { it.copy(isSubmitting = true, submitError = null) }
-        viewModelScope.launch {
-            val success = returnRepository.submitPutaway(
+        submitPutawayLines(
+            order = order,
+            lineNos = setOf(tool.lineNo),
+            location = location,
+            successMessage = "上架成功",
+            onSuccess = onSuccess
+        ) {
+            returnRepository.submitPutaway(
                 ReturnConfirmRequest(
                     orderNo = order.orderNo,
                     lineNo = tool.lineNo,
@@ -153,25 +196,73 @@ class ReturnScanViewModel @Inject constructor(
                     locationCode = location
                 )
             )
-            if (!success) {
+        }
+    }
+
+    /**
+     * 批量提交已读取的可上架明细到同一实际货位，成功后同步更新明细与单据进度。
+     * TODO: 字段未确定，接入真实接口后以响应结果更新明细、上架人和上架时间。
+     */
+    fun confirmBatchPutaway(onSuccess: (ReturnOrder) -> Unit) {
+        val state = _uiState.value
+        val order = state.order ?: return
+        val targets = state.readPutawayTools
+        val location = state.draftLocation.trim()
+        if (state.isSubmitting || targets.isEmpty() || location.isBlank()) return
+        val lineNos = targets.map { it.lineNo }
+        submitPutawayLines(
+            order = order,
+            lineNos = lineNos.toSet(),
+            location = location,
+            successMessage = "已上架 ${targets.size} 件工具",
+            onSuccess = onSuccess
+        ) {
+            returnRepository.submitBatchPutaway(
+                ReturnBatchConfirmRequest(
+                    orderNo = order.orderNo,
+                    lineNos = lineNos,
+                    rfids = targets.map { it.rfid },
+                    locationCode = location
+                )
+            )
+        }
+    }
+
+    /**
+     * 统一处理单条和批量上架的提交状态切换、失败回显及成功后本地列表与单据回写。
+     */
+    private fun submitPutawayLines(
+        order: ReturnOrder,
+        lineNos: Set<Int>,
+        location: String,
+        successMessage: String,
+        onSuccess: (ReturnOrder) -> Unit,
+        submitRequest: suspend () -> Boolean
+    ) {
+        // 开始提交即停止扫码，避免迟到结果改动已提交的货位
+        stopScan()
+        _uiState.update { it.copy(isSubmitting = true, submitError = null) }
+        viewModelScope.launch {
+            if (!submitRequest()) {
                 _uiState.update {
                     it.copy(isSubmitting = false, submitError = "提交失败，请重试")
                 }
                 return@launch
             }
             val at = now()
-            val updatedOrder = order.markPutaway(tool.lineNo, location, mockOperator, at)
+            val updatedOrder = order.markPutaway(lineNos, location, mockOperator, at)
             _uiState.update { current ->
                 current.copy(
                     order = updatedOrder,
                     // 上架完成的明细从待上架列表移除，扫描页只保留待上架物资
-                    tools = current.tools.filterNot { it.lineNo == tool.lineNo },
+                    tools = current.tools.filterNot { it.lineNo in lineNos },
                     showConfirmDrawer = false,
+                    showBatchPutawayDialog = false,
                     selectedLineId = null,
                     draftLocation = "",
                     isSubmitting = false,
                     submitError = null,
-                    notificationMessage = "上架成功",
+                    notificationMessage = successMessage,
                     notificationId = current.notificationId + 1
                 )
             }
@@ -226,6 +317,7 @@ class ReturnScanViewModel @Inject constructor(
             tools = tools,
             selectedLineId = null,
             showConfirmDrawer = false,
+            showBatchPutawayDialog = false,
             draftLocation = "",
             submitError = null
         )
@@ -245,7 +337,7 @@ class ReturnScanViewModel @Inject constructor(
      */
     private fun startRfidScan() {
         val state = _uiState.value
-        if (state.isLoading || state.showConfirmDrawer || state.isSubmitting) return
+        if (state.isLoading || state.isLocationConfirmOpen || state.isSubmitting) return
         if (scanJob?.isCompleted == false || barcodeJob?.isCompleted == false) return
         _uiState.update { it.copy(isScanning = true) }
         // UNDISPATCHED：任务创建后立即进入 try，即使马上被取消也一定会执行 finally 清理
@@ -311,7 +403,7 @@ class ReturnScanViewModel @Inject constructor(
             previousListener?.join()
             try {
                 rfidScanner.scanKeyInput().collect { input ->
-                    if (_uiState.value.showConfirmDrawer) {
+                    if (_uiState.value.isLocationConfirmOpen) {
                         if (input == ScanInput.BARCODE) startDraftLocationScan()
                     } else if (input == ScanInput.RFID) {
                         toggleRfidScan()
@@ -333,16 +425,17 @@ class ReturnScanViewModel @Inject constructor(
     }
 
     /**
-     * 确认抽屉内按条码键：光学扫码读到的任意非空码都直接作为实际货位写入当前抽屉，
+     * 确认抽屉或批量弹窗内按条码键：光学扫码读到的任意非空码都直接作为实际货位写入当前表单，
      * 不做码制、格式或货位校验，也不自动上架；货位仍可用键盘人工调整。
-     * 打开抽屉时盘存已取消，这里先等它释放读头；光学扫码未清理时连按不再启动，避免抢占同一读头。
-     * 结果按启动时的明细核对，抽屉关闭、切换明细、提交中或页面暂停后到达的结果直接丢弃。
+     * 打开确认界面时盘存已取消，这里先等它释放读头；光学扫码未清理时连按不再启动，避免抢占同一读头。
+     * 结果按启动时的目标界面核对，关闭、切换明细、提交中或页面暂停后到达的结果直接丢弃。
      */
     private fun startDraftLocationScan() {
         val state = _uiState.value
-        if (!state.showConfirmDrawer || state.isSubmitting) return
+        if (!state.isLocationConfirmOpen || state.isSubmitting) return
         if (barcodeJob?.isCompleted == false) return
-        val lineNo = state.selectedLineId ?: return
+        val isDrawerTarget = state.showConfirmDrawer
+        val lineNo = if (isDrawerTarget) state.selectedLineId ?: return else null
         barcodeJob = viewModelScope.launch {
             // 整轮扫码（等待盘存释放读头 + 光学解码）都标记为扫描中，取消、超时和异常由 finally 复原
             try {
@@ -353,11 +446,13 @@ class ReturnScanViewModel @Inject constructor(
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (failure: Exception) {
-                    // 抽屉已关闭或切换明细时不再提示，避免影响其它页面
-                    if (isConfirmDrawerShown(lineNo)) showNotification(failure.message ?: "货位码扫描失败")
+                    // 确认界面已关闭或切换明细时不再提示，避免影响其它页面
+                    if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
+                        showNotification(failure.message ?: "货位码扫描失败")
+                    }
                     return@launch
                 }
-                if (!isConfirmDrawerShown(lineNo)) return@launch
+                if (!isLocationScanTargetShown(isDrawerTarget, lineNo)) return@launch
                 if (code == null) {
                     showNotification("未读到货位码")
                     return@launch
@@ -370,11 +465,16 @@ class ReturnScanViewModel @Inject constructor(
     }
 
     /**
-     * 确认抽屉是否仍是启动扫码时的明细：关闭、切换明细或已开始提交都视为失效。
+     * 货位码输入界面是否仍是启动扫码时的目标：关闭、切换明细或已开始提交都视为失效。
      */
-    private fun isConfirmDrawerShown(lineNo: Int): Boolean {
+    private fun isLocationScanTargetShown(isDrawerTarget: Boolean, lineNo: Int?): Boolean {
         val state = _uiState.value
-        return state.showConfirmDrawer && !state.isSubmitting && state.selectedLineId == lineNo
+        if (state.isSubmitting) return false
+        return if (isDrawerTarget) {
+            state.showConfirmDrawer && state.selectedLineId == lineNo
+        } else {
+            state.showBatchPutawayDialog
+        }
     }
 
     /**
@@ -383,7 +483,7 @@ class ReturnScanViewModel @Inject constructor(
      */
     private fun markScannedRfid(rfid: String): Boolean {
         val state = _uiState.value
-        if (state.showConfirmDrawer || state.isSubmitting) return false
+        if (state.isLocationConfirmOpen || state.isSubmitting) return false
         val target = state.tools.firstOrNull { !it.isRead && it.canPutaway && it.rfid == rfid }
             ?: return false
         val readDate = now()

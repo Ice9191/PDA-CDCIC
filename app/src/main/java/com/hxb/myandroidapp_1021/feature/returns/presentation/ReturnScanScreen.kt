@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
+import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
@@ -98,6 +99,7 @@ fun ReturnScanScreen(
                     viewModel.stopScan()
                     showManual = true
                 },
+                onBatchPutawayClick = viewModel::openBatchPutawayDialog,
                 onToolClick = viewModel::selectTool,
                 onNotificationDismiss = viewModel::onNotificationDismiss,
                 onBackClick = onBackClick,
@@ -159,6 +161,50 @@ fun ReturnScanScreen(
             }
         }
     }
+    // 批量上架弹窗：扫描或输入目标货位后，将已读取列表的可上架工器具统一上架
+    if (uiState.showBatchPutawayDialog) {
+        ConfirmDialog(
+            title = "批量上架",
+            confirmText = if (uiState.isSubmitting) "提交中" else "确认上架",
+            confirmEnabled = !uiState.isSubmitting &&
+                    uiState.readPutawayTools.isNotEmpty() &&
+                    uiState.draftLocation.isNotBlank(),
+            dismissEnabled = !uiState.isSubmitting,
+            onConfirm = { viewModel.confirmBatchPutaway(flowViewModel::updateOrder) },
+            onDismiss = viewModel::dismissBatchPutawayDialog
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "将已读取的 ${uiState.readPutawayTools.size} 件工器具上架至以下货位",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "实际货位",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                InputFieldOne(
+                    value = uiState.draftLocation,
+                    onValueChange = viewModel::onDraftLocationChange,
+                    placeholder = "请扫描货位码",
+                    scanningPlaceholder = if (uiState.isLocationScanning) "正在扫描货位码..." else null,
+                    showSearchIcon = false,
+                    horizontalPadding = 0.dp
+                )
+                uiState.submitError?.let { error ->
+                    Text(
+                        text = error,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -166,6 +212,7 @@ fun ReturnScanContent(
     uiState: ReturnScanUiState,
     onRfidScanClick: () -> Unit,
     onManualClick: () -> Unit,
+    onBatchPutawayClick: () -> Unit,
     onToolClick: (Int) -> Unit,
     onNotificationDismiss: () -> Unit = {},
     onBackClick: () -> Unit = {},
@@ -248,7 +295,7 @@ fun ReturnScanContent(
                         Column(
                             modifier = Modifier.onSizeChanged { controlsAndTabsHeight = it.height }
                         ) {
-                            // === 2. 读取控制区：下一步已取消，逐条在抽屉确认 ===
+                            // === 2. 读取控制区：支持逐条抽屉确认或已读取批量上架 ===
                             ScanControlButtons(
                                 firstButton = ScanControlButton(
                                     text = if (uiState.isScanning) "停止扫描" else "RFID 扫描",
@@ -264,6 +311,13 @@ fun ReturnScanContent(
                                     "人工读取",
                                     onClick = onManualClick,
                                     enabled = !uiState.isLoading
+                                ),
+                                thirdButton = ScanControlButton(
+                                    text = "批量上架",
+                                    onClick = onBatchPutawayClick,
+                                    enabled = !uiState.isLoading &&
+                                            !uiState.isSubmitting &&
+                                            uiState.readPutawayTools.isNotEmpty()
                                 )
                             )
                             HorizontalDivider(thickness = 8.dp, color = bgColor)

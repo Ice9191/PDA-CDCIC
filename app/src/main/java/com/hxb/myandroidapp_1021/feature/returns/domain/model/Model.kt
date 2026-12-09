@@ -46,13 +46,18 @@ data class ReturnOrder(
     val pendingCount: Int get() = details.count { it.canPutaway }
 
     /**
-     * 确认单条明细上架：只写入该明细的实际货位和操作人/时间，再按明细完成情况重算单据状态。
+     * 确认指定明细上架：写入实际货位和操作人/时间，再按明细完成情况重算单据状态。
      * 单据统计上架人/上架时间时记录最后一次确认，部分上架时也能看到最近操作人。
      */
-    fun markPutaway(lineNo: Int, locationCode: String, operator: String, at: String): ReturnOrder {
+    fun markPutaway(
+        lineNos: Set<Int>,
+        locationCode: String,
+        operator: String,
+        at: String
+    ): ReturnOrder {
         val updatedDetails = details.map { detail ->
             // 只有待上架明细可以写入实际货位并转为已上架
-            if (detail.lineNo == lineNo && detail.canPutaway) {
+            if (detail.lineNo in lineNos && detail.canPutaway) {
                 detail.copy(
                     actualLocation = locationCode,
                     status = ReturnDetailStatus.COMPLETED,
@@ -72,6 +77,12 @@ data class ReturnOrder(
             status = updatedDetails.toReturnOrderStatus()
         )
     }
+
+    /**
+     * 确认单条明细上架的便捷入口，内部复用批量更新逻辑。
+     */
+    fun markPutaway(lineNo: Int, locationCode: String, operator: String, at: String): ReturnOrder =
+        markPutaway(setOf(lineNo), locationCode, operator, at)
 }
 
 /**
@@ -113,6 +124,17 @@ data class ReturnConfirmRequest(
     val orderNo: String,
     val lineNo: Int,
     val rfid: String,
+    val locationCode: String
+)
+
+/**
+ * 批量上架请求：将本次已读取的多条待上架明细统一上架到同一货位。
+ * TODO: 字段未确定，批量接口路径及传参（行号集合或 RFID 集合）需与后端确认。
+ */
+data class ReturnBatchConfirmRequest(
+    val orderNo: String,
+    val lineNos: List<Int>,
+    val rfids: List<String>,
     val locationCode: String
 )
 

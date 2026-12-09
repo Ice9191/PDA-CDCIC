@@ -40,13 +40,15 @@ fun ConfirmDialog(
     modifier: Modifier = Modifier,
     confirmText: String = "确认",
     dismissText: String = "取消",
+    confirmEnabled: Boolean = true,
+    dismissEnabled: Boolean = true,
     dialogPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable () -> Unit
 ) {
     if (LocalNavigationInputLocked.current) return
 
     BasicAlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (dismissEnabled) onDismiss() },
         modifier = modifier.wrapContentHeight()
     ) {
         InputFocusDismissal {
@@ -76,11 +78,33 @@ fun ConfirmDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(shape = RoundedCornerShape(4.dp), onClick = onDismiss) {
-                            Text(dismissText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(
+                            shape = RoundedCornerShape(4.dp),
+                            onClick = onDismiss,
+                            enabled = dismissEnabled
+                        ) {
+                            Text(
+                                dismissText,
+                                color = if (dismissEnabled) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    Color.Unspecified
+                                }
+                            )
                         }
-                        TextButton(shape = RoundedCornerShape(4.dp), onClick = onConfirm) {
-                            Text(confirmText, color = MaterialTheme.colorScheme.primary)
+                        TextButton(
+                            shape = RoundedCornerShape(4.dp),
+                            onClick = onConfirm,
+                            enabled = confirmEnabled
+                        ) {
+                            Text(
+                                confirmText,
+                                color = if (confirmEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.Unspecified
+                                }
+                            )
                         }
                     }
                 }

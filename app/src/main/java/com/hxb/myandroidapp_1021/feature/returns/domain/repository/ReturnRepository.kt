@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.returns.domain.repository
 
+import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnBatchConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnConfirmRequest
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnOrder
 
@@ -18,4 +19,10 @@ interface ReturnRepository {
     suspend fun findRfidByEpc(epc: String): String?
 
     suspend fun submitPutaway(request: ReturnConfirmRequest): Boolean
+
+    /**
+     * 批量上架提交：将已读取的多条待上架明细统一上架到同一货位。
+     * TODO: 字段未确定，正式批量上架接口契约需与后端确认。
+     */
+    suspend fun submitBatchPutaway(request: ReturnBatchConfirmRequest): Boolean
 }
