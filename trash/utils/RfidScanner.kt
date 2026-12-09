@@ -220,7 +220,15 @@ class RfidScanner {
     }
 
     private fun reconnectIfNeeded(device: UHFService) {
-        val 
+        val serverField = try {
+            UHFService::class.java.getDeclaredField("server").apply { isAccessible = true }
+        } catch (_: NoSuchFieldException) {
+            return
+        }
+        val binder = serverField.get(device) as? IBinder
+        if (binder?.isBinderAlive == true) return
+        _status.value = "正在重新连接 UHF 服务"
+        Log.w(TAG, "UHF Binder 已失效，重新连接")
     }
 
     private fun open(): UHFService {
