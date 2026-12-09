@@ -4,7 +4,6 @@ import android.text.InputType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
@@ -140,10 +140,13 @@ fun LoginContent(
         ) {
             InputFocusDismissal(modifier = Modifier.fillMaxSize()) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = paddingValues.calculateBottomPadding() + 36.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Spacer(modifier = Modifier.weight(1f))
+
                     // === 1. 顶部 RFID-WeiPu 图标和标题 ===
                     Image(
                         painter = painterResource(R.drawable.company_logo),
@@ -188,6 +191,22 @@ fun LoginContent(
                                         contentDescription = "Account",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                },
+                                trailingIcon = if (uiState.username.isNotEmpty()) {
+                                    {
+                                        IconButton(
+                                            shape = RoundedCornerShape(4.dp),
+                                            onClick = { onUsernameChange("") }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Clear,
+                                                contentDescription = "Clear account",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    null
                                 },
                                 colors = fieldColors
                             )
@@ -250,6 +269,15 @@ fun LoginContent(
                             Text(text = "登录", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
+
+                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = "版本号：v1.0",
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
