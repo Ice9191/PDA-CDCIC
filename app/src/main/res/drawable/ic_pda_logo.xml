@@ -1,0 +1,70 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+
+    <!-- 主题蓝圆角徽章底 -->
+    <path
+        android:fillColor="#1E71C8"
+        android:pathData="M14,0H58A14,14 0,0 1,72 14V58A14,14 0,0 1,58 72H14A14,14 0,0 1,0 58V14A14,14 0,0 1,14 0Z" />
+
+    <!-- 顶部 RFID / 扫描射频弧线 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M25,14Q36,8 47,14"
+        android:strokeAlpha="0.72"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M29,17.5Q36,13.5 43,17.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+
+    <!-- PDA 顶部扫描头凸起 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,22V20.5A1.5,1.5 0,0 1,32.5 19H39.5A1.5,1.5 0,0 1,41 20.5V22Z" />
+
+    <!-- PDA 机身外框 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M26,22H46A4,4 0,0 1,50 26V56A4,4 0,0 1,46 60H26A4,4 0,0 1,22 56V26A4,4 0,0 1,26 22Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6" />
+
+    <!-- 左右侧实体扫描键 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M19.5,31V37M52.5,31V37"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+
+    <!-- 屏幕区域 -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#FFFFFF"
+        android:pathData="M27.5,26H44.5A1.5,1.5 0,0 1,46 27.5V40.5A1.5,1.5 0,0 1,44.5 42H27.5A1.5,1.5 0,0 1,26 40.5V27.5A1.5,1.5 0,0 1,27.5 26Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8" />
+
+    <!-- 屏幕内条码示意线条 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31,30.5V37.5M34.5,30.5V37.5M38,30.5V37.5M41,30.5V37.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7" />
+
+    <!-- 下半部分 PDA 实体按键区（2 行 3 列） -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28.8,48H30.2M35.3,48H36.7M41.8,48H43.2M28.8,53.5H30.2M35.3,53.5H36.7M41.8,53.5H43.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+</vector>

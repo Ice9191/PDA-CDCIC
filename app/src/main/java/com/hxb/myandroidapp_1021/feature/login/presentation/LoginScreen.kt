@@ -160,10 +160,10 @@ fun LoginContent(
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
 
-                        // === 1. 顶部 RFID-WeiPu 图标和标题 ===
+                        // === 1. 顶部 PDA 图标和标题 ===
                         Image(
-                            painter = painterResource(R.drawable.company_logo),
-                            contentDescription = "RFID-WeiPu logo",
+                            painter = painterResource(R.drawable.ic_pda_logo),
+                            contentDescription = "PDA logo",
                             modifier = Modifier
                                 .size(72.dp)
                                 .clip(RoundedCornerShape(14.dp))
