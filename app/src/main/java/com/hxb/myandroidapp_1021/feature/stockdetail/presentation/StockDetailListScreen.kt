@@ -176,6 +176,7 @@ fun StockDetailListContent(
     val focusManager = LocalFocusManager.current
     val clearFocus = { focusManager.clearFocus() }
     val pager = uiState.pager
+    val displayPager = remember(pager, uiState.searchQuery) { uiState.filteredPager() }
 
     Scaffold(
         modifier = Modifier.imePadding(),
@@ -195,7 +196,7 @@ fun StockDetailListContent(
         ) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    InputFieldOne(uiState.searchQuery, onSearchQueryChange, "物资编码 / RFID")
+                    InputFieldOne(uiState.searchQuery, onSearchQueryChange, "物资编码 / 名称 / RFID")
 
                     // 筛选与分页控制行：左侧筛选入口，右侧复用通用分页控制条。
                     Row(
@@ -222,7 +223,7 @@ fun StockDetailListContent(
                     }
 
                     PagedOrderPager(
-                        state = pager,
+                        state = displayPager,
                         key = { it.rfidCode },
                         emptyText = "暂无库存明细",
                         onRefresh = onRefresh,

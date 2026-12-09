@@ -19,16 +19,9 @@ class StockDetailRepositoryImpl @Inject constructor(
     override suspend fun loadPage(
         pageNo: Int,
         pageSize: Int,
-        searchQuery: String,
         filter: StockDetailFilterState
     ): StockDetailPage {
-        val trimmedQuery = searchQuery.trim().takeIf { it.isNotEmpty() }
-        // 物资编码为纯数字（12位），含字母或连字符的输入按 RFID 编码检索。
-        val materialCode = trimmedQuery?.takeIf { it.all(Char::isDigit) }
-        val rfidCode = if (materialCode == null) trimmedQuery else null
         val request = StockQueryRequest(
-            rfidCode = rfidCode,
-            materialCode = materialCode,
             stockStatus = filter.stockStatus?.label,
             warehouseName = filter.warehouseName.trim().takeIf { it.isNotEmpty() },
             pageNo = pageNo,

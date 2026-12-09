@@ -13,7 +13,6 @@ interface StockDetailRepository {
     suspend fun loadPage(
         pageNo: Int,
         pageSize: Int,
-        searchQuery: String = "",
         filter: StockDetailFilterState = StockDetailFilterState()
     ): StockDetailPage
 }

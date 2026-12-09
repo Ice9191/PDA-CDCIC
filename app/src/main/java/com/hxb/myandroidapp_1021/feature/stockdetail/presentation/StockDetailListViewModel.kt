@@ -10,27 +10,22 @@ import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFil
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
 import com.hxb.myandroidapp_1021.utils.filterDateError
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * 库存明细列表：委托 [PagedListController] 管理分页与防闪屏缓存，自身维护搜索防抖、筛选草稿与弹窗状态。
+ * 库存明细列表：委托 [PagedListController] 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与弹窗状态。
  */
 @HiltViewModel
 class StockDetailListViewModel @Inject constructor(
     private val stockDetailRepository: StockDetailRepository
 ) : ViewModel() {
     private val _localState = MutableStateFlow(StockDetailListUiState())
-    private var searchDebounceJob: Job? = null
 
     private val pager = PagedListController(
         scope = viewModelScope,
@@ -39,7 +34,6 @@ class StockDetailListViewModel @Inject constructor(
             val page = stockDetailRepository.loadPage(
                 pageNo = pageNo,
                 pageSize = pageSize,
-                searchQuery = local.searchQuery,
                 filter = local.filter
             )
             PagedResult(
@@ -78,11 +72,6 @@ class StockDetailListViewModel @Inject constructor(
 
     fun onSearchQueryChange(value: String) {
         _localState.update { it.copy(searchQuery = value) }
-        searchDebounceJob?.cancel()
-        searchDebounceJob = viewModelScope.launch {
-            delay(350.milliseconds)
-            pager.reloadFromFirstPage()
-        }
     }
 
     fun showFilters() {
