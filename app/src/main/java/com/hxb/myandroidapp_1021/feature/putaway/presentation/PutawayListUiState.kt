@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.putaway.presentation
 
+import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderStatus
 
@@ -16,26 +17,18 @@ enum class PutawayFilter(val status: PutawayOrderStatus? = null) {
 }
 
 /**
- * 上架列表页的查询、筛选、刷新和选中状态。
+ * 上架列表页的通用分页状态、服务端关键字/状态筛选和当前选中单据。
  */
 data class PutawayListUiState(
-    val isRefreshing: Boolean = false,
-    val hasLoaded: Boolean = false,
-    val orders: List<PutawayOrder> = emptyList(),
+    val pager: PagedListState<PutawayOrder> = PagedListState(),
     val searchQuery: String = "",
+    val appliedKeyword: String = "",
     val selectedFilter: PutawayFilter = PutawayFilter.ALL,
-    val selectedOrderNo: String? = null,
-    val errorMessage: String? = null
+    val appliedFilter: PutawayFilter = PutawayFilter.ALL,
+    val selectedOrderNo: String? = null
 ) {
-    val selectedOrder: PutawayOrder? get() = orders.firstOrNull { it.orderNo == selectedOrderNo }
-    val filteredOrders: List<PutawayOrder>
-        get() = orders.filter { order ->
-            val matchesFilter =
-                selectedFilter.status == null || order.status == selectedFilter.status
-            val query = searchQuery.trim()
-            matchesFilter && (order.orderNo.contains(query, true) || order.inboundOrderNo.contains(
-                query,
-                true
-            ))
+    val selectedOrder: PutawayOrder?
+        get() = selectedOrderNo?.let { orderNo ->
+            pager.pages.values.asSequence().flatten().firstOrNull { it.orderNo == orderNo }
         }
 }

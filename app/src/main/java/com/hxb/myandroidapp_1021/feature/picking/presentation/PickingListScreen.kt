@@ -152,7 +152,8 @@ fun PickingListContent(
         containerColor = pageBg,
         topBar = {
             TopAppBar(
-                title = "工单拣选",
+                // 原标题“工单拣选”与《工器具库系统文档v2》“1.4.2 拣选单”命名不一致，同步改为“拣选单”。
+                title = "拣选单",
                 modifier = Modifier.pointerInput(Unit) { detectTapGestures(onTap = { clearFocus() }) },
                 onBackClick = { clearFocus(); onBackClick() }
             )

@@ -74,7 +74,7 @@ fun PullToRefresh(
             wasRefreshing = true
             showCompleted = false
             completedLabel = false
-        } else if (wasRefreshing && hasLoaded) {
+        } else if (wasRefreshing) {
             wasRefreshing = false
             showCompleted = true
             completedLabel = true

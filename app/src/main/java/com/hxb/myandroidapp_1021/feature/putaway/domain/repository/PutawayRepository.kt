@@ -1,14 +1,26 @@
 package com.hxb.myandroidapp_1021.feature.putaway.domain.repository
 
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetail
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayLocation
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderPage
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderStatus
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayRequest
 
 interface PutawayRepository {
     /**
-     * 返回待处理的上架单及明细。
+     * 按页查询上架单列表。
      */
-    suspend fun loadOrders(): List<PutawayOrder>
+    suspend fun loadPage(
+        pageNo: Int,
+        pageSize: Int,
+        keyword: String = "",
+        status: PutawayOrderStatus? = null
+    ): PutawayOrderPage
+
+    /**
+     * 按上架单号拉取明细列表。
+     */
+    suspend fun loadOrderDetails(orderNo: String): List<PutawayDetail>
 
     /**
      * 返回当前上架操作人。

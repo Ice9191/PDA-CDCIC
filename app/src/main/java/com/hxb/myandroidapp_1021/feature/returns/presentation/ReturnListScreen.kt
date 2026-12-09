@@ -98,7 +98,8 @@ fun ReturnListContent(
         containerColor = pageBg,
         topBar = {
             TopAppBar(
-                title = "工单归还上架",
+                // 原标题“工单归还上架”与《工器具库系统文档v2》“1.4.5 归还上架”命名不一致，同步改为“归还上架”。
+                title = "归还上架",
                 modifier = Modifier.pointerInput(Unit) { detectTapGestures(onTap = { clearFocus() }) },
                 onBackClick = { clearFocus(); onBackClick() }
             )

@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
+private val REFRESH_ANIMATION_DURATION = 500.milliseconds
+
 /**
  * 通用分页查询结果，供各分页列表 ViewModel 与 [PagedListController] 对接。
  */
@@ -184,6 +186,16 @@ class PagedListController<T>(
         }
         pageJobs[targetPage] = scope.launch {
             try {
+                // 正在刷新固定展示 500ms，结束时同步切入刷新完成并开始发起网络请求。
+                delay(REFRESH_ANIMATION_DURATION)
+                if (epoch != queryEpoch) return@launch
+                _state.update { current ->
+                    current.copy(
+                        isRefreshing = false,
+                        loadingPages = current.loadingPages + targetPage
+                    )
+                }
+
                 var resolvedPage = targetPage
                 var page = fetchPage(resolvedPage, snapshot.pageSize)
                 if (epoch != queryEpoch) return@launch

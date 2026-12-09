@@ -99,7 +99,8 @@ fun TempBorrowListContent(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = "临时借出",
+                // 原标题“临时借出”与《工器具库系统文档v2》“1.1 功能清单”中“临时借用”命名不一致，按确认改为“临时借用”。
+                title = "临时借用",
                 onBackClick = onBackClick
             )
         },

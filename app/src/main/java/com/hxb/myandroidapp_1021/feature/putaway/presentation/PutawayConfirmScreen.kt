@@ -67,11 +67,12 @@ fun PutawayConfirmScreen(
         onPauseOrDispose { viewModel.stopScanKeyListener() }
     }
     PutawayConfirmContent(
-        isLoading = listState.selectedOrder != null && !uiState.hasOrder,
+        isLoading = (listState.selectedOrder != null && !uiState.hasOrder) || uiState.isLoading,
         uiState = uiState,
         onScanQueryChange = viewModel::onScanQueryChange,
         onSelectDetail = viewModel::selectDetail,
         onClearSelectedDetail = viewModel::clearSelectedDetail,
+        onRetryLoad = viewModel::retryLoadDetails,
         onNotificationDismiss = viewModel::onNotificationDismiss,
         onBackClick = onBackClick,
         onHomeClick = onHomeClick
@@ -87,6 +88,7 @@ fun PutawayConfirmContent(
     onClearSelectedDetail: () -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit = {},
+    onRetryLoad: () -> Unit = {},
     onNotificationDismiss: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
@@ -151,6 +153,18 @@ fun PutawayConfirmContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text("请返回列表选择上架单")
+                    }
+
+                    uiState.loadError != null -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Button(
+                            onClick = onRetryLoad,
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text("重试")
+                        }
                     }
 
                     uiState.visibleDetails.isEmpty() -> Box(

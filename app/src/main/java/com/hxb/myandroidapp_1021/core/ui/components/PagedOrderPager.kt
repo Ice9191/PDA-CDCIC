@@ -88,6 +88,7 @@ fun <T> PagedOrderPager(
         PagedOrderPageContent(
             pageIndex = pageIndex,
             pageNo = pageNo,
+            settledPage = pagerState.settledPage,
             records = pageRecords,
             isPageCached = pageNo in state.pages,
             isRefreshing = state.isRefreshing,
@@ -108,6 +109,7 @@ fun <T> PagedOrderPager(
 private fun <T> PagedOrderPageContent(
     pageIndex: Int,
     pageNo: Int,
+    settledPage: Int,
     records: List<T>,
     isPageCached: Boolean,
     isRefreshing: Boolean,
@@ -129,6 +131,15 @@ private fun <T> PagedOrderPageContent(
     val showTrueEmpty =
         hasLoaded && !isRefreshing && !isPageLoading && (total == 0 || (isPageCached && records.isEmpty()))
     val showCenterPlaceholder = hasLoaded && !isRefreshing && !isPageCached && total > 0
+
+    // 切换到其他页停稳后将离开页重置到顶部，确保再次滑回时从顶部开始展示。
+    LaunchedEffect(settledPage) {
+        if (settledPage != pageIndex &&
+            (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+        ) {
+            listState.scrollToItem(0)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         PullToRefresh(

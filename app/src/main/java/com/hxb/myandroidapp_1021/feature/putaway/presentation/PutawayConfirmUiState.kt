@@ -7,6 +7,8 @@ import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetail
  */
 data class PutawayConfirmUiState(
     val hasOrder: Boolean = false,
+    val isLoading: Boolean = false,
+    val loadError: String? = null,
     val isScanning: Boolean = false,
     val scanQuery: String = "",
     val visibleDetails: List<PutawayDetailUi> = emptyList(),

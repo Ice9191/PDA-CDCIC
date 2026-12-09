@@ -4,6 +4,7 @@ import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetail
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetailStatus
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayLocation
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderPage
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderStatus
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayRequest
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
@@ -289,9 +290,50 @@ class MockPutawayRepository @Inject constructor() : PutawayRepository {
         PutawayLocation("B1-02", "电气工具库")
     )
 
-    override suspend fun loadOrders(): List<PutawayOrder> {
+    override suspend fun loadPage(
+        pageNo: Int,
+        pageSize: Int,
+        keyword: String,
+        status: PutawayOrderStatus?
+    ): PutawayOrderPage {
         delay(500.milliseconds)
-        return mockOrders
+        val trimmed = keyword.trim()
+        val filtered = mockOrders
+            .filter { order ->
+                (status == null || order.status == status) &&
+                    (trimmed.isEmpty() ||
+                        order.orderNo.contains(trimmed, ignoreCase = true) ||
+                        order.inboundOrderNo.contains(trimmed, ignoreCase = true))
+            }
+            .sortedBy { order ->
+                when (order.status) {
+                    PutawayOrderStatus.PENDING, PutawayOrderStatus.PARTIALLY -> 0
+                    PutawayOrderStatus.COMPLETED -> 1
+                }
+            }
+        val safePageSize = pageSize.coerceAtLeast(1)
+        val safePageNo = pageNo.coerceAtLeast(1)
+        val fromIndex = ((safePageNo - 1) * safePageSize).coerceAtMost(filtered.size)
+        val toIndex = (fromIndex + safePageSize).coerceAtMost(filtered.size)
+        val pageRecords = filtered.subList(fromIndex, toIndex).map { order ->
+            order.copy(
+                warehouse = order.displayWarehouse,
+                completedCount = order.displayCompletedCount,
+                totalCount = order.displayTotalCount,
+                details = emptyList()
+            )
+        }
+        return PutawayOrderPage(
+            records = pageRecords,
+            pageNo = safePageNo,
+            pageSize = safePageSize,
+            total = filtered.size
+        )
+    }
+
+    override suspend fun loadOrderDetails(orderNo: String): List<PutawayDetail> {
+        delay(300.milliseconds)
+        return mockOrders.firstOrNull { it.orderNo == orderNo }?.details.orEmpty()
     }
 
     /**

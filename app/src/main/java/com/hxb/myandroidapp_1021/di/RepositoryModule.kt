@@ -14,7 +14,7 @@ import com.hxb.myandroidapp_1021.feature.overduealert.data.repository.OverdueAle
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.repository.OverdueAlertRepository
 import com.hxb.myandroidapp_1021.feature.picking.data.repository.MockPickingRepository
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
-import com.hxb.myandroidapp_1021.feature.putaway.data.repository.MockPutawayRepository
+import com.hxb.myandroidapp_1021.feature.putaway.data.repository.PutawayRepositoryImpl
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
 import com.hxb.myandroidapp_1021.feature.returns.data.repository.MockReturnRepository
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
@@ -58,7 +58,7 @@ abstract class RepositoryModule {
     abstract fun bindPickingRepository(repository: MockPickingRepository): PickingRepository
 
     @Binds
-    abstract fun bindPutawayRepository(repository: MockPutawayRepository): PutawayRepository
+    abstract fun bindPutawayRepository(repository: PutawayRepositoryImpl): PutawayRepository
 
     @Binds
     abstract fun bindReturnRepository(repository: MockReturnRepository): ReturnRepository

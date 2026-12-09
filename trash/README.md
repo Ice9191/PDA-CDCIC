@@ -28,3 +28,4 @@
 - `feature/login/data/repository/MockLoginRepository.kt`：登录现由 `LoginRepositoryImpl` 发起真实请求，旧模拟仓库归档。
 - `utils/RfidScanner.kt`、`utils/TestRfidScan.kt`：当前没有调用入口的 RFID 扫描实现和硬件测试工具。重新启用时移回应用源码根目录下的 `utils/`。
 - `components/FilterChip.kt`：原筛选面板单选标签组件，原位置 `app/src/main/java/com/hxb/myandroidapp_1021/core/ui/components/FilterChip.kt`；筛选面板已统一改为 `DropdownSelection`，移入归档。
+- `feature/putaway/data/repository/MockPutawayRepository.kt`：上架单列表与明细查询已切至 `PutawayRepositoryImpl`，旧模拟仓库归档。

@@ -3,6 +3,7 @@ package com.hxb.myandroidapp_1021.feature.putaway.presentation
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.core.rfid.ScanInput
@@ -43,34 +44,78 @@ class PutawayConfirmViewModel @Inject constructor(
     private var scanKeyJob: Job? = null
     private var scanJob: Job? = null
     private var putawayJob: Job? = null
+    private var loadDetailsJob: Job? = null
 
     /**
-     * 绑定当前上架单；换单时清空扫描、筛选和详情抽屉状态。
+     * 绑定当前上架单；列表+明细拆分模式下首次绑定单据时按单号向服务端拉取明细。
      */
     fun bindOrder(order: PutawayOrder?) {
-        val newDetails = order?.details.orEmpty().filterNot { it.isCompleted }
-        if (orderNo == order?.orderNo) {
-            details = newDetails
-            scannedRfids = scannedRfids.intersect(details.map { it.rfid }.toSet())
-            refreshDetails()
+        if (order == null) {
+            loadDetailsJob?.cancel()
+            orderNo = null
+            details = emptyList()
+            scannedRfids = emptySet()
+            selectedLineNo = null
+            _uiState.update {
+                it.copy(
+                    hasOrder = false,
+                    isLoading = false,
+                    loadError = null,
+                    visibleDetails = emptyList(),
+                    selectedDetail = null
+                )
+            }
             return
         }
+        if (orderNo == order.orderNo) return
         stopRfidScan()
         putawayJob?.cancel()
-        orderNo = order?.orderNo
-        details = newDetails
+        orderNo = order.orderNo
+        details = emptyList()
         locationWarehouse = null
         scannedRfids = emptySet()
         selectedLineNo = null
         _uiState.update {
             it.copy(
-                hasOrder = order != null,
+                hasOrder = true,
+                isLoading = true,
+                loadError = null,
                 scanQuery = "",
                 visibleDetails = emptyList(),
                 selectedDetail = null
             )
         }
-        refreshDetails()
+        fetchOrderDetails(order.orderNo)
+    }
+
+    fun retryLoadDetails() {
+        val currentOrderNo = orderNo ?: return
+        _uiState.update { it.copy(isLoading = true, loadError = null) }
+        fetchOrderDetails(currentOrderNo)
+    }
+
+    private fun fetchOrderDetails(targetOrderNo: String) {
+        loadDetailsJob?.cancel()
+        loadDetailsJob = viewModelScope.launch {
+            try {
+                val loaded = putawayRepository.loadOrderDetails(targetOrderNo)
+                if (orderNo != targetOrderNo) return@launch
+                details = loaded.filterNot { it.isCompleted }
+                _uiState.update { it.copy(isLoading = false, loadError = null) }
+                refreshDetails()
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (error: NetworkException) {
+                if (orderNo != targetOrderNo) return@launch
+                _uiState.update { it.copy(isLoading = false, loadError = error.userMessage) }
+                showNotification(error.userMessage)
+            } catch (failure: Exception) {
+                if (orderNo != targetOrderNo) return@launch
+                val message = failure.message ?: "上架明细加载失败，请重试"
+                _uiState.update { it.copy(isLoading = false, loadError = message) }
+                showNotification(message)
+            }
+        }
     }
 
     /**

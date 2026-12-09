@@ -45,6 +45,7 @@
 
 27. 项目中所有可编辑输入框（主页面、弹窗、抽屉）在点击输入区域外部时统一清除焦点并收起软键盘：保留输入值，被点击的按钮、列表项等控件继续执行原有动作；点击另一个输入框直接切换焦点，拖动滚动不算点击，输入框内部编辑不受影响。优先复用统一实现 `core/ui/common/InputFocusDismissal.kt`（`InputFocusDismissal` 容器 + `Modifier.inputFocusDismissal()`），新增输入框时接入该修饰符，不在页面里各自重复实现。弹层和弹窗是独立 Compose 窗口，必须在其内容内部放置容器，不能只依赖 Activity 外层监听。
 28. 接口设计可参考 `docs/工器具库对接-接口文档.md`（编码口径、字段命名、枚举取值、时间与空值格式、分页参数与查询示例等），但该文档定义的是“生产管控装置 ↔ 工器具库系统”之间的系统间对接接口，并非专门针对 PDA 端设计；对于文档未覆盖的 PDA 业务接口（如登录鉴权、拣选/上架/归还/盘点/好坏件变更等操作接口或额外查询条件），需与工器具库系统后端针对 PDA 端的实际接口确认，不得把该文档等同于 PDA 全部接口或自行猜测未定义的路径与字段。
+29. 承接第 27 条，凡是主页面中的可编辑输入框，除接入 `Modifier.inputFocusDismissal()` 外，一律直接复用 `MainActivity` 根部的 `InputFocusDismissal`，不得在页面 `Scaffold` 内容区额外嵌套内层 `InputFocusDismissal` 覆盖 `LocalInputFocusOwner`，确保点击按钮、`TopAppBar` 标题或空白处等输入框外部全区域都能清除焦点并收起软键盘（同时保留按钮原有点击动作）；仅弹窗、抽屉等独立 Compose 窗口在自身内容内部放置 `InputFocusDismissal`。
 
 ## 注释格式
 
