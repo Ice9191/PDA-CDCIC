@@ -219,6 +219,10 @@ class RfidScanner {
         Log.i(TAG, "UHF服务重新连接成功")
     }
 
+    private fun reconnectIfNeeded(device: UHFService) {
+        val 
+    }
+
     private fun open(): UHFService {
         val device = service ?: UHFService.getInstance()
         try {

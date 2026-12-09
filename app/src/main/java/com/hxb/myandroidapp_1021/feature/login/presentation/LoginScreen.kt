@@ -3,7 +3,10 @@ package com.hxb.myandroidapp_1021.feature.login.presentation
 import android.text.InputType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,8 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -95,7 +100,7 @@ fun LoginContent(
     val backgroundColor = MaterialTheme.colorScheme.background
     val themeBlue = MaterialTheme.colorScheme.primary
     val errorColor = MaterialTheme.colorScheme.error
-    val cardColor = Color.White.copy(alpha = 0.85f)
+    val cardColor = MaterialTheme.colorScheme.surface
     val fieldColors = OutlinedTextFieldDefaults.colors(
         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         focusedBorderColor = themeBlue,
@@ -118,61 +123,72 @@ fun LoginContent(
     )
     val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding() * imeWeight
 
-    Scaffold(
-        modifier = Modifier.padding(bottom = imeBottom),
-        containerColor = backgroundColor,
-        topBar = {
-            TopAppBar(
-                title = "",
-                onConfigClick = onSettingsClick?.let { openSettings ->
-                    {
-                        focusManager.clearFocus()
-                        openSettings()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor)
+    ) {
+        // 固定背景置于 Scaffold 下方，键盘弹出上移表单时不跟随拉伸或位移
+        LoginBackground(modifier = Modifier.fillMaxSize())
+
+        Scaffold(
+            modifier = Modifier.padding(bottom = imeBottom),
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = "",
+                    onConfigClick = onSettingsClick?.let { openSettings ->
+                        {
+                            focusManager.clearFocus()
+                            openSettings()
+                        }
                     }
-                }
-            )
-        }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds()
-        ) {
-            InputFocusDismissal(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = paddingValues.calculateBottomPadding() + 36.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    // === 1. 顶部 RFID-WeiPu 图标和标题 ===
-                    Image(
-                        painter = painterResource(R.drawable.company_logo),
-                        contentDescription = "RFID-WeiPu logo",
-                        modifier = Modifier.size(72.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "工器具库系统：PDA端",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // === 2. 中间表单卡片 ===
-                    Card(
+                )
+            }
+        ) { paddingValues ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clipToBounds()
+            ) {
+                InputFocusDismissal(modifier = Modifier.fillMaxSize()) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        shape = RoundedCornerShape(4.dp),
-                        colors = CardDefaults.cardColors(containerColor = cardColor)
+                            .fillMaxSize()
+                            .padding(bottom = paddingValues.calculateBottomPadding() + 36.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        // === 1. 顶部 RFID-WeiPu 图标和标题 ===
+                        Image(
+                            painter = painterResource(R.drawable.company_logo),
+                            contentDescription = "RFID-WeiPu logo",
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                            text = "工器具库系统：PDA端",
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // === 2. 中间表单卡片 ===
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp),
+                            shape = RoundedCornerShape(4.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            colors = CardDefaults.cardColors(containerColor = cardColor)
+                        ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -281,15 +297,61 @@ fun LoginContent(
                 }
             }
 
-            ToastNotification(
-                message = uiState.notificationMessage,
-                notificationId = uiState.notificationId,
-                onDismiss = onNotificationDismiss,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = paddingValues.calculateTopPadding()),
-                duration = 3.seconds
-            )
+                ToastNotification(
+                    message = uiState.notificationMessage,
+                    notificationId = uiState.notificationId,
+                    onDismiss = onNotificationDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = paddingValues.calculateTopPadding()),
+                    duration = 3.seconds
+                )
+            }
         }
+    }
+}
+
+/**
+ * 极简工业图纸风登录页背景：浅灰工程方格底纹与下方实色斜切分区。
+ */
+@Composable
+private fun LoginBackground(modifier: Modifier = Modifier) {
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val planeColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+    val accentLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val gridStep = 32.dp.toPx()
+        val strokeThin = 0.6.dp.toPx()
+
+        var x = gridStep
+        while (x < w) {
+            drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = strokeThin)
+            x += gridStep
+        }
+        var y = gridStep
+        while (y < h) {
+            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = strokeThin)
+            y += gridStep
+        }
+
+        val leftY = h * 0.66f
+        val rightY = h * 0.56f
+        val planePath = Path().apply {
+            moveTo(0f, leftY)
+            lineTo(w, rightY)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(path = planePath, color = planeColor)
+        drawLine(
+            color = accentLineColor,
+            start = Offset(0f, leftY),
+            end = Offset(w, rightY),
+            strokeWidth = 1.dp.toPx()
+        )
     }
 }
