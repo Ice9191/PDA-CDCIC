@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.dashboard.presentation
 
+import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.ListAlt
@@ -7,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.hxb.myandroidapp_1021.R
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.DashboardData
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.MenuSectionPermission
 import com.hxb.myandroidapp_1021.navigation.OtherPickingList
@@ -34,9 +36,17 @@ data class DashboardUiState(
         get() = if (serverConnected) "服务器已连接" else "服务器未连接"
 }
 
+/**
+ * 首页菜单图标来源：兼容 Material 矢量图标与自定义 Drawable 矢量资源。
+ */
+sealed interface MenuIcon {
+    data class Vector(val imageVector: ImageVector) : MenuIcon
+    data class Drawable(@param:DrawableRes val resId: Int) : MenuIcon
+}
+
 data class MenuItemData(
     val title: String,
-    val icon: ImageVector,
+    val icon: MenuIcon,
     val route: Any
 )
 
@@ -45,16 +55,16 @@ data class MenuSectionData(
     val items: List<MenuItemData>
 )
 
-private val menuDestinations: Map<String, Pair<Any, ImageVector>> = mapOf(
-    "PutawayList" to (PutawayList to Icons.Filled.QrCodeScanner),
-    "PickingList" to (PickingList to Icons.AutoMirrored.Filled.ExitToApp),
-    "ReturnList" to (ReturnList to Icons.AutoMirrored.Filled.Login),
-    "TempBorrow" to (TempBorrow to Icons.AutoMirrored.Filled.ExitToApp),
-    "TempReturn" to (TempReturn to Icons.AutoMirrored.Filled.Login),
-    "OtherPickingList" to (OtherPickingList to Icons.AutoMirrored.Filled.ExitToApp),
-    "OtherPutawayList" to (OtherPutawayList to Icons.Filled.QrCodeScanner),
-    "StockDetailList" to (StockDetailList to Icons.AutoMirrored.Filled.ListAlt),
-    "OverdueAlertList" to (OverdueAlertList to Icons.Filled.Warning)
+private val menuDestinations: Map<String, Pair<Any, MenuIcon>> = mapOf(
+    "PutawayList" to (PutawayList to MenuIcon.Drawable(R.drawable.ic_putaway)),
+    "PickingList" to (PickingList to MenuIcon.Vector(Icons.AutoMirrored.Filled.ExitToApp)),
+    "ReturnList" to (ReturnList to MenuIcon.Vector(Icons.AutoMirrored.Filled.Login)),
+    "TempBorrow" to (TempBorrow to MenuIcon.Vector(Icons.AutoMirrored.Filled.ExitToApp)),
+    "TempReturn" to (TempReturn to MenuIcon.Vector(Icons.AutoMirrored.Filled.Login)),
+    "OtherPickingList" to (OtherPickingList to MenuIcon.Vector(Icons.AutoMirrored.Filled.ExitToApp)),
+    "OtherPutawayList" to (OtherPutawayList to MenuIcon.Vector(Icons.Filled.QrCodeScanner)),
+    "StockDetailList" to (StockDetailList to MenuIcon.Vector(Icons.AutoMirrored.Filled.ListAlt)),
+    "OverdueAlertList" to (OverdueAlertList to MenuIcon.Vector(Icons.Filled.Warning))
 )
 
 /**
