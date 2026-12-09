@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -215,6 +213,7 @@ private fun UserHeaderBar(
     serverText: String
 ) {
     val themeBlue = MaterialTheme.colorScheme.primary
+    val onThemeBlue = MaterialTheme.colorScheme.onPrimary
     val avatarShape = RectangleShape
     val initialText = user?.userName?.trim()?.firstOrNull()?.uppercase()
 
@@ -228,8 +227,7 @@ private fun UserHeaderBar(
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, avatarShape)
-                .border(1.dp, themeBlue.copy(alpha = 0.22f), avatarShape),
+                .background(themeBlue, avatarShape),
             contentAlignment = Alignment.Center
         ) {
             if (initialText != null) {
@@ -237,13 +235,13 @@ private fun UserHeaderBar(
                     text = initialText,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = themeBlue
+                    color = onThemeBlue
                 )
             } else {
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = "User avatar",
-                    tint = themeBlue,
+                    tint = onThemeBlue,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -360,21 +358,12 @@ private fun DashboardMenuTile(
                     .background(MaterialTheme.colorScheme.surface, iconShape),
                 contentAlignment = Alignment.Center
             ) {
-                when (val icon = item.icon) {
-                    is MenuIcon.Vector -> Icon(
-                        imageVector = icon.imageVector,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-
-                    is MenuIcon.Drawable -> Icon(
-                        painter = painterResource(icon.resId),
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(item.iconRes),
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(

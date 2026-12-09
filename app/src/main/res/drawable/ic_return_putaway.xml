@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- 底部开放式货架托盘 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M3.5,15.2V19.2A1,1 0,0 0,4.5 20.2H19.5A1,1 0,0 0,20.5 19.2V15.2"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+
+    <!-- 归还入架的工器具箱 -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#FF000000"
+        android:pathData="M7.5,13.2H13.5A1,1 0,0 1,14.5 14.2V18.2H6.5V14.2A1,1 0,0 1,7.5 13.2Z"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+
+    <!-- 上方归还回转箭头 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,11.5V8.5A2.5,2.5 0,0 0,15.5 6H5.8M8.4,3.6L5.6,6L8.4,8.4"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>

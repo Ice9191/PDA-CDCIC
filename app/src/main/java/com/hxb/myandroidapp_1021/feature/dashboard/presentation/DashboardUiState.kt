@@ -1,13 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.dashboard.presentation
 
 import androidx.annotation.DrawableRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.ListAlt
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.hxb.myandroidapp_1021.R
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.DashboardData
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.MenuSectionPermission
@@ -36,17 +29,9 @@ data class DashboardUiState(
         get() = if (serverConnected) "服务器已连接" else "服务器未连接"
 }
 
-/**
- * 首页菜单图标来源：兼容 Material 矢量图标与自定义 Drawable 矢量资源。
- */
-sealed interface MenuIcon {
-    data class Vector(val imageVector: ImageVector) : MenuIcon
-    data class Drawable(@param:DrawableRes val resId: Int) : MenuIcon
-}
-
 data class MenuItemData(
     val title: String,
-    val icon: MenuIcon,
+    @param:DrawableRes val iconRes: Int,
     val route: Any
 )
 
@@ -55,16 +40,16 @@ data class MenuSectionData(
     val items: List<MenuItemData>
 )
 
-private val menuDestinations: Map<String, Pair<Any, MenuIcon>> = mapOf(
-    "PutawayList" to (PutawayList to MenuIcon.Drawable(R.drawable.ic_putaway)),
-    "PickingList" to (PickingList to MenuIcon.Vector(Icons.AutoMirrored.Filled.ExitToApp)),
-    "ReturnList" to (ReturnList to MenuIcon.Vector(Icons.AutoMirrored.Filled.Login)),
-    "TempBorrow" to (TempBorrow to MenuIcon.Vector(Icons.AutoMirrored.Filled.ExitToApp)),
-    "TempReturn" to (TempReturn to MenuIcon.Vector(Icons.AutoMirrored.Filled.Login)),
-    "OtherPickingList" to (OtherPickingList to MenuIcon.Vector(Icons.AutoMirrored.Filled.ExitToApp)),
-    "OtherPutawayList" to (OtherPutawayList to MenuIcon.Vector(Icons.Filled.QrCodeScanner)),
-    "StockDetailList" to (StockDetailList to MenuIcon.Vector(Icons.AutoMirrored.Filled.ListAlt)),
-    "OverdueAlertList" to (OverdueAlertList to MenuIcon.Vector(Icons.Filled.Warning))
+private val menuDestinations: Map<String, Pair<Any, Int>> = mapOf(
+    "PutawayList" to (PutawayList to R.drawable.ic_putaway),
+    "PickingList" to (PickingList to R.drawable.ic_picking),
+    "ReturnList" to (ReturnList to R.drawable.ic_return_putaway),
+    "TempBorrow" to (TempBorrow to R.drawable.ic_temp_borrow),
+    "TempReturn" to (TempReturn to R.drawable.ic_temp_return),
+    "OtherPickingList" to (OtherPickingList to R.drawable.ic_other_picking),
+    "OtherPutawayList" to (OtherPutawayList to R.drawable.ic_other_putaway),
+    "StockDetailList" to (StockDetailList to R.drawable.ic_stock_detail),
+    "OverdueAlertList" to (OverdueAlertList to R.drawable.ic_overdue_alert)
 )
 
 /**
@@ -77,8 +62,8 @@ internal fun List<MenuSectionPermission>.toMenuSections(): List<MenuSectionData>
 
         val items = section.items.mapNotNull item@{ item ->
             if (!item.allowed) return@item null
-            val (route, icon) = menuDestinations[item.route] ?: return@item null
-            MenuItemData(title = item.title, icon = icon, route = route)
+            val (route, iconRes) = menuDestinations[item.route] ?: return@item null
+            MenuItemData(title = item.title, iconRes = iconRes, route = route)
         }
         if (items.isEmpty()) null else MenuSectionData(title = section.title, items = items)
     }
