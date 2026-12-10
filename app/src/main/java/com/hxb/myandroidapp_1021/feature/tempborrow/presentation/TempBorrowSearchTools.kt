@@ -64,9 +64,10 @@ fun TempBorrowSearchToolsContent(
                 .padding(paddingValues)
         ) {
             InputFieldOne(
-                state.toolQuery,
-                onToolQueryChange,
-                "工具编码 / 名称 / 标签 ID"
+                value = state.toolQuery,
+                onValueChange = onToolQueryChange,
+                placeholder = "工具编码 / 名称 / 标签 ID",
+                showClearButton = true
             )
             OrderList(
                 orders = state.visibleInventory,

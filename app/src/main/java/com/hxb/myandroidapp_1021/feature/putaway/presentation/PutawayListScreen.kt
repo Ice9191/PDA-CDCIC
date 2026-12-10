@@ -62,6 +62,7 @@ fun PutawayListScreen(
     PutawayListContent(
         uiState = uiState,
         onSearchQueryChange = flowViewModel::onSearchQueryChange,
+        onClearSearchQuery = flowViewModel::clearSearchQuery,
         onFilterChange = flowViewModel::onFilterChange,
         onRefresh = flowViewModel::refresh,
         onLoadMore = flowViewModel::loadMore,
@@ -79,6 +80,7 @@ fun PutawayListScreen(
 fun PutawayListContent(
     uiState: PutawayListUiState,
     onSearchQueryChange: (String) -> Unit,
+    onClearSearchQuery: () -> Unit = { onSearchQueryChange("") },
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit = {},
     onRetryLoadMore: () -> Unit = {},
@@ -114,7 +116,9 @@ fun PutawayListContent(
                     InputFieldOne(
                         value = uiState.searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = "上架单号 / 入库单号"
+                        placeholder = "上架单号 / 入库单号",
+                        showClearButton = true,
+                        onClear = onClearSearchQuery
                     )
 
                     // 状态筛选与已加载条数行：左侧单据状态下拉筛选，右侧展示已加载条数与总条数。

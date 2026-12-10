@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hxb.myandroidapp_1021.core.ui.common.inputFocusDismissal
+import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
 
 /**
  * 输入值、提示和错误由调用页面传入，输入变化通过 onValueChange 上报。
@@ -71,6 +74,8 @@ fun InputFieldOne(
     enabled: Boolean = true,
     width: Dp = Dp.Unspecified,
     horizontalPadding: Dp = 16.dp,
+    showClearButton: Boolean = false,
+    onClear: (() -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
@@ -85,6 +90,13 @@ fun InputFieldOne(
         focusedBorderColor = themeBlue,
         unfocusedBorderColor = Color.Transparent
     )
+    val effectiveTrailingIcon: (@Composable () -> Unit)? = trailingIcon ?: if (
+        showClearButton && enabled && onClick == null && value.isNotEmpty()
+    ) {
+        { ClearInputButton(onClick = { if (onClear != null) onClear() else onValueChange("") }) }
+    } else {
+        null
+    }
 
     Box(
         modifier = modifier
@@ -149,7 +161,7 @@ fun InputFieldOne(
                             }
                             innerTextField()
                         }
-                        trailingIcon?.invoke()
+                        effectiveTrailingIcon?.invoke()
                     }
                     if (isScanning) ScanningBorder(themeBlue)
                 }
@@ -162,6 +174,25 @@ fun InputFieldOne(
                     .clickable(role = Role.Button, onClick = onClick)
             )
         }
+    }
+}
+
+@Composable
+private fun ClearInputButton(onClick: () -> Unit) {
+    val throttledClick = rememberThrottledClick(onClick)
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(role = Role.Button, onClick = throttledClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Clear,
+            contentDescription = "Clear input",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 

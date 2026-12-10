@@ -78,7 +78,7 @@ fun PullToRefresh(
             wasRefreshing = false
             showCompleted = true
             completedLabel = true
-            delay(500.milliseconds)
+            delay(300.milliseconds)
             showCompleted = false
             delay(600.milliseconds)
             completedLabel = false

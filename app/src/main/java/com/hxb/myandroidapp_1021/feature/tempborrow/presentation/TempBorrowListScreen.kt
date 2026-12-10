@@ -216,9 +216,10 @@ fun TempBorrowListContent(
                 } else {
                     Column(Modifier.fillMaxWidth()) {
                         InputFieldOne(
-                            state.query,
-                            onQueryChange,
-                            "借出单号 / 工单号 / 借用人"
+                            value = state.query,
+                            onValueChange = onQueryChange,
+                            placeholder = "借出单号 / 工单号 / 借用人",
+                            showClearButton = true
                         )
                         ScanTabs(
                             listOf("全部", "待确认", "已借出"),

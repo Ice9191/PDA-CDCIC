@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-private val REFRESH_ANIMATION_DURATION = 500.milliseconds
+private val MIN_REFRESH_ANIMATION_DURATION = 300.milliseconds
 private const val ACTION_DEBOUNCE_MS = 400L
 
 /**
@@ -203,14 +203,14 @@ class PagedListController<T>(
             )
         }
         activeJob = scope.launch {
+            val startedAt = TimeSource.Monotonic.markNow()
             try {
-                // 正在刷新固定展示 500ms，结束时同步切入刷新完成并开始发起网络请求。
-                delay(REFRESH_ANIMATION_DURATION)
-                if (epoch != queryEpoch) return@launch
-                _state.update { it.copy(isRefreshing = false) }
-
+                // 立即发起第 1 页请求，同时保证顶部刷新动画至少展示 300ms 防闪动。
                 val unfiltered = isUnfiltered()
                 val page = fetchPage(1, snapshot.pageSize)
+                if (epoch != queryEpoch) return@launch
+
+                ensureMinRefreshDuration(startedAt)
                 if (epoch != queryEpoch) return@launch
 
                 val deduped = mergeItems(emptyList(), page.records)
@@ -231,6 +231,8 @@ class PagedListController<T>(
                 onPageLoaded(deduped, true)
             } catch (error: NetworkException) {
                 if (epoch != queryEpoch) return@launch
+                ensureMinRefreshDuration(startedAt)
+                if (epoch != queryEpoch) return@launch
                 _state.update { current ->
                     current.copy(
                         isRefreshing = false,
@@ -244,6 +246,11 @@ class PagedListController<T>(
                 }
             }
         }
+    }
+
+    private suspend fun ensureMinRefreshDuration(startedAt: TimeMark) {
+        val remaining = MIN_REFRESH_ANIMATION_DURATION - startedAt.elapsedNow()
+        if (remaining.isPositive()) delay(remaining)
     }
 
     private fun mergeItems(existing: List<T>, incoming: List<T>): List<T> {

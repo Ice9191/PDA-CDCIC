@@ -110,7 +110,12 @@ fun OverdueAlertListContent(
         ) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    InputFieldOne(uiState.searchQuery, onSearchQueryChange, "借用人 / 单号 / RFID")
+                    InputFieldOne(
+                        value = uiState.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = "借用人 / 单号 / RFID",
+                        showClearButton = true
+                    )
 
                     // 筛选与已加载条数行：与库存明细页保持完全一致的布局与高度。
                     Row(

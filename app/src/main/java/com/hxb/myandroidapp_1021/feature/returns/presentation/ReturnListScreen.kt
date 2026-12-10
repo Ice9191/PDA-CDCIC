@@ -116,7 +116,8 @@ fun ReturnListContent(
                 InputFieldOne(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
-                    placeholder = "请输入上架单号或归还单号"
+                    placeholder = "请输入上架单号或归还单号",
+                    showClearButton = true
                 )
 
                 // === 2. 状态筛选和数量 ===

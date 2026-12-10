@@ -93,12 +93,51 @@ class PutawayListViewModel @Inject constructor(
     }
 
     /**
-     * 状态筛选防抖 400ms 后清空列表并触发顶部刷新，重新请求服务端第 1 页。
+     * 一键清空搜索关键字并立即生效：若当前尚未按关键字查询过则仅取消防抖，否则立刻清空列表并刷新第 1 页。
+     */
+    fun clearSearchQuery() {
+        val snapshot = _localState.value
+        if (snapshot.searchQuery.isEmpty() && snapshot.appliedKeyword.isEmpty()) {
+            pager.cancelDebouncedReload()
+            return
+        }
+        _localState.update {
+            it.copy(
+                searchQuery = "",
+                appliedKeyword = "",
+                appliedFilter = it.selectedFilter
+            )
+        }
+        val pagerState = pager.state.value
+        if ((pagerState.hasLoaded || pagerState.isRefreshing) && snapshot.appliedKeyword.isEmpty()) {
+            pager.cancelDebouncedReload()
+            return
+        }
+        pager.reloadFromFirstPage(clearListFirst = true)
+    }
+
+    /**
+     * 状态筛选立即生效：取消待执行的搜索防抖，清空列表并触发顶部刷新请求服务端第 1 页。
      */
     fun onFilterChange(value: PutawayFilter) {
-        if (_localState.value.selectedFilter == value) return
-        _localState.update { it.copy(selectedFilter = value) }
-        scheduleDebouncedQueryReload()
+        val snapshot = _localState.value
+        if (snapshot.selectedFilter == value) return
+        val targetKeyword = snapshot.searchQuery.trim()
+        _localState.update {
+            it.copy(
+                selectedFilter = value,
+                appliedKeyword = targetKeyword,
+                appliedFilter = value
+            )
+        }
+        if (pager.state.value.hasLoaded &&
+            targetKeyword == snapshot.appliedKeyword &&
+            value == snapshot.appliedFilter
+        ) {
+            pager.cancelDebouncedReload()
+            return
+        }
+        pager.reloadFromFirstPage(clearListFirst = true)
     }
 
     private fun scheduleDebouncedQueryReload() {

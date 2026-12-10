@@ -67,7 +67,8 @@ fun QueryDialog(
                         onValueChange = onQueryChange,
                         placeholder = searchPlaceholder,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalPadding = 0.dp
+                        horizontalPadding = 0.dp,
+                        showClearButton = true
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     LazyColumn(

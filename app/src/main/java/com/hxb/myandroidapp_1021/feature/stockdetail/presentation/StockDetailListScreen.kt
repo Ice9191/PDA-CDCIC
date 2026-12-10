@@ -192,7 +192,12 @@ fun StockDetailListContent(
         ) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    InputFieldOne(uiState.searchQuery, onSearchQueryChange, "物资编码 / 名称 / RFID")
+                    InputFieldOne(
+                        value = uiState.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = "物资编码 / 名称 / RFID",
+                        showClearButton = true
+                    )
 
                     // 筛选与已加载条数行：左侧筛选入口，右侧展示已加载条数与总条数。
                     Row(
