@@ -53,12 +53,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
 import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderPager
-import com.hxb.myandroidapp_1021.core.ui.components.PaginationControls
+import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
@@ -74,9 +72,8 @@ fun StockDetailListScreen(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onRefresh = viewModel::refresh,
-        onPageSelected = viewModel::onPageSelected,
-        onPageInputChange = viewModel::onPageInputChange,
-        onPageSizeChange = viewModel::onPageSizeChange,
+        onLoadMore = viewModel::loadMore,
+        onRetryLoadMore = viewModel::retryLoadMore,
         onSelectRecord = viewModel::selectRecord,
         onChangeCondition = viewModel::openConditionChange,
         onShowFilters = viewModel::showFilters,
@@ -164,9 +161,8 @@ fun StockDetailListContent(
     uiState: StockDetailListUiState,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
-    onPageSelected: (Int) -> Unit,
-    onPageInputChange: (String) -> Unit,
-    onPageSizeChange: (Int) -> Unit,
+    onLoadMore: () -> Unit,
+    onRetryLoadMore: () -> Unit,
     onSelectRecord: (String) -> Unit,
     onChangeCondition: (String) -> Unit,
     onShowFilters: () -> Unit,
@@ -176,7 +172,7 @@ fun StockDetailListContent(
     val focusManager = LocalFocusManager.current
     val clearFocus = { focusManager.clearFocus() }
     val pager = uiState.pager
-    val displayPager = remember(pager, uiState.searchQuery) { uiState.filteredPager() }
+    val displayItems = remember(pager.items, uiState.searchQuery) { uiState.filteredItems() }
 
     Scaffold(
         modifier = Modifier.imePadding(),
@@ -198,11 +194,12 @@ fun StockDetailListContent(
                 Column(Modifier.fillMaxSize()) {
                     InputFieldOne(uiState.searchQuery, onSearchQueryChange, "物资编码 / 名称 / RFID")
 
-                    // 筛选与分页控制行：左侧筛选入口，右侧复用通用分页控制条。
+                    // 筛选与已加载条数行：左侧筛选入口，右侧展示已加载条数与总条数。
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, end = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
@@ -211,23 +208,23 @@ fun StockDetailListContent(
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) { Text("筛选", fontSize = 13.sp) }
 
-                        PaginationControls(
-                            pageInput = pager.pageInput,
-                            totalPages = pager.totalPages,
-                            pageSize = pager.pageSize,
-                            pageSizeOptions = PagedListState.PAGE_SIZE_OPTIONS,
-                            onPageInputChange = onPageInputChange,
-                            onPageSizeChange = { clearFocus(); onPageSizeChange(it) },
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = "已加载 ${displayItems.size} / ${pager.overallTotal} 条",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
 
-                    PagedOrderPager(
-                        state = displayPager,
+                    PagedOrderList(
+                        state = pager,
+                        items = displayItems,
                         key = { it.rfidCode },
                         emptyText = "暂无库存明细",
                         onRefresh = onRefresh,
-                        onPageSelected = onPageSelected,
+                        onLoadMore = onLoadMore,
+                        onRetryLoadMore = onRetryLoadMore,
+                        autoLoadMore = uiState.searchQuery.isBlank(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)

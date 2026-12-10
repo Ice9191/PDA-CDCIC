@@ -28,6 +28,11 @@ class OverdueAlertListViewModel @Inject constructor(
 
     private val pager = PagedListController(
         scope = viewModelScope,
+        itemKey = { it.alarmId },
+        isUnfiltered = {
+            val f = _localState.value.filter
+            f.handleStatus == null && f.startDate.isBlank() && f.endDate.isBlank()
+        },
         fetchPage = { pageNo, pageSize ->
             val local = _localState.value
             val page = overdueAlertRepository.loadPage(
@@ -53,13 +58,13 @@ class OverdueAlertListViewModel @Inject constructor(
             initialValue = OverdueAlertListUiState()
         )
 
-    fun refresh() = pager.refresh()
+    fun refresh() {
+        pager.refresh()
+    }
 
-    fun onPageSelected(pageNo: Int) = pager.onPageSelected(pageNo)
+    fun loadMore() = pager.loadMore()
 
-    fun onPageInputChange(raw: String) = pager.onPageInputChange(raw)
-
-    fun onPageSizeChange(newSize: Int) = pager.onPageSizeChange(newSize)
+    fun retryLoadMore() = pager.loadMore(isRetry = true)
 
     fun dismissToast() = pager.dismissToast()
 

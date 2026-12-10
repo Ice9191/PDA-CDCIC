@@ -44,10 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderPager
-import com.hxb.myandroidapp_1021.core.ui.components.PaginationControls
+import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
@@ -66,9 +64,8 @@ fun PutawayListScreen(
         onSearchQueryChange = flowViewModel::onSearchQueryChange,
         onFilterChange = flowViewModel::onFilterChange,
         onRefresh = flowViewModel::refresh,
-        onPageSelected = flowViewModel::onPageSelected,
-        onPageInputChange = flowViewModel::onPageInputChange,
-        onPageSizeChange = flowViewModel::onPageSizeChange,
+        onLoadMore = flowViewModel::loadMore,
+        onRetryLoadMore = flowViewModel::retryLoadMore,
         onDismissToast = flowViewModel::dismissToast,
         onBackClick = onBackClick,
         onStartPutawayClick = { order ->
@@ -83,9 +80,8 @@ fun PutawayListContent(
     uiState: PutawayListUiState,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
-    onPageSelected: (Int) -> Unit = {},
-    onPageInputChange: (String) -> Unit = {},
-    onPageSizeChange: (Int) -> Unit = {},
+    onLoadMore: () -> Unit = {},
+    onRetryLoadMore: () -> Unit = {},
     onDismissToast: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onStartPutawayClick: (PutawayOrder) -> Unit = {},
@@ -121,11 +117,12 @@ fun PutawayListContent(
                         placeholder = "上架单号 / 入库单号"
                     )
 
-                    // 状态筛选与分页控制行：左侧单据状态下拉筛选，右侧复用通用分页控制条。
+                    // 状态筛选与已加载条数行：左侧单据状态下拉筛选，右侧展示已加载条数与总条数。
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StatusFilterDropdown(
@@ -135,23 +132,22 @@ fun PutawayListContent(
                                 onFilterChange(it)
                             }
                         )
-                        PaginationControls(
-                            pageInput = pager.pageInput,
-                            totalPages = pager.totalPages,
-                            pageSize = pager.pageSize,
-                            pageSizeOptions = PagedListState.PAGE_SIZE_OPTIONS,
-                            onPageInputChange = onPageInputChange,
-                            onPageSizeChange = { clearFocus(); onPageSizeChange(it) },
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = "已加载 ${pager.items.size} / ${pager.overallTotal} 条",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
 
-                    PagedOrderPager(
+                    PagedOrderList(
                         state = pager,
+                        items = pager.items,
                         key = { it.orderNo },
                         emptyText = "暂无上架单",
                         onRefresh = onRefresh,
-                        onPageSelected = onPageSelected,
+                        onLoadMore = onLoadMore,
+                        onRetryLoadMore = onRetryLoadMore,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)

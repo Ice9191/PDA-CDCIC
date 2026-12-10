@@ -40,10 +40,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderPager
-import com.hxb.myandroidapp_1021.core.ui.components.PaginationControls
+import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlert
@@ -58,9 +56,8 @@ fun OverdueAlertListScreen(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onRefresh = viewModel::refresh,
-        onPageSelected = viewModel::onPageSelected,
-        onPageInputChange = viewModel::onPageInputChange,
-        onPageSizeChange = viewModel::onPageSizeChange,
+        onLoadMore = viewModel::loadMore,
+        onRetryLoadMore = viewModel::retryLoadMore,
         onToggleExpanded = viewModel::toggleExpanded,
         onShowFilters = viewModel::showFilters,
         onDismissToast = viewModel::dismissToast,
@@ -83,9 +80,8 @@ fun OverdueAlertListContent(
     uiState: OverdueAlertListUiState,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
-    onPageSelected: (Int) -> Unit,
-    onPageInputChange: (String) -> Unit,
-    onPageSizeChange: (Int) -> Unit,
+    onLoadMore: () -> Unit,
+    onRetryLoadMore: () -> Unit,
     onToggleExpanded: (String) -> Unit,
     onShowFilters: () -> Unit,
     onDismissToast: () -> Unit,
@@ -94,7 +90,7 @@ fun OverdueAlertListContent(
     val focusManager = LocalFocusManager.current
     val clearFocus = { focusManager.clearFocus() }
     val pager = uiState.pager
-    val displayPager = remember(pager, uiState.searchQuery) { uiState.filteredPager() }
+    val displayItems = remember(pager.items, uiState.searchQuery) { uiState.filteredItems() }
 
     Scaffold(
         modifier = Modifier.imePadding(),
@@ -116,11 +112,12 @@ fun OverdueAlertListContent(
                 Column(Modifier.fillMaxSize()) {
                     InputFieldOne(uiState.searchQuery, onSearchQueryChange, "借用人 / 单号 / RFID")
 
-                    // 筛选与分页控制行：与库存明细页保持完全一致的布局与高度。
+                    // 筛选与已加载条数行：与库存明细页保持完全一致的布局与高度。
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, end = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
@@ -129,23 +126,23 @@ fun OverdueAlertListContent(
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) { Text("筛选", fontSize = 13.sp) }
 
-                        PaginationControls(
-                            pageInput = pager.pageInput,
-                            totalPages = pager.totalPages,
-                            pageSize = pager.pageSize,
-                            pageSizeOptions = PagedListState.PAGE_SIZE_OPTIONS,
-                            onPageInputChange = onPageInputChange,
-                            onPageSizeChange = { clearFocus(); onPageSizeChange(it) },
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = "已加载 ${displayItems.size} / ${pager.overallTotal} 条",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
 
-                    PagedOrderPager(
-                        state = displayPager,
+                    PagedOrderList(
+                        state = pager,
+                        items = displayItems,
                         key = { it.alarmId },
                         emptyText = "暂无超期告警",
                         onRefresh = onRefresh,
-                        onPageSelected = onPageSelected,
+                        onLoadMore = onLoadMore,
+                        onRetryLoadMore = onRetryLoadMore,
+                        autoLoadMore = uiState.searchQuery.isBlank(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)

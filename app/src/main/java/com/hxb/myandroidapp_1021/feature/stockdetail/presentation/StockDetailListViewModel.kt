@@ -29,6 +29,18 @@ class StockDetailListViewModel @Inject constructor(
 
     private val pager = PagedListController(
         scope = viewModelScope,
+        itemKey = { it.rfidCode },
+        isUnfiltered = {
+            val f = _localState.value.filter
+            f.stockStatus == null &&
+                f.qualityStatus == null &&
+                f.warehouseName.isBlank() &&
+                f.locator.isBlank() &&
+                f.category.isNullOrBlank() &&
+                f.materialDesc.isBlank() &&
+                f.startDate.isBlank() &&
+                f.endDate.isBlank()
+        },
         fetchPage = { pageNo, pageSize ->
             val local = _localState.value
             val page = stockDetailRepository.loadPage(
@@ -60,13 +72,13 @@ class StockDetailListViewModel @Inject constructor(
             initialValue = StockDetailListUiState()
         )
 
-    fun refresh() = pager.refresh()
+    fun refresh() {
+        pager.refresh()
+    }
 
-    fun onPageSelected(pageNo: Int) = pager.onPageSelected(pageNo)
+    fun loadMore() = pager.loadMore()
 
-    fun onPageInputChange(raw: String) = pager.onPageInputChange(raw)
-
-    fun onPageSizeChange(newSize: Int) = pager.onPageSizeChange(newSize)
+    fun retryLoadMore() = pager.loadMore(isRetry = true)
 
     fun dismissToast() = pager.dismissToast()
 
@@ -144,11 +156,9 @@ class StockDetailListViewModel @Inject constructor(
         ) {
             return
         }
-        pager.updatePages { pages ->
-            pages.mapValues { (_, records) ->
-                records.map {
-                    if (it.rfidCode == targetRfid) it.copy(qualityStatus = local.pendingCondition) else it
-                }
+        pager.updateItems { items ->
+            items.map {
+                if (it.rfidCode == targetRfid) it.copy(qualityStatus = local.pendingCondition) else it
             }
         }
         _localState.update { it.copy(conditionRfid = null, pendingCondition = "") }

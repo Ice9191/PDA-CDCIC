@@ -17,25 +17,21 @@ data class OverdueAlertListUiState(
     val showFilters: Boolean = false
 ) {
     /**
-     * 在当前已加载分页内按告警号、借用人、工单号、借用单号、RFID 和物资描述组合匹配。
-     * TODO: 字段未确定：IF-005 告警查询接口无关键字查询参数，当前仅筛选已加载页内数据。
+     * 在当前已加载列表中按告警号、借用人、工单号、借用单号、RFID 和物资描述组合匹配。
+     * TODO: 字段未确定：IF-005 告警查询接口无关键字查询参数，当前仅筛选已加载数据。
      */
-    fun filteredPager(): PagedListState<OverdueAlert> {
+    fun filteredItems(): List<OverdueAlert> {
         val query = searchQuery.trim()
-        if (query.isEmpty() || pager.pages.isEmpty()) return pager
-        return pager.copy(
-            pages = pager.pages.mapValues { (_, records) ->
-                records.filter { alert ->
-                    listOfNotNull(
-                        alert.alarmId,
-                        alert.borrower,
-                        alert.workOrderNo,
-                        alert.borrowNo,
-                        alert.rfidCode,
-                        alert.materialDesc
-                    ).any { it.contains(query, ignoreCase = true) }
-                }
-            }
-        )
+        if (query.isEmpty() || pager.items.isEmpty()) return pager.items
+        return pager.items.filter { alert ->
+            listOfNotNull(
+                alert.alarmId,
+                alert.borrower,
+                alert.workOrderNo,
+                alert.borrowNo,
+                alert.rfidCode,
+                alert.materialDesc
+            ).any { it.contains(query, ignoreCase = true) }
+        }
     }
 }

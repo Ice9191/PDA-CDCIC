@@ -29,6 +29,6 @@ data class PutawayListUiState(
 ) {
     val selectedOrder: PutawayOrder?
         get() = selectedOrderNo?.let { orderNo ->
-            pager.pages.values.asSequence().flatten().firstOrNull { it.orderNo == orderNo }
+            pager.items.firstOrNull { it.orderNo == orderNo }
         }
 }

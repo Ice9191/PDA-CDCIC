@@ -50,6 +50,7 @@ fun <T> OrderList(
     selectedFilterIndex: Int = 0,
     onFilterChange: (Int) -> Unit = {},
     header: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     progress: ((T) -> OrderProgress)? = null
 ) {
     val themeBlue = MaterialTheme.colorScheme.primary
@@ -63,6 +64,7 @@ fun <T> OrderList(
         emptyText = emptyText,
         modifier = modifier,
         header = header,
+        footer = footer,
         filterOptions = filterOptions,
         selectedFilterIndex = selectedFilterIndex,
         onFilterChange = onFilterChange
@@ -203,6 +205,7 @@ fun <T> OrderList(
     selectedFilterIndex: Int = 0,
     onFilterChange: (Int) -> Unit = {},
     header: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyItemScope.(T) -> Unit
 ) {
     LazyColumn(
@@ -238,6 +241,9 @@ fun <T> OrderList(
             }
         } else if (orders.isNotEmpty()) {
             items(orders, key = key, itemContent = itemContent)
+        }
+        if (footer != null) {
+            item { footer() }
         }
     }
 }

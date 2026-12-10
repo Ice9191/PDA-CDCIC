@@ -23,26 +23,22 @@ data class StockDetailListUiState(
     val conditionRecord: StockDetail? get() = findRecord(conditionRfid)
 
     /**
-     * 在当前已加载分页内按物资编码、名称（materialDesc）和 RFID 编码匹配。
+     * 在当前已加载列表中按物资编码、名称（materialDesc）和 RFID 编码匹配。
      */
-    fun filteredPager(): PagedListState<StockDetail> {
+    fun filteredItems(): List<StockDetail> {
         val query = searchQuery.trim()
-        if (query.isEmpty() || pager.pages.isEmpty()) return pager
-        return pager.copy(
-            pages = pager.pages.mapValues { (_, records) ->
-                records.filter { record ->
-                    listOf(
-                        record.materialCode,
-                        record.materialDesc,
-                        record.rfidCode
-                    ).any { it.contains(query, ignoreCase = true) }
-                }
-            }
-        )
+        if (query.isEmpty() || pager.items.isEmpty()) return pager.items
+        return pager.items.filter { record ->
+            listOf(
+                record.materialCode,
+                record.materialDesc,
+                record.rfidCode
+            ).any { it.contains(query, ignoreCase = true) }
+        }
     }
 
     private fun findRecord(rfid: String?): StockDetail? {
         if (rfid == null) return null
-        return pager.pages.values.asSequence().flatten().find { it.rfidCode == rfid }
+        return pager.items.find { it.rfidCode == rfid }
     }
 }
