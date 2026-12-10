@@ -28,7 +28,10 @@ data class OtherPickingScanUiState(
     val showConfirmDrawer: Boolean = false,
     val isSubmitting: Boolean = false,
     val submitSucceeded: Boolean = false,
-    val submitError: String? = null
+    val submitError: String? = null,
+    val isScanning: Boolean = false,
+    val notificationMessage: String? = null,
+    val notificationId: Int = 0
 ) {
     val readList: List<OtherPickingToolScanItem>
         get() = tools.filter { it.isRead }

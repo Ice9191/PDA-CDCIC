@@ -52,7 +52,7 @@ fun TempBorrowSearchToolsContent(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = "检索工器具",
+                title = "工器具检索选择",
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick
             )

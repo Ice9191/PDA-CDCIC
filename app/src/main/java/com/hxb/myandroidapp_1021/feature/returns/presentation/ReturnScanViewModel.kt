@@ -2,6 +2,7 @@ package com.hxb.myandroidapp_1021.feature.returns.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.core.rfid.ScanInput
@@ -12,17 +13,11 @@ import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnOrder
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -41,18 +36,22 @@ class ReturnScanViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ReturnScanUiState(isLoading = true))
     val uiState: StateFlow<ReturnScanUiState> = _uiState.asStateFlow()
 
-    // 同一时间只保留一笔盘存任务，旧任务清理完成前不会启动新任务
-    private var scanJob: Job? = null
-
-    // 确认抽屉的光学扫码任务；取消中的任务仍算未清理，不与下一次条码按键或盘存重叠
-    private var barcodeJob: Job? = null
-
-    // 提示音请求队列随页面 resumed 生命周期创建，盘存任务只负责入队
-    private var soundRequests: Channel<Unit>? = null
-    private var soundJob: Job? = null
-
-    // 实体侧边键/扳机监听任务，只在扫描内容显示且页面 resumed 时注册
-    private var scanKeyJob: Job? = null
+    // 复用通用 RFID 扫描控制器管理盘存、提示音、实体键与光学扫码互斥
+    private val rfidScanController = RfidScanController(
+        scope = viewModelScope,
+        rfidScanner = rfidScanner,
+        rfidScanSound = rfidScanSound,
+        findRfidByEpc = returnRepository::findRfidByEpc,
+        onRfidMatched = ::markScannedRfid,
+        canStartRfidScan = {
+            val state = _uiState.value
+            !state.isLoading && !state.isLocationConfirmOpen && !state.isSubmitting
+        },
+        onScanningChanged = { scanning ->
+            _uiState.update { it.copy(isScanning = scanning) }
+        },
+        onError = ::showNotification
+    )
 
     // TODO: 字段未确定：登录人信息尚未接入业务模块，暂用模拟上架人，接入后改为当前登录用户。
     private val mockOperator = "张伟"
@@ -327,92 +326,41 @@ class ReturnScanViewModel @Inject constructor(
      * RFID 按钮：空闲时开始盘存，盘存中再次点击停止。
      */
     fun toggleRfidScan() {
-        if (_uiState.value.isScanning) stopScan() else startRfidScan()
+        rfidScanController.toggleRfidScan()
     }
 
     /**
-     * 启动盘存：加载、确认、提交中或上一笔扫描（盘存或光学扫码）尚未清理完成时不启动，保证同一时间只有一笔。
-     * isScanning 在启动时同步置 true，只在任务 finally 清理完成后恢复；读签通知不再驱动按钮。
-     * 读到的 EPC 只映射成业务 RFID 并标记当前单据的未读明细，不改明细业务状态、不提交。
-     */
-    private fun startRfidScan() {
-        val state = _uiState.value
-        if (state.isLoading || state.isLocationConfirmOpen || state.isSubmitting) return
-        if (scanJob?.isCompleted == false || barcodeJob?.isCompleted == false) return
-        _uiState.update { it.copy(isScanning = true) }
-        // UNDISPATCHED：任务创建后立即进入 try，即使马上被取消也一定会执行 finally 清理
-        scanJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                rfidScanner.scanEpcs { }.collect { epc ->
-                    val rfid = returnRepository.findRfidByEpc(epc) ?: return@collect
-                    // 只有真正把明细改成已读时才排队播放一次提示音
-                    if (markScannedRfid(rfid)) soundRequests?.trySend(Unit)
-                }
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: Exception) {
-                showNotification(failure.message ?: "RFID 扫描失败")
-            } finally {
-                // 取消后仍要释放读头；释放结束前保持 isScanning=true，旧任务结束前无法再启动
-                withContext(NonCancellable) {
-                    runCatching { rfidScanner.releaseReader() }
-                }
-                _uiState.update { it.copy(isScanning = false) }
-            }
-        }
-    }
-
-    /**
-     * 停止扫描：取消盘存和货位码扫码任务，读头释放和按钮恢复由任务自己的 finally 完成。
+     * 停止扫描：取消盘存和货位码扫码任务，读头释放和按钮恢复由控制器完成。
      */
     fun stopScan() {
-        scanJob?.cancel()
-        barcodeJob?.cancel()
+        rfidScanController.stopScan()
     }
 
     /**
      * 扫描页恢复时启动提示音队列并在首次播放前预加载，第一声不必等播放器初始化。
-     * 队列与盘存异步，单独停止扫描不会丢掉已入队的成功提示。
      */
     fun startScanSound() {
-        if (soundJob?.isActive == true) return
-        val requests = Channel<Unit>(Channel.UNLIMITED)
-        soundRequests = requests
-        soundJob = viewModelScope.launch { rfidScanSound.playQueued(requests) }
+        rfidScanController.startScanSound()
     }
 
     /**
      * 扫描页暂停或销毁时释放提示音队列与播放器。
      */
     fun stopScanSound() {
-        soundJob?.cancel()
-        soundJob = null
-        soundRequests = null
+        rfidScanController.stopScanSound()
     }
 
     /**
      * 监听东集实体 UHF 侧边键和扳机，按最新抽屉状态分流按键：
-     * 列表页 RFID 键复用屏幕按钮的 [toggleRfidScan]，与按钮共享同一个 scanJob/isScanning；
-     * 确认抽屉只处理条码键读取实际货位，RFID 键忽略，避免读签改变确认中的明细。
-     * 长按去重由 RfidScannerImpl 完成，取消后由 callbackFlow 解绑实体键回调。
+     * 列表页 RFID 键复用屏幕按钮的 [toggleRfidScan]；
+     * 确认抽屉或批量弹窗只处理条码键读取实际货位，RFID 键忽略，避免读签改变确认中的明细。
      */
     fun startScanKeyListener() {
-        val previousListener = scanKeyJob
-        if (previousListener?.isActive == true) return
-        scanKeyJob = viewModelScope.launch {
-            previousListener?.join()
-            try {
-                rfidScanner.scanKeyInput().collect { input ->
-                    if (_uiState.value.isLocationConfirmOpen) {
-                        if (input == ScanInput.BARCODE) startDraftLocationScan()
-                    } else if (input == ScanInput.RFID) {
-                        toggleRfidScan()
-                    }
-                }
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: Exception) {
-                showNotification(failure.message ?: "无法连接实体扫描键")
+        rfidScanController.startScanKeyListener { input ->
+            if (_uiState.value.isLocationConfirmOpen) {
+                if (input == ScanInput.BARCODE) startDraftLocationScan()
+            } else if (input == ScanInput.RFID) {
+                rfidScanController.toggleRfidScan()
             }
         }
     }
@@ -421,7 +369,7 @@ class ReturnScanViewModel @Inject constructor(
      * 注销实体键监听；监听失败只提示，不影响屏幕按钮的扫描。
      */
     fun stopScanKeyListener() {
-        scanKeyJob?.cancel()
+        rfidScanController.stopScanKeyListener()
     }
 
     /**
@@ -433,14 +381,13 @@ class ReturnScanViewModel @Inject constructor(
     private fun startDraftLocationScan() {
         val state = _uiState.value
         if (!state.isLocationConfirmOpen || state.isSubmitting) return
-        if (barcodeJob?.isCompleted == false) return
         val isDrawerTarget = state.showConfirmDrawer
         val lineNo = if (isDrawerTarget) state.selectedLineId ?: return else null
-        barcodeJob = viewModelScope.launch {
+        rfidScanController.launchBarcodeScan { awaitRfidReleased ->
             // 整轮扫码（等待盘存释放读头 + 光学解码）都标记为扫描中，取消、超时和异常由 finally 复原
             try {
                 _uiState.update { it.copy(isLocationScanning = true) }
-                scanJob?.cancelAndJoin()
+                awaitRfidReleased()
                 val code = try {
                     barcodeScanner.scan {}
                 } catch (failure: CancellationException) {
@@ -450,12 +397,12 @@ class ReturnScanViewModel @Inject constructor(
                     if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
                         showNotification(failure.message ?: "货位码扫描失败")
                     }
-                    return@launch
+                    return@launchBarcodeScan
                 }
-                if (!isLocationScanTargetShown(isDrawerTarget, lineNo)) return@launch
+                if (!isLocationScanTargetShown(isDrawerTarget, lineNo)) return@launchBarcodeScan
                 if (code == null) {
                     showNotification("未读到货位码")
-                    return@launch
+                    return@launchBarcodeScan
                 }
                 onDraftLocationChange(code)
             } finally {

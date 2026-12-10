@@ -16,6 +16,16 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 class MockOtherPickingRepository @Inject constructor() : OtherPickingRepository {
 
+    // 模拟建档绑定用 EPC 中的可打印 ASCII 文本作为业务 RFID 编码。
+    private val mockRfidBindings = mapOf(
+        "475730303430303034000000" to "GW0040004",
+        "475730303430303035000000" to "GW0040005",
+        "475730303430303033000000" to "GW0040003",
+        "475730303430303032000000" to "GW0040002"
+    )
+
+    override suspend fun findRfidByEpc(epc: String): String? = mockRfidBindings[epc]
+
     private val mockOrders = listOf(
         OtherPickingOrder(
             pickingOrderNo = "XJ20261111001",
@@ -82,7 +92,7 @@ class MockOtherPickingRepository @Inject constructor() : OtherPickingRepository 
         val tools = listOf(
             OtherPickingDetail(
                 lineNo = 1,
-                rfid = "E280 0001 0001",
+                rfid = "GW0040002",
                 itemCode = "JYT-12",
                 description = "绝缘扳手",
                 unit = "把",
@@ -92,7 +102,7 @@ class MockOtherPickingRepository @Inject constructor() : OtherPickingRepository 
             ),
             OtherPickingDetail(
                 lineNo = 2,
-                rfid = "E280 0001 0002",
+                rfid = "GW0040003",
                 itemCode = "DMM-01",
                 description = "数字万用表",
                 unit = "台",
@@ -102,7 +112,7 @@ class MockOtherPickingRepository @Inject constructor() : OtherPickingRepository 
             ),
             OtherPickingDetail(
                 lineNo = 3,
-                rfid = "E280 0001 0003",
+                rfid = "GW0040004",
                 itemCode = "CAL-150",
                 description = "游标卡尺",
                 unit = "把",

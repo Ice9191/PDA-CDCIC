@@ -66,6 +66,20 @@ class TestRfidScan {
         }
     }
 
+    fun start(){
+        scope.launch {
+            callCount++
+            if (keyCallback == null) registerKeys()
+            if(scanning) {
+                Log.i(TAG, "start() 第 $callCount 次调用：停止扫描")
+                stopAndRelease()
+            } else {
+                Log.i(TAG, "start() 第 $callCount 次调用：开始扫描")
+                startScan()
+            }
+        }
+    }
+
     /**
      * 打开 UHF 并开始盘点。
      */
@@ -93,7 +107,7 @@ class TestRfidScan {
                             .mapNotNull { it?.getId()?.trim()?.takeIf(String::isNotEmpty) }
                         epcs.forEach { epc ->
                             if (sessionTags.add(epc)) {
-                                Log.i(TAG, "读到标签：$epc（本次第 ${sessionTags.size} 个）")
+                                Log. i(TAG, "读到标签：$epc（本次第 ${sessionTags.size} 个）")
                             }
                         }
                         delay(POLL_INTERVAL.milliseconds)
@@ -108,6 +122,29 @@ class TestRfidScan {
             if (t is CancellationException) throw t
             Log.e(TAG, "开始扫描失败", t)
             stopAndRelease()
+        }
+    }
+
+    private fun startScan() {
+        if (scanning) return
+        try {
+            val device = open()
+            check(device.setParameters(UHFService.PARAMETER_CLEAR_EPCLIST, 1)) { "清空设备标签缓存失败" }
+            check(device.inventoryStart()) { "启动盘点失败" }
+            scanning = true
+            sessionTags.clear()
+            Log.i(TAG, "扫描开始，等待标签进入读区")
+            pollJob = scope.launch {
+                try {
+                    val binder = serverBinder(device)
+                    while (isActive && scanning) {
+                        check(binder?.isBinderAlive != false) {
+                            "系统 UHF 服务连接已断开，请松开后重置按下扫描键"
+                        }
+                        val
+                    }
+                }
+            }
         }
     }
 
@@ -146,6 +183,25 @@ class TestRfidScan {
     /**
      * 打开并初始化 UHF 读头；失败时保证不残留半打开的设备。
      */
+    private fun open(): UHFService {
+        val device = service ?: UHFService.getInstance()
+        try {
+            reconnectIfNeeded(device)
+            runCatching { device.close() }
+            Thread.sleep(50L)
+            check(device.open()) { "打开 UHF 设备失败" }
+            Thread.sleep(100L)
+            check(device.isOpen || device.open()) { "UHF 模块未就绪" }
+            check(setPower(device)) { "设置发射功率失败" }
+            service = device
+            return device
+        } catch (t: Throwable) {
+            service = null
+            runCatching { device.close() }
+            throw t
+        }
+    }
+
     private fun open(): UHFService {
         val device = service ?: UHFService.getInstance()
         try {

@@ -48,7 +48,7 @@ fun OtherPutawayManualContent(
         containerColor = bgColor,
         topBar = {
             TopAppBar(
-                title = "其他上架",
+                title = "人工读取",
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick
             )

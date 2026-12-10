@@ -178,7 +178,7 @@ fun ReturnScanScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "将已读取的 ${uiState.readPutawayTools.size} 件工器具上架至以下货位",
+                    text = "将已读取的 ${uiState.readPutawayTools.size} 件工器具上架至目标货位",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )

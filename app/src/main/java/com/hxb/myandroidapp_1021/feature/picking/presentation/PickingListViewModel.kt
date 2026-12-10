@@ -158,7 +158,9 @@ class PickingListViewModel @Inject constructor(
         }
     }
 
-    /** 提示条展示结束或手动消失后清空消息。 */
+    /**
+     * 提示条展示结束或手动消失后清空消息。
+     */
     fun dismissToast() {
         _uiState.update { it.copy(toastMessage = null) }
     }

@@ -60,11 +60,11 @@ data class OtherPutawayOrder(
         }
 
     /**
-     * 确认单条明细上架：写入实际货位并转为已上架，再按明细完成情况重算单据状态。
+     * 确认指定明细上架：写入实际货位并转为已上架，再按明细完成情况重算单据状态。
      */
-    fun markPutaway(lineNo: Int, locationCode: String): OtherPutawayOrder {
+    fun markPutaway(lineNos: Set<Int>, locationCode: String): OtherPutawayOrder {
         val updatedDetails = details.map { detail ->
-            if (detail.lineNo == lineNo && detail.status == PutawayDetailStatus.PENDING) {
+            if (detail.lineNo in lineNos && detail.status == PutawayDetailStatus.PENDING) {
                 detail.copy(
                     actualLocation = locationCode,
                     status = PutawayDetailStatus.COMPLETED
@@ -75,6 +75,12 @@ data class OtherPutawayOrder(
         }
         return copy(details = updatedDetails)
     }
+
+    /**
+     * 确认单条明细上架：复用批量上架回写逻辑。
+     */
+    fun markPutaway(lineNo: Int, locationCode: String): OtherPutawayOrder =
+        markPutaway(setOf(lineNo), locationCode)
 }
 
 /**
@@ -101,5 +107,16 @@ data class OtherPutawayConfirmRequest(
     val putawayOrderNo: String,
     val lineNo: Int,
     val rfid: String,
+    val locationCode: String
+)
+
+/**
+ * 批量上架请求：将本次已读取的多条待上架明细统一上架到同一实际货位。
+ * TODO: 字段未确定：批量上架接口路径、行号与 RFID 集合字段名待与后端确认。
+ */
+data class OtherPutawayBatchConfirmRequest(
+    val putawayOrderNo: String,
+    val lineNos: List<Int>,
+    val rfids: List<String>,
     val locationCode: String
 )

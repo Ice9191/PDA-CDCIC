@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.otherputaway.data.repository
 
+import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayBatchConfirmRequest
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayConfirmRequest
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayDetail
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayOrder
@@ -14,6 +15,16 @@ import javax.inject.Inject
  * 其他上架模拟仓库；模拟数据集中在本文件，变量统一以 mock 开头，便于接入真实接口时替换。
  */
 class MockOtherPutawayRepository @Inject constructor() : OtherPutawayRepository {
+
+    // 模拟建档绑定用 EPC 中的可打印 ASCII 文本作为业务 RFID 编码。
+    private val mockRfidBindings = mapOf(
+        "475730303430303034000000" to "GW0040004",
+        "475730303430303035000000" to "GW0040005",
+        "475730303430303033000000" to "GW0040003",
+        "475730303430303032000000" to "GW0040002"
+    )
+
+    override suspend fun findRfidByEpc(epc: String): String? = mockRfidBindings[epc]
 
     private val mockOrders = listOf(
         mockOrder(
@@ -64,6 +75,12 @@ class MockOtherPutawayRepository @Inject constructor() : OtherPutawayRepository 
         return true
     }
 
+    override suspend fun submitBatchPutaway(request: OtherPutawayBatchConfirmRequest): Boolean {
+        // TODO: 字段未确定：接入真实接口后按响应结果返回成功或失败。
+        delay(800.milliseconds)
+        return true
+    }
+
     /**
      * 构造模拟上架单：三条明细固定，已完成行号用于模拟部分上架与全部完成。
      */
@@ -77,7 +94,7 @@ class MockOtherPutawayRepository @Inject constructor() : OtherPutawayRepository 
         val details = listOf(
             OtherPutawayDetail(
                 lineNo = 1,
-                rfid = "$putawayOrderNo-01",
+                rfid = "GW0040002",
                 itemCode = "JYT-12",
                 description = "绝缘扳手",
                 unit = "把",
@@ -85,7 +102,7 @@ class MockOtherPutawayRepository @Inject constructor() : OtherPutawayRepository 
             ),
             OtherPutawayDetail(
                 lineNo = 2,
-                rfid = "$putawayOrderNo-02",
+                rfid = "GW0040003",
                 itemCode = "DMM-01",
                 description = "数字万用表",
                 unit = "台",
@@ -93,7 +110,7 @@ class MockOtherPutawayRepository @Inject constructor() : OtherPutawayRepository 
             ),
             OtherPutawayDetail(
                 lineNo = 3,
-                rfid = "$putawayOrderNo-03",
+                rfid = "GW0040004",
                 itemCode = "CAL-150",
                 description = "游标卡尺",
                 unit = "把",

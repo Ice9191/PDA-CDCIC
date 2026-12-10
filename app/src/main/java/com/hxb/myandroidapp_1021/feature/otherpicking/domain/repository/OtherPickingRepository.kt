@@ -15,6 +15,11 @@ interface OtherPickingRepository {
     suspend fun loadOrders(): List<OtherPickingOrder>
 
     /**
+     * 查询原始 EPC 绑定的业务 RFID 编码，供扫描页 RFID 核对使用。
+     */
+    suspend fun findRfidByEpc(epc: String): String?
+
+    /**
      * 提交本批次拣选结果，返回是否提交成功。
      * TODO: 字段未确定：确认接口的请求与响应字段待后端确认。
      */

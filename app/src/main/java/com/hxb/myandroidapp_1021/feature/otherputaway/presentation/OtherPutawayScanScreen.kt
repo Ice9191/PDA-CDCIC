@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +36,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
@@ -48,7 +52,7 @@ import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
 
 /**
- * 其他上架扫描页；人工读取与单条上架抽屉都在本页完成，确认成功后留在本页继续上架。
+ * 其他上架扫描页；人工读取、单条上架抽屉与批量上架弹窗都在本页完成，确认成功后留在本页继续上架。
  */
 @Composable
 fun OtherPutawayScanScreen(
@@ -59,7 +63,24 @@ fun OtherPutawayScanScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
+    // 人工读取切换时不销毁扫描页的页签、内外两层滚动位置和已测高度
+    val scanStateHolder = rememberSaveableStateHolder()
     BackHandler(enabled = showManual) { showManual = false }
+    // 恢复时启动提示音队列并预加载；暂停或销毁时停止扫描并释放提示音
+    LifecycleResumeEffect(viewModel) {
+        viewModel.startScanSound()
+        onPauseOrDispose {
+            viewModel.stopScan()
+            viewModel.stopScanSound()
+        }
+    }
+
+    // 实体侧边键/扳机只在扫描内容显示且页面 resumed 时监听，进入人工页即注销
+    val listenScanKeys = !showManual
+    LifecycleResumeEffect(viewModel, listenScanKeys) {
+        if (listenScanKeys) viewModel.startScanKeyListener()
+        onPauseOrDispose { viewModel.stopScanKeyListener() }
+    }
 
     if (showManual) {
         OtherPutawayManualContent(
@@ -69,14 +90,22 @@ fun OtherPutawayScanScreen(
             onConfirmToggleRead = viewModel::toggleRead
         )
     } else {
-        OtherPutawayScanContent(
-            uiState = uiState,
-            onManualClick = { showManual = true },
-            onToolClick = viewModel::selectTool,
-            onNotificationDismiss = viewModel::onNotificationDismiss,
-            onBackClick = onBackClick,
-            onHomeClick = onHomeClick
-        )
+        scanStateHolder.SaveableStateProvider("scan") {
+            OtherPutawayScanContent(
+                uiState = uiState,
+                onRfidScanClick = viewModel::toggleRfidScan,
+                onManualClick = {
+                    viewModel.stopScanKeyListener()
+                    viewModel.stopScan()
+                    showManual = true
+                },
+                onBatchPutawayClick = viewModel::openBatchPutawayDialog,
+                onToolClick = viewModel::selectTool,
+                onNotificationDismiss = viewModel::onNotificationDismiss,
+                onBackClick = onBackClick,
+                onHomeClick = onHomeClick
+            )
+        }
     }
 
     val selectedTool = uiState.selectedTool
@@ -121,9 +150,55 @@ fun OtherPutawayScanScreen(
                 value = uiState.draftLocation,
                 onValueChange = viewModel::onDraftLocationChange,
                 placeholder = "请扫描货位码",
+                scanningPlaceholder = if (uiState.isLocationScanning) "正在扫描货位码..." else null,
                 showSearchIcon = false,
                 horizontalPadding = 0.dp
             )
+        }
+    }
+
+    // 批量上架弹窗：扫描或输入目标货位后，将已读取列表的待上架工器具统一上架
+    if (uiState.showBatchPutawayDialog) {
+        ConfirmDialog(
+            title = "批量上架",
+            confirmText = if (uiState.isSubmitting) "提交中" else "确认上架",
+            confirmEnabled = !uiState.isSubmitting &&
+                    uiState.readList.isNotEmpty() &&
+                    uiState.draftLocation.isNotBlank(),
+            dismissEnabled = !uiState.isSubmitting,
+            onConfirm = { viewModel.confirmBatchPutaway(listViewModel::updateOrder) },
+            onDismiss = viewModel::dismissBatchPutawayDialog
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "将已读取的 ${uiState.readList.size} 件工器具上架至以下货位",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "实际货位",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                InputFieldOne(
+                    value = uiState.draftLocation,
+                    onValueChange = viewModel::onDraftLocationChange,
+                    placeholder = "请扫描货位码",
+                    scanningPlaceholder = if (uiState.isLocationScanning) "正在扫描货位码..." else null,
+                    showSearchIcon = false,
+                    horizontalPadding = 0.dp
+                )
+                uiState.submitError?.let { error ->
+                    Text(
+                        text = error,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }
@@ -134,7 +209,9 @@ fun OtherPutawayScanScreen(
 @Composable
 fun OtherPutawayScanContent(
     uiState: OtherPutawayScanUiState,
+    onRfidScanClick: () -> Unit,
     onManualClick: () -> Unit,
+    onBatchPutawayClick: () -> Unit,
     onToolClick: (Int) -> Unit,
     onNotificationDismiss: () -> Unit,
     onBackClick: () -> Unit = {},
@@ -150,8 +227,11 @@ fun OtherPutawayScanContent(
         DisplayField("工具数量", "${uiState.tools.size}件")
     )
     var selectedTab by rememberSaveable { mutableStateOf(ScanTab.All) }
-    var viewportHeight by remember { mutableIntStateOf(0) }
-    var controlsAndTabsHeight by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
+    val toolsListState = rememberLazyListState()
+    // 高度随页签保存，重挂载首帧用上次有效高度，避免 0.dp 把已恢复的滚动位置钳回顶部
+    var viewportHeight by rememberSaveable { mutableIntStateOf(0) }
+    var controlsAndTabsHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
     // 明细列表放在外层 LazyColumn 的单个 item 内，需要由它自己消费滚动，避免与外层争抢。
@@ -182,7 +262,7 @@ fun OtherPutawayScanContent(
         containerColor = bgColor,
         topBar = {
             TopAppBar(
-                title = "其他上架",
+                title = "其他扫描上架",
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick
             )
@@ -194,6 +274,7 @@ fun OtherPutawayScanContent(
                 .padding(paddingValues)
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .onSizeChanged { viewportHeight = it.height }
@@ -208,14 +289,26 @@ fun OtherPutawayScanContent(
                         ) {
                             ScanControlButtons(
                                 firstButton = ScanControlButton(
-                                    "RFID 扫描",
-                                    onClick = {},
-                                    enabled = false
+                                    text = if (uiState.isScanning) "停止扫描" else "RFID 扫描",
+                                    onClick = onRfidScanClick,
+                                    enabled = uiState.order != null,
+                                    containerColor = if (uiState.isScanning) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        null
+                                    }
                                 ),
                                 secondButton = ScanControlButton(
                                     "人工读取",
                                     onClick = onManualClick,
-                                    enabled = true
+                                    enabled = uiState.order != null
+                                ),
+                                thirdButton = ScanControlButton(
+                                    text = "批量上架",
+                                    onClick = onBatchPutawayClick,
+                                    enabled = uiState.order != null &&
+                                            !uiState.isSubmitting &&
+                                            uiState.readList.isNotEmpty()
                                 )
                             )
                             HorizontalDivider(thickness = 8.dp, color = bgColor)
@@ -247,7 +340,8 @@ fun OtherPutawayScanContent(
                         shape = RectangleShape,
                         containerColor = Color.White,
                         selectedTool = uiState.selectedTool,
-                        onItemClick = { onToolClick(it.lineNo) }
+                        onItemClick = { onToolClick(it.lineNo) },
+                        listState = toolsListState
                     )
                 }
             }

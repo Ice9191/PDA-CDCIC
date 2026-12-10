@@ -15,20 +15,25 @@ data class OtherPutawayToolScanItem(
     val description: String,
     val unit: String,
     val location: String,
-    val isRead: Boolean = false
+    val isRead: Boolean = false,
+    val readDate: String = ""
 )
 
 /**
- * 其他上架扫描页状态；selectedLineNo 与 draftLocation 只用于单条上架抽屉。
+ * 其他上架扫描页状态；selectedLineNo 仅用于单条上架抽屉，draftLocation 供单条抽屉与批量弹窗复用。
  */
 data class OtherPutawayScanUiState(
     val order: OtherPutawayOrder? = null,
     val tools: List<OtherPutawayToolScanItem> = emptyList(),
     val selectedLineNo: Int? = null,
     val showConfirmDrawer: Boolean = false,
+    val showBatchPutawayDialog: Boolean = false,
     val draftLocation: String = "",
+    // 货位码光学扫码进行中：只驱动「请扫描货位码」的描边动画与提示，不复用列表 RFID 的 isScanning
+    val isLocationScanning: Boolean = false,
     val isSubmitting: Boolean = false,
     val submitError: String? = null,
+    val isScanning: Boolean = false,
     val notificationMessage: String? = null,
     val notificationId: Int = 0
 ) {
@@ -40,6 +45,10 @@ data class OtherPutawayScanUiState(
 
     val selectedTool: OtherPutawayToolScanItem?
         get() = tools.firstOrNull { it.lineNo == selectedLineNo }
+
+    // 任一货位码确认界面（单条抽屉或批量弹窗）打开时都禁止启动盘存并接管条码键
+    val isLocationConfirmOpen: Boolean
+        get() = showConfirmDrawer || showBatchPutawayDialog
 }
 
 /** 卡片首行的小字标签：行号。 */
