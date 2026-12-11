@@ -12,6 +12,9 @@ data object Login
 data object ServerConfig
 
 @Serializable
+data object ScanConfig
+
+@Serializable
 data object PutawayList
 
 @Serializable

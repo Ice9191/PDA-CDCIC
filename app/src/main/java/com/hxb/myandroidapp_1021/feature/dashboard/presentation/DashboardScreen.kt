@@ -57,6 +57,7 @@ import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.DashboardData
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
+    onScanConfigClick: () -> Unit = {},
     onMenuClick: (Any) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,6 +65,7 @@ fun DashboardScreen(
     DashboardContent(
         uiState = uiState,
         onLogoutClick = viewModel::onLogout,
+        onScanConfigClick = onScanConfigClick,
         onErrorDismiss = viewModel::dismissError,
         onRetryLoad = viewModel::loadDashboard,
         onMenuClick = onMenuClick
@@ -74,6 +76,7 @@ fun DashboardScreen(
 fun DashboardContent(
     uiState: DashboardUiState,
     onLogoutClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {},
     onErrorDismiss: () -> Unit = {},
     onRetryLoad: () -> Unit = {},
     onMenuClick: (Any) -> Unit = {}
@@ -88,7 +91,8 @@ fun DashboardContent(
         topBar = {
             TopAppBar(
                 title = "工作台",
-                onLogoutClick = onLogoutClick
+                onLogoutClick = onLogoutClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     ) { paddingValues ->

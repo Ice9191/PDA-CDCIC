@@ -55,7 +55,8 @@ fun PutawayConfirmScreen(
     flowViewModel: PutawayListViewModel,
     viewModel: PutawayConfirmViewModel = hiltViewModel(),
     onBackClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val listState by flowViewModel.uiState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -75,7 +76,8 @@ fun PutawayConfirmScreen(
         onRetryLoad = viewModel::retryLoadDetails,
         onNotificationDismiss = viewModel::onNotificationDismiss,
         onBackClick = onBackClick,
-        onHomeClick = onHomeClick
+        onHomeClick = onHomeClick,
+        onScanConfigClick = onScanConfigClick
     )
 }
 
@@ -89,7 +91,8 @@ fun PutawayConfirmContent(
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit = {},
     onRetryLoad: () -> Unit = {},
-    onNotificationDismiss: () -> Unit = {}
+    onNotificationDismiss: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -100,7 +103,8 @@ fun PutawayConfirmContent(
             TopAppBar(
                 title = "扫描上架",
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     ) { paddingValues ->

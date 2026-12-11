@@ -25,10 +25,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hxb.myandroidapp_1021.R
 
 /**
  * 统一页面顶部栏，按回调显示返回、首页、设置和退出登录按钮。
@@ -40,7 +42,8 @@ fun TopAppBar(
     onBackClick: (() -> Unit)? = null,
     onHomeClick: (() -> Unit)? = null,
     onConfigClick: (() -> Unit)? = null,
-    onLogoutClick: (() -> Unit)? = null
+    onLogoutClick: (() -> Unit)? = null,
+    onScanConfigClick: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier,
@@ -55,7 +58,7 @@ fun TopAppBar(
         ) {
             val titleInset = 48.dp * maxOf(
                 1,
-                (if (onHomeClick != null) 1 else 0) + (if (onConfigClick != null) 1 else 0)
+                listOfNotNull(onHomeClick, onConfigClick, onScanConfigClick).size
             )
             Text(
                 text = title,
@@ -117,6 +120,18 @@ fun TopAppBar(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Setting"
+                        )
+                    }
+                }
+                if (onScanConfigClick != null) {
+                    IconButton(
+                        onClick = onScanConfigClick,
+                        shape = RoundedCornerShape(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_scan_config),
+                            contentDescription = "Scan settings",
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }

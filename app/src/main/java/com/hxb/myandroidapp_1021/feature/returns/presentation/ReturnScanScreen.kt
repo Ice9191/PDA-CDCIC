@@ -58,7 +58,8 @@ fun ReturnScanScreen(
     viewModel: ReturnScanViewModel,
     flowViewModel: ReturnListViewModel,
     onBackClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
@@ -103,7 +104,8 @@ fun ReturnScanScreen(
                 onToolClick = viewModel::selectTool,
                 onNotificationDismiss = viewModel::onNotificationDismiss,
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     }
@@ -216,7 +218,8 @@ fun ReturnScanContent(
     onToolClick: (Int) -> Unit,
     onNotificationDismiss: () -> Unit = {},
     onBackClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val order = uiState.order
@@ -271,7 +274,8 @@ fun ReturnScanContent(
             TopAppBar(
                 title = "扫描归还上架",
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     ) { paddingValues ->

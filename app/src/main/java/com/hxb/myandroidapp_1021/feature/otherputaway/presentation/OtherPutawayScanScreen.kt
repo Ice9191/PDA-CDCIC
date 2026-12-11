@@ -59,7 +59,8 @@ fun OtherPutawayScanScreen(
     viewModel: OtherPutawayScanViewModel,
     listViewModel: OtherPutawayListViewModel,
     onBackClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
@@ -103,7 +104,8 @@ fun OtherPutawayScanScreen(
                 onToolClick = viewModel::selectTool,
                 onNotificationDismiss = viewModel::onNotificationDismiss,
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     }
@@ -215,7 +217,8 @@ fun OtherPutawayScanContent(
     onToolClick: (Int) -> Unit,
     onNotificationDismiss: () -> Unit,
     onBackClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val order = uiState.order
@@ -264,7 +267,8 @@ fun OtherPutawayScanContent(
             TopAppBar(
                 title = "其他扫描上架",
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     ) { paddingValues ->

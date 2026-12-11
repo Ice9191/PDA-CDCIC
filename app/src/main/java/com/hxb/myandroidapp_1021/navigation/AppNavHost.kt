@@ -54,6 +54,7 @@ import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnListScreen
 import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnListViewModel
 import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnScanScreen
 import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnScanViewModel
+import com.hxb.myandroidapp_1021.feature.scanconfig.presentation.ScanConfigScreen
 import com.hxb.myandroidapp_1021.feature.serverconfig.presentation.ServerConfigScreen
 import com.hxb.myandroidapp_1021.feature.stockdetail.presentation.StockDetailListScreen
 import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.TempBorrowConfirmScreen
@@ -114,6 +115,12 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
         navController.runFrom(entry) { navController.popBackStack<Dashboard>(false) }
     }
 
+    fun openScanConfig(entry: NavBackStackEntry): () -> Unit = {
+        navController.runFrom(entry) {
+            navController.navigate(ScanConfig) { launchSingleTop = true }
+        }
+    }
+
     val pageSemantics = if (LocalNavigationInputLocked.current) {
         Modifier.clearAndSetSemantics {}
     } else {
@@ -167,7 +174,7 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
                 val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
                 val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
                 val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
-                DashboardScreen { route ->
+                DashboardScreen(onScanConfigClick = openScanConfig(entry)) { route ->
                     // 仅从首页进入时清除加载标记，使列表页的下拉刷新重新触发；
                     // 从确认页/工器具页返回列表页时不走这里，保留已加载状态。
                     when (route) {
@@ -214,6 +221,9 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
         composable<StockDetailList> { entry ->
             StockDetailListScreen(onBackClick = safeBack(entry))
         }
+        composable<ScanConfig> { entry ->
+            ScanConfigScreen(onBackClick = safeBack(entry))
+        }
         if (showServerConfig) {
             composable<ServerConfig> { entry ->
                 ServerConfigScreen(
@@ -242,7 +252,8 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
             PutawayConfirmScreen(
                 flowViewModel = hiltViewModel<PutawayListViewModel>(listEntry),
                 onBackClick = safeBack(entry),
-                onHomeClick = backToDashboard(entry)
+                onHomeClick = backToDashboard(entry),
+                onScanConfigClick = openScanConfig(entry)
             )
         }
         // 借出
@@ -267,7 +278,8 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
                 onSubmittedClick = navController.onCompletionFrom(entry) {
                     navController.popBackStack<PickingList>(false)
                 },
-                onHomeClick = backToDashboard(entry)
+                onHomeClick = backToDashboard(entry),
+                onScanConfigClick = openScanConfig(entry)
             )
         }
         // 归还
@@ -289,7 +301,8 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
                 viewModel = hiltViewModel<ReturnScanViewModel>(listEntry),
                 flowViewModel = hiltViewModel<ReturnListViewModel>(listEntry),
                 onBackClick = safeBack(entry),
-                onHomeClick = backToDashboard(entry)
+                onHomeClick = backToDashboard(entry),
+                onScanConfigClick = openScanConfig(entry)
             )
         }
         // 临时借还与其他作业共享首页作用域的任务列表，返回首页保留进度，退出登录后随首页销毁。
@@ -399,7 +412,8 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
                 onSubmittedClick = navController.onCompletionFrom(entry) {
                     navController.popBackStack<OtherPickingList>(false)
                 },
-                onHomeClick = backToDashboard(entry)
+                onHomeClick = backToDashboard(entry),
+                onScanConfigClick = openScanConfig(entry)
             )
         }
         composable<OtherPutawayList> { entry ->
@@ -428,7 +442,8 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
                 viewModel = hiltViewModel<OtherPutawayScanViewModel>(listEntry),
                 listViewModel = hiltViewModel<OtherPutawayListViewModel>(listEntry),
                 onBackClick = safeBack(entry),
-                onHomeClick = backToDashboard(entry)
+                onHomeClick = backToDashboard(entry),
+                onScanConfigClick = openScanConfig(entry)
             )
         }
     }

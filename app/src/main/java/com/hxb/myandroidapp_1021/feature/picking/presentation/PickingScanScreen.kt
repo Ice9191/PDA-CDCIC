@@ -53,7 +53,8 @@ fun PickingScanScreen(
     flowViewModel: PickingListViewModel,
     onBackClick: () -> Unit = {},
     onSubmittedClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
@@ -96,7 +97,8 @@ fun PickingScanScreen(
                 onNotificationDismiss = viewModel::onNotificationDismiss,
                 onBackClick = onBackClick,
                 onConfirmClick = viewModel::openConfirmDrawer,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     }
@@ -134,7 +136,8 @@ fun PickingScanContent(
     onNotificationDismiss: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onConfirmClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val order = uiState.order
@@ -191,7 +194,8 @@ fun PickingScanContent(
             TopAppBar(
                 title = "扫描拣选",
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     ) { paddingValues ->

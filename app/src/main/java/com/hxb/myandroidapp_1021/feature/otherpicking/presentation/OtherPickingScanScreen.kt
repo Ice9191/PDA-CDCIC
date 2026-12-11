@@ -56,7 +56,8 @@ fun OtherPickingScanScreen(
     listViewModel: OtherPickingListViewModel,
     onBackClick: () -> Unit = {},
     onSubmittedClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
@@ -99,7 +100,8 @@ fun OtherPickingScanScreen(
                 onNotificationDismiss = viewModel::onNotificationDismiss,
                 onBackClick = onBackClick,
                 onConfirmClick = viewModel::openConfirmDrawer,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     }
@@ -140,7 +142,8 @@ fun OtherPickingScanContent(
     onNotificationDismiss: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onConfirmClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {}
+    onHomeClick: () -> Unit = {},
+    onScanConfigClick: () -> Unit = {}
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     val order = uiState.order
@@ -193,7 +196,8 @@ fun OtherPickingScanContent(
             TopAppBar(
                 title = "其他扫描拣选",
                 onBackClick = onBackClick,
-                onHomeClick = onHomeClick
+                onHomeClick = onHomeClick,
+                onScanConfigClick = onScanConfigClick
             )
         }
     ) { paddingValues ->

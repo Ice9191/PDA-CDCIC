@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.ui.components
 
 import android.annotation.SuppressLint
+import android.text.InputType
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +79,7 @@ fun InputFieldOne(
     showClearButton: Boolean = false,
     onClear: (() -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
+    keepKeyboardOnFocusChange: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
     val themeBlue = MaterialTheme.colorScheme.primary
@@ -104,69 +107,86 @@ fun InputFieldOne(
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = horizontalPadding, vertical = 8.dp)
     ) {
-        BasicTextField(
-            enabled = enabled,
-            readOnly = onClick != null,
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .inputFocusDismissal()
-                .semantics { if (errorMessage != null) error(errorMessage) },
-            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
-            singleLine = true,
-            keyboardOptions = keyboardOptions,
-            interactionSource = searchInteractionSource,
-            cursorBrush = SolidColor(themeBlue),
-            decorationBox = { innerTextField ->
-                Box {
-                    OutlinedTextFieldDefaults.Container(
-                        enabled = enabled,
-                        isError = errorMessage != null,
-                        interactionSource = searchInteractionSource,
-                        modifier = Modifier.matchParentSize(),
-                        colors = searchColors,
-                        shape = searchShape
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+        val decorationBox: @Composable (@Composable () -> Unit) -> Unit = { innerTextField ->
+            Box {
+                OutlinedTextFieldDefaults.Container(
+                    enabled = enabled,
+                    isError = errorMessage != null,
+                    interactionSource = searchInteractionSource,
+                    modifier = Modifier.matchParentSize(),
+                    colors = searchColors,
+                    shape = searchShape
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (showSearchIcon) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        if (showSearchIcon) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
+                        if (value.isEmpty()) {
+                            Text(
+                                text = scanningPlaceholder ?: placeholder,
+                                fontSize = 14.sp,
+                                color = if (isScanning) {
+                                    themeBlue
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = scanningPlaceholder ?: placeholder,
-                                    fontSize = 14.sp,
-                                    color = if (isScanning) {
-                                        themeBlue
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                            innerTextField()
-                        }
-                        effectiveTrailingIcon?.invoke()
+                        innerTextField()
                     }
-                    if (isScanning) ScanningBorder(themeBlue)
+                    effectiveTrailingIcon?.invoke()
                 }
+                if (isScanning) ScanningBorder(themeBlue)
             }
-        )
+        }
+        if (keepKeyboardOnFocusChange && enabled && onClick == null) {
+            TextFieldRemain(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                inputType = if (keyboardOptions.keyboardType == KeyboardType.Number) {
+                    InputType.TYPE_CLASS_NUMBER
+                } else {
+                    InputType.TYPE_CLASS_TEXT
+                },
+                forceAscii = keyboardOptions.keyboardType == KeyboardType.Ascii,
+                interactionSource = searchInteractionSource,
+                decorationBox = decorationBox
+            )
+        } else {
+            BasicTextField(
+                enabled = enabled,
+                readOnly = onClick != null,
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .inputFocusDismissal()
+                    .semantics { if (errorMessage != null) error(errorMessage) },
+                textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+                singleLine = true,
+                keyboardOptions = keyboardOptions,
+                interactionSource = searchInteractionSource,
+                cursorBrush = SolidColor(themeBlue),
+                decorationBox = decorationBox
+            )
+        }
         if (onClick != null) {
             Box(
                 modifier = Modifier
