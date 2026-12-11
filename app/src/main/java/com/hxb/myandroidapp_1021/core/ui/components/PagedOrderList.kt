@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch

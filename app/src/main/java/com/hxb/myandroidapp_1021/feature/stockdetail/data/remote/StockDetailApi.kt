@@ -1,7 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.stockdetail.data.remote
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient.ApiResponse
-import com.hxb.myandroidapp_1021.core.ui.common.PageResponseData
+import com.hxb.myandroidapp_1021.core.network.PageResponseData
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
 import retrofit2.Call
 import retrofit2.SkipCallbackExecutor

@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.putaway.presentation
 
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.PagedListState
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderStatus
 

@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common
+package com.hxb.myandroidapp_1021.core.paging
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
 import kotlinx.coroutines.CoroutineScope

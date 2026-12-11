@@ -2,8 +2,8 @@ package com.hxb.myandroidapp_1021.feature.overduealert.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListController
-import com.hxb.myandroidapp_1021.core.ui.common.PagedResult
+import com.hxb.myandroidapp_1021.core.paging.PagedListController
+import com.hxb.myandroidapp_1021.core.paging.PagedResult
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlertFilterState
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.repository.OverdueAlertRepository
 import com.hxb.myandroidapp_1021.utils.filterDateError

@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.overduealert.presentation
 
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.PagedListState
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlert
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlertFilterState
 

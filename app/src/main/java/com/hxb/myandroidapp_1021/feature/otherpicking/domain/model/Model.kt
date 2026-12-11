@@ -45,15 +45,21 @@ data class OtherPickingOrder(
     val closed: Boolean = false,
     val details: List<OtherPickingDetail> = emptyList()
 ) {
-    /** 明细总数。 */
+    /**
+     * 明细总数。
+     */
     val totalCount: Int
         get() = details.size
 
-    /** 已拣选明细数。 */
+    /**
+     * 已拣选明细数。
+     */
     val completedCount: Int
         get() = details.count { it.status == PickingDetailStatus.PICKED }
 
-    /** 待拣选明细数。 */
+    /**
+     * 待拣选明细数。
+     */
     val pendingCount: Int
         get() = details.count { it.status == PickingDetailStatus.UNPICKED }
 

@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.stockdetail.presentation
 
-import com.hxb.myandroidapp_1021.core.ui.common.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.PagedListState
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFilterState
 
