@@ -41,6 +41,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButtons
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.rememberScanFeedback
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.ToolsInfoList
 import com.hxb.myandroidapp_1021.core.ui.components.ToolsScanList
@@ -177,14 +178,16 @@ fun PickingScanContent(
     }
     val isConfirmEnabled =
         !uiState.isLoading && uiState.readList.isNotEmpty() && !uiState.isSubmitting
+    val readList = uiState.readList
     val visibleTools = when (selectedTab) {
         ScanTab.All -> uiState.tools
-        ScanTab.Read -> uiState.readList
+        ScanTab.Read -> readList
         ScanTab.Unread -> uiState.unreadList
     }
+    val feedback = rememberScanFeedback(uiState.isScanning, readList.map { it.lineNo })
     val tabLabels = listOf(
         "全部 ${uiState.tools.size}",
-        "已拣选 ${uiState.readList.size}",
+        "已拣选 ${readList.size}",
         "未拣选 ${uiState.unreadList.size}"
     )
 
@@ -221,16 +224,9 @@ fun PickingScanContent(
                         ) {
                             // === 2. 读取控制区 ===
                             ScanControlButtons(
-                                firstButton = ScanControlButton(
-                                    text = if (uiState.isScanning) "停止扫描" else "RFID 扫描",
-                                    onClick = onRfidScanClick,
-                                    enabled = !uiState.isLoading,
-                                    containerColor = if (uiState.isScanning) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        null
-                                    }
-                                ),
+                                isScanning = uiState.isScanning,
+                                onScanClick = onRfidScanClick,
+                                scanEnabled = !uiState.isLoading,
                                 secondButton = ScanControlButton(
                                     "人工拣选",
                                     onClick = onManualClick,
@@ -242,11 +238,11 @@ fun PickingScanContent(
                                     enabled = isConfirmEnabled
                                 )
                             )
-                            HorizontalDivider(thickness = 8.dp, color = bgColor)
 
                             // === 3. 三个 Tab ===
                             ScanTabs(
                                 labels = tabLabels,
+                                feedback = feedback,
                                 selectedIndex = selectedTab.ordinal,
                                 onTabSelected = { selectedTab = ScanTab.entries[it] }
                             )
@@ -258,6 +254,7 @@ fun PickingScanContent(
                 item {
                     ToolsScanList(
                         tools = visibleTools,
+                        feedback = feedback,
                         key = { it.lineNo },
                         title = { it.description },
                         lineLabel = { "行号 ${it.lineNo.toString().padStart(2, '0')}" },

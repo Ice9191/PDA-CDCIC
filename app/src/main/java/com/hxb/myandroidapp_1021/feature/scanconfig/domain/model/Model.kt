@@ -39,6 +39,7 @@ data class ScanConfigModel(
     val session: ScanSession = ScanSession.S1,
     val target: ScanTarget = ScanTarget.A,
     val readMode: ReadMode = ReadMode.CONTINUOUS,
+    val singleReadTimeoutMs: Long = 3000L,
     val trigger: TriggerMode = TriggerMode.TOGGLE,
     val durationMs: Long? = null,
     val autoStop: Boolean = true,

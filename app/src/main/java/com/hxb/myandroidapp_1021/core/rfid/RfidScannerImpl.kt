@@ -1,11 +1,13 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
 import android.util.Log
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.seuic.scankey.IKeyEventCallback
 import com.seuic.scankey.ScanKeyService
+import com.seuic.uhf.EPC
 import com.seuic.uhf.UHFService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -116,6 +118,24 @@ class RfidScannerImpl @Inject constructor(
                     "无法清空 RFID 读头的上次扫描结果"
                 }
                 currentCoroutineContext().ensureActive()
+                // 单次读取只执行一次寻卡，结束后退出本次扫描流程
+                if (config.readMode == ReadMode.SINGLE) {
+                    val tag = EPC()
+                    try {
+                        onInventoryChanged(true)
+                        val success = reader.inventoryOnce(tag, singleReadTimeoutMs)
+                        currentCoroutineContext().ensureActive()
+                        if (success) {
+                            val epc = tag.getId()?.trim()?.uppercase().orEmpty()
+                            if (epc.isNotEmpty()) emit(epc)
+                        } else {
+                            Log.d("RfidScanner", "RFID 单次读取未成功")
+                        }
+                    } finally {
+                        onInventoryChanged(false)
+                    }
+                    return@withLock
+                }
                 check(reader.inventoryStart()) { "无法开始 RFID 扫描" }
                 try {
                     currentCoroutineContext().ensureActive()
@@ -163,5 +183,8 @@ class RfidScannerImpl @Inject constructor(
         // UTouch 的 UHF 按键为 248，扳机为 250
         const val barcodeKeyCode = 249
         val scanKeyCodes = setOf(248, barcodeKeyCode, 250)
+
+        // 单次读取超时时间，单位为毫秒
+        const val singleReadTimeoutMs = 300
     }
 }

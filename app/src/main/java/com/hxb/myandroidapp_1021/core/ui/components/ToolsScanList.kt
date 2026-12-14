@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +44,7 @@ import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 @Composable
 fun <T> ToolsScanList(
     tools: List<T>,
-    key: (T) -> Any,
+    key: (T) -> Int,
     title: (T) -> String,
     lineLabel: (T) -> String,
     statusText: (T) -> String,
@@ -57,7 +58,8 @@ fun <T> ToolsScanList(
     badge: ((T) -> String?)? = null,
     statusContentColor: ((T) -> Color?)? = null,
     statusContainerColor: ((T) -> Color?)? = null,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    feedback: ScanFeedback? = null
 ) {
     val textGray = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(
@@ -68,6 +70,7 @@ fun <T> ToolsScanList(
     ) {
         items(tools, key = key) { tool ->
             val picked = isRead(tool)
+            val highlight = feedback?.highlights?.get(key(tool))
             val selected = selectedTool != null && selectedTool == tool
             val lift by animateDpAsState(if (selected) 2.dp else 0.dp, label = "toolCardLift")
             Surface(
@@ -88,7 +91,13 @@ fun <T> ToolsScanList(
                 shadowElevation = lift * 2
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .drawBehind {
+                            if (highlight != null) {
+                                drawRect(AppColors.ReadBackground, alpha = highlight.value)
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Row(
