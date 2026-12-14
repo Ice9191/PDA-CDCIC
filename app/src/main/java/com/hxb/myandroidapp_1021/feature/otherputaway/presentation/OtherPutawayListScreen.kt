@@ -123,7 +123,7 @@ fun OtherPutawayListContent(
                 InputFieldOne(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
-                    placeholder = "请输入上架单号或上游单号",
+                    placeholder = "上架单号 / 上游单号",
                     showClearButton = true
                 )
                 Row(

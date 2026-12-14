@@ -126,7 +126,7 @@ fun OtherPickingListContent(
                 InputFieldOne(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
-                    placeholder = "请输入拣选单号或上游单号",
+                    placeholder = "拣选单号 / 上游单号",
                     showClearButton = true
                 )
                 Row(

@@ -11,6 +11,8 @@ import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.EpcMatch
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.EpcPolicy
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanConfigModel
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.TriggerMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -20,6 +22,8 @@ import javax.inject.Singleton
 
 // RFID 读取设置
 private val POWER = intPreferencesKey("power")
+private val SESSION = stringPreferencesKey("session")
+private val TARGET = stringPreferencesKey("target")
 private val READ_MODE = stringPreferencesKey("read_mode")
 private val TRIGGER = stringPreferencesKey("trigger")
 private val DURATION_MS = longPreferencesKey("duration_ms")
@@ -53,6 +57,8 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
         dataStore.edit { prefs ->
             // RFID 读取设置
             prefs[POWER] = config.power
+            prefs[SESSION] = config.session.name
+            prefs[TARGET] = config.target.name
             prefs[READ_MODE] = config.readMode.name
             prefs[TRIGGER] = config.trigger.name
             prefs[AUTO_STOP] = config.autoStop
@@ -94,6 +100,12 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
 
         return ScanConfigModel(
             power = prefs[POWER] ?: defaults.power,
+            session = ScanSession.entries.firstOrNull {
+                it.name == prefs[SESSION]
+            } ?: defaults.session,
+            target = ScanTarget.entries.firstOrNull {
+                it.name == prefs[TARGET]
+            } ?: defaults.target,
             readMode = ReadMode.entries.firstOrNull {
                 it.name == prefs[READ_MODE]
             } ?: defaults.readMode,

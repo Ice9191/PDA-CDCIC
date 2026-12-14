@@ -208,7 +208,10 @@ private fun StatusFilterDropdown(
             onDismissRequest = { expanded = false },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
-            PutawayFilter.entries.forEach { option ->
+            PutawayFilter.entries.forEachIndexed { index, option ->
+                if (index > 0) {
+                    HorizontalDivider()
+                }
                 DropdownMenuItem(
                     text = {
                         Text(

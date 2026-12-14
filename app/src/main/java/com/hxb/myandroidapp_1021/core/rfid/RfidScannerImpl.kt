@@ -1,6 +1,9 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
 import android.util.Log
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.seuic.scankey.IKeyEventCallback
 import com.seuic.scankey.ScanKeyService
 import com.seuic.uhf.UHFService
@@ -24,7 +27,9 @@ import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
-class RfidScannerImpl @Inject constructor() : RfidScanner {
+class RfidScannerImpl @Inject constructor(
+    private val scanConfigRepository: ScanConfigRepository
+) : RfidScanner {
     private val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val sessionMutex = Mutex()
     private var preparedReader: UHFService? = null
@@ -74,8 +79,39 @@ class RfidScannerImpl @Inject constructor() : RfidScanner {
 
     override fun scanEpcs(onInventoryChanged: (Boolean) -> Unit): Flow<String> = flow {
         sessionMutex.withLock {
+            // 每次开始扫描时读取最新配置，本次扫描期间保持不变
+            val config = scanConfigRepository.loadConfig()
             val reader = openReader()
             try {
+                // 开始扫描前应用本次配置的发射功率
+                check(reader.setPower(config.power)) {
+                    "无法设置 RFID 发射功率为 ${config.power} dBm"
+                }
+                // 读取设备当前功率
+                val actualPower = reader.getPower()
+                Log.d("RfidScanner", "配置功率：${config.power} dBm，读头返回功率：${actualPower} dBm")
+                // 设置 RFID 盘点会话
+                val session = when (config.session) {
+                    ScanSession.S0 -> 0
+                    ScanSession.S1 -> 1
+                    ScanSession.S2 -> 2
+                    ScanSession.S3 -> 3
+                }
+                check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION, session)) {
+                    "无法设置 RFID 会话机制为 ${config.session.name}"
+                }
+                // 设置 RFID 盘点目标状态
+                val target = when (config.target) {
+                    ScanTarget.A -> 0
+                    ScanTarget.B -> 1
+                }
+                check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION_TARGET, target)) {
+                    "无法设置 RFID 翻转状态为 ${config.target.name}"
+                }
+                Log.d(
+                    "RfidScanner",
+                    "会话机制：${config.session.name}，参数值：$session，翻转状态：${config.target.name}，参数值：$target"
+                )
                 check(reader.setParameters(UHFService.PARAMETER_CLEAR_EPCLIST, 1)) {
                     "无法清空 RFID 读头的上次扫描结果"
                 }

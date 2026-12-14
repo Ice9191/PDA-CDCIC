@@ -1,5 +1,17 @@
 package com.hxb.myandroidapp_1021.feature.scanconfig.domain.model
 
+enum class ScanSession {
+    S0,
+    S1,
+    S2,
+    S3
+}
+
+enum class ScanTarget {
+    A,
+    B
+}
+
 enum class ReadMode {
     SINGLE,
     CONTINUOUS
@@ -24,6 +36,8 @@ enum class EpcMatch {
 
 data class ScanConfigModel(
     val power: Int = 22,
+    val session: ScanSession = ScanSession.S1,
+    val target: ScanTarget = ScanTarget.A,
     val readMode: ReadMode = ReadMode.CONTINUOUS,
     val trigger: TriggerMode = TriggerMode.TOGGLE,
     val durationMs: Long? = null,

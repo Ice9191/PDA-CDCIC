@@ -14,6 +14,8 @@ data class ScanConfigUiState(
 // 仅用于界面交互，功率和时间选项沿用设计稿中的示例值。
 data class ScanConfigForm(
     val power: Int = 22,
+    val session: String = "S1",
+    val target: String = "A",
     val readMode: String = "连续读取",
     val trigger: String = "按键切换",
     val duration: String = "不限时",

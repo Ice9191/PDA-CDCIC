@@ -6,6 +6,8 @@ import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.EpcMatch
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.EpcPolicy
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanConfigModel
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.TriggerMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -116,6 +118,8 @@ class ScanConfigViewModel @Inject constructor(
     // 将本地保存的扫描配置转换为页面表单
     private fun ScanConfigModel.toForm() = ScanConfigForm(
         power = power,
+        session = session.name,
+        target = target.name,
         readMode = when (readMode) {
             ReadMode.SINGLE -> "单次读取"
             ReadMode.CONTINUOUS -> "连续读取"
@@ -151,6 +155,12 @@ class ScanConfigViewModel @Inject constructor(
 
         return ScanConfigModel(
             power = power,
+            session = ScanSession.entries.firstOrNull {
+                it.name == session
+            } ?: defaults.session,
+            target = ScanTarget.entries.firstOrNull {
+                it.name == target
+            } ?: defaults.target,
             readMode = if (continuous) ReadMode.CONTINUOUS else ReadMode.SINGLE,
             trigger = if (trigger == "按住读取") TriggerMode.HOLD else TriggerMode.TOGGLE,
             durationMs = if (duration == "不限时") null else duration.toMillis(),

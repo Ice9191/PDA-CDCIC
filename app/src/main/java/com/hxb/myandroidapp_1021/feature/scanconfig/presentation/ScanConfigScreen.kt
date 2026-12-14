@@ -220,6 +220,14 @@ private fun ScanSettingsContent(form: ScanConfigForm, onChange: (ScanConfigForm)
             Text("高", fontSize = 12.sp)
         }
         HorizontalDivider()
+        SelectionRow("会话机制", form.session, listOf("S0", "S1", "S2", "S3")) {
+            onChange(form.copy(session = it))
+        }
+        HorizontalDivider()
+        SelectionRow("翻转状态", form.target, listOf("A", "B")) {
+            onChange(form.copy(target = it))
+        }
+        HorizontalDivider()
         SelectionRow("读取模式", form.readMode, listOf("连续读取", "单次读取")) {
             onChange(form.copy(readMode = it))
         }
@@ -315,7 +323,7 @@ private fun ScanFilterContent(
             FilterPair(
                 leftTitle = "匹配内容",
                 rightTitle = "EPC 长度（字符）",
-                inputModifier = Modifier
+                modifier = Modifier
                     .bringIntoViewRequester(epcRow)
                     .onFocusChanged { epcFocused = it.hasFocus }
                     .focusGroup(),
@@ -421,7 +429,7 @@ private fun FilterPair(
     leftTitle: String,
     rightTitle: String,
     left: @Composable () -> Unit,
-    inputModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
     right: @Composable () -> Unit
 ) {
     Row(
@@ -433,7 +441,7 @@ private fun FilterPair(
         Text(leftTitle, Modifier.weight(1f), fontSize = 14.sp)
         Text(rightTitle, Modifier.weight(1f), fontSize = 14.sp)
     }
-    Row(inputModifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.weight(1f)) { left() }
         Box(Modifier.weight(1f)) { right() }
     }

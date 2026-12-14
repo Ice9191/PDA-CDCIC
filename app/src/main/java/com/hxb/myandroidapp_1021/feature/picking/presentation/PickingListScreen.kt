@@ -170,7 +170,7 @@ fun PickingListContent(
                 InputFieldOne(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
-                    placeholder = "请输入拣选单号或借用单号",
+                    placeholder = "拣选单号 / 借用单号",
                     showClearButton = true
                 )
 
