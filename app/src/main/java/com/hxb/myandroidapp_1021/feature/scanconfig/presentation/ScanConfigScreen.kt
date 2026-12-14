@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
 import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
@@ -67,14 +68,16 @@ private val powerLevels = (1..33).toList()
 @Composable
 fun ScanConfigScreen(
     viewModel: ScanConfigViewModel = hiltViewModel(),
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onSaveSuccess: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ScanConfigContent(
         uiState = uiState,
         onTabSelected = viewModel::selectTab,
         onFormChange = viewModel::changeForm,
-        onSaveClick = viewModel::onSaveClick,
+        onSaveClick = { viewModel.onSaveClick(onSaveSuccess) },
+        onRestoreDefaults = viewModel::restoreDefaults,
         onNotificationDismiss = viewModel::dismissNotification,
         onBackClick = onBackClick
     )
@@ -87,10 +90,13 @@ private fun ScanConfigContent(
     onFormChange: (ScanConfigForm) -> Unit,
     onSaveClick: () -> Unit,
     onNotificationDismiss: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onRestoreDefaults: () -> Unit
 ) {
     val settingsScroll = rememberScrollState()
     val filtersScroll = rememberScrollState()
+    var showRestoreDialog by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             Column {
@@ -102,7 +108,24 @@ private fun ScanConfigContent(
                 )
             }
         },
-        bottomBar = { BottomButton(text = "保存配置", onClick = onSaveClick) }
+        bottomBar = {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                BottomButton(
+                    text = "恢复默认设置",
+                    onClick = { showRestoreDialog = true },
+                    enabled = uiState.canSave,
+                    modifier = Modifier.weight(1f)
+                )
+                BottomButton(
+                    text = "保存配置",
+                    onClick = onSaveClick,
+                    enabled = uiState.canSave,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     ) { padding ->
         Box(
             Modifier
@@ -125,6 +148,23 @@ private fun ScanConfigContent(
                 notificationId = uiState.notificationId,
                 onDismiss = onNotificationDismiss
             )
+        }
+    }
+
+    if (showRestoreDialog) {
+        ConfirmDialog(
+            title = "恢复默认设置",
+            onConfirm = {
+                showRestoreDialog = false
+                onRestoreDefaults()
+            },
+            onDismiss = {
+                showRestoreDialog = false
+            },
+            confirmText = "确认恢复",
+            confirmEnabled = uiState.canSave
+        ) {
+            Text("确定要将所有读取参数和标签过滤设置恢复为默认值吗？")
         }
     }
 }

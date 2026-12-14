@@ -171,7 +171,8 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
             popExitTransition = { ExitTransition.None }
         ) { entry ->
             if (isSignedIn) {
-                val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
+                val dashboardEntry =
+                    remember(entry) { navController.getBackStackEntry<Dashboard>() }
                 val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
                 val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
                 DashboardScreen(onScanConfigClick = openScanConfig(entry)) { route ->
@@ -222,7 +223,14 @@ internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boole
             StockDetailListScreen(onBackClick = safeBack(entry))
         }
         composable<ScanConfig> { entry ->
-            ScanConfigScreen(onBackClick = safeBack(entry))
+            ScanConfigScreen(
+                onBackClick = safeBack(entry),
+                onSaveSuccess = navController.onCompletionFrom(entry) {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.popBackStack()
+                    }
+                }
+            )
         }
         if (showServerConfig) {
             composable<ServerConfig> { entry ->

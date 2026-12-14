@@ -18,6 +18,8 @@ import com.hxb.myandroidapp_1021.feature.putaway.data.repository.PutawayReposito
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
 import com.hxb.myandroidapp_1021.feature.returns.data.repository.MockReturnRepository
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
+import com.hxb.myandroidapp_1021.feature.scanconfig.data.repository.ScanConfigRepositoryImpl
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.hxb.myandroidapp_1021.feature.serverconfig.data.repository.ServerConfigRepositoryImpl
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
 import com.hxb.myandroidapp_1021.feature.stockdetail.data.repository.StockDetailRepositoryImpl
@@ -36,7 +38,6 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
     @Binds
-    @Singleton
     abstract fun bindRfidScanner(scanner: RfidScannerImpl): RfidScanner
 
     @Binds
@@ -62,6 +63,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindReturnRepository(repository: MockReturnRepository): ReturnRepository
+
+    @Binds
+    abstract fun bindScanConfigRepository(repository: ScanConfigRepositoryImpl): ScanConfigRepository
 
     @Binds
     abstract fun bindServerConfigRepository(repository: ServerConfigRepositoryImpl): ServerConfigRepository

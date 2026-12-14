@@ -20,8 +20,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 
+@Singleton
 class RfidScannerImpl @Inject constructor() : RfidScanner {
     private val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val sessionMutex = Mutex()

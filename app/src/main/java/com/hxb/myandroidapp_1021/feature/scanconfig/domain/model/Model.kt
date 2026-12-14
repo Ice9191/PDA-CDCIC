@@ -1,7 +1,5 @@
 package com.hxb.myandroidapp_1021.feature.scanconfig.domain.model
 
-import com.hxb.myandroidapp_1021.navigation.ScanConfig
-
 enum class ReadMode {
     SINGLE,
     CONTINUOUS

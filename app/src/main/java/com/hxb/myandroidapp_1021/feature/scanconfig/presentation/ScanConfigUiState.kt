@@ -4,8 +4,12 @@ data class ScanConfigUiState(
     val selectedTab: Int = 0,
     val form: ScanConfigForm = ScanConfigForm(),
     val notificationMessage: String? = null,
-    val notificationId: Int = 0
-)
+    val notificationId: Int = 0,
+    val isLoaded: Boolean = false,
+    val isSaving: Boolean = false
+) {
+    val canSave: Boolean get() = isLoaded && !isSaving
+}
 
 // 仅用于界面交互，功率和时间选项沿用设计稿中的示例值。
 data class ScanConfigForm(

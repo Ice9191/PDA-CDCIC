@@ -75,7 +75,8 @@ fun <T> DropdownSelection(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.heightIn(max = 220.dp)
         ) {
             if (allLabel != null) {
                 DropdownMenuItem(
