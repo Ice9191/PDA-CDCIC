@@ -124,6 +124,7 @@ class ScanConfigViewModel @Inject constructor(
             ReadMode.SINGLE -> "单次读取"
             ReadMode.CONTINUOUS -> "连续读取"
         },
+        singleReadTimeout = singleReadTimeoutMs.toSecondsLabel(),
         trigger = when (trigger) {
             TriggerMode.HOLD -> "按住读取"
             TriggerMode.TOGGLE -> "按键切换"
@@ -162,6 +163,7 @@ class ScanConfigViewModel @Inject constructor(
                 it.name == target
             } ?: defaults.target,
             readMode = if (continuous) ReadMode.CONTINUOUS else ReadMode.SINGLE,
+            singleReadTimeoutMs = singleReadTimeout.toMillis(),
             trigger = if (trigger == "按住读取") TriggerMode.HOLD else TriggerMode.TOGGLE,
             durationMs = if (duration == "不限时") null else duration.toMillis(),
             autoStop = autoStop,

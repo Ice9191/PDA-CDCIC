@@ -25,6 +25,7 @@ private val POWER = intPreferencesKey("power")
 private val SESSION = stringPreferencesKey("session")
 private val TARGET = stringPreferencesKey("target")
 private val READ_MODE = stringPreferencesKey("read_mode")
+private val SINGLE_READ_TIMEOUT_MS = longPreferencesKey("single_read_timeout_ms")
 private val TRIGGER = stringPreferencesKey("trigger")
 private val DURATION_MS = longPreferencesKey("duration_ms")
 private val AUTO_STOP = booleanPreferencesKey("auto_stop")
@@ -60,6 +61,7 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
             prefs[SESSION] = config.session.name
             prefs[TARGET] = config.target.name
             prefs[READ_MODE] = config.readMode.name
+            prefs[SINGLE_READ_TIMEOUT_MS] = config.singleReadTimeoutMs
             prefs[TRIGGER] = config.trigger.name
             prefs[AUTO_STOP] = config.autoStop
 
@@ -109,6 +111,7 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
             readMode = ReadMode.entries.firstOrNull {
                 it.name == prefs[READ_MODE]
             } ?: defaults.readMode,
+            singleReadTimeoutMs = prefs[SINGLE_READ_TIMEOUT_MS] ?: defaults.singleReadTimeoutMs,
             trigger = TriggerMode.entries.firstOrNull {
                 it.name == prefs[TRIGGER]
             } ?: defaults.trigger,

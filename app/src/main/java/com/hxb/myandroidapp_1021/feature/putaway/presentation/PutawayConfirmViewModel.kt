@@ -203,16 +203,23 @@ class PutawayConfirmViewModel @Inject constructor(
             .toSet()
         if (candidates.isEmpty()) return
 
+        // 仅在成功标记一个待上架的单件时返回 true
+        suspend fun matchRfid(epc: String): Boolean {
+            val rfid = putawayRepository.findRfidByEpc(epc) ?: return false
+            if (rfid !in candidates || rfid in scannedRfids) return false
+            scannedRfids = scannedRfids + rfid
+            refreshDetails()
+            onItemScanned()
+            return true
+        }
+
         try {
-            rfidScanner.scanEpcs { active ->
-                _uiState.update { it.copy(isScanning = active) }
-            }.collect { epc ->
-                val rfid = putawayRepository.findRfidByEpc(epc) ?: return@collect
-                if (rfid !in candidates || rfid in scannedRfids) return@collect
-                scannedRfids = scannedRfids + rfid
-                refreshDetails()
-                onItemScanned()
-            }
+            rfidScanner.scanEpcs(
+                onMatch = ::matchRfid,
+                onInventoryChanged = { active ->
+                    _uiState.update { it.copy(isScanning = active) }
+                }
+            )
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {

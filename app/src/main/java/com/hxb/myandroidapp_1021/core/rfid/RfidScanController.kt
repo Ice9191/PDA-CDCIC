@@ -44,6 +44,16 @@ class RfidScanController(
     }
 
     /**
+     * 根据 EPC 匹配业务明细，仅在成功更新为已读取时播放提示音并返回 true。
+     */
+    private suspend fun matchRfid(epc: String): Boolean {
+        val rfid = findRfidByEpc(epc) ?: return false
+        if (!onRfidMatched(rfid)) return false
+        soundRequests?.trySend(Unit)
+        return true
+    }
+
+    /**
      * 启动盘存：外部前置条件不满足或上一笔盘存/光学扫码尚未清理完成时不启动。
      */
     private fun startRfidScan() {
@@ -53,11 +63,7 @@ class RfidScanController(
         // UNDISPATCHED：任务创建后立即进入 try，即使马上被取消也一定会执行 finally 清理
         scanJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                rfidScanner.scanEpcs { }.collect { epc ->
-                    val rfid = findRfidByEpc(epc) ?: return@collect
-                    // 只有真正把明细改成已读时才排队播放一次提示音
-                    if (onRfidMatched(rfid)) soundRequests?.trySend(Unit)
-                }
+                rfidScanner.scanEpcs(onMatch = ::matchRfid)
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {

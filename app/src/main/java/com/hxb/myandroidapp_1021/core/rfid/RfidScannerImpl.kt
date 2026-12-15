@@ -2,12 +2,12 @@ package com.hxb.myandroidapp_1021.core.rfid
 
 import android.util.Log
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanConfigModel
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.seuic.scankey.IKeyEventCallback
 import com.seuic.scankey.ScanKeyService
-import com.seuic.uhf.EPC
 import com.seuic.uhf.UHFService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,11 +18,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -79,85 +81,97 @@ class RfidScannerImpl @Inject constructor(
         }
     }
 
-    override fun scanEpcs(onInventoryChanged: (Boolean) -> Unit): Flow<String> = flow {
+    override suspend fun scanEpcs(
+        onMatch: suspend (String) -> Boolean,
+        onInventoryChanged: (Boolean) -> Unit
+    ) {
         sessionMutex.withLock {
-            // 每次开始扫描时读取最新配置，本次扫描期间保持不变
+            // 每次开始扫描时读取最新配置，本次扫描期间保持不变。
             val config = scanConfigRepository.loadConfig()
-            val reader = openReader()
-            try {
-                // 开始扫描前应用本次配置的发射功率
-                check(reader.setPower(config.power)) {
-                    "无法设置 RFID 发射功率为 ${config.power} dBm"
-                }
-                // 读取设备当前功率
-                val actualPower = reader.getPower()
-                Log.d("RfidScanner", "配置功率：${config.power} dBm，读头返回功率：${actualPower} dBm")
-                // 设置 RFID 盘点会话
-                val session = when (config.session) {
-                    ScanSession.S0 -> 0
-                    ScanSession.S1 -> 1
-                    ScanSession.S2 -> 2
-                    ScanSession.S3 -> 3
-                }
-                check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION, session)) {
-                    "无法设置 RFID 会话机制为 ${config.session.name}"
-                }
-                // 设置 RFID 盘点目标状态
-                val target = when (config.target) {
-                    ScanTarget.A -> 0
-                    ScanTarget.B -> 1
-                }
-                check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION_TARGET, target)) {
-                    "无法设置 RFID 翻转状态为 ${config.target.name}"
-                }
-                Log.d(
-                    "RfidScanner",
-                    "会话机制：${config.session.name}，参数值：$session，翻转状态：${config.target.name}，参数值：$target"
-                )
-                check(reader.setParameters(UHFService.PARAMETER_CLEAR_EPCLIST, 1)) {
-                    "无法清空 RFID 读头的上次扫描结果"
-                }
-                currentCoroutineContext().ensureActive()
-                // 单次读取只执行一次寻卡，结束后退出本次扫描流程
-                if (config.readMode == ReadMode.SINGLE) {
-                    val tag = EPC()
-                    try {
-                        onInventoryChanged(true)
-                        val success = reader.inventoryOnce(tag, singleReadTimeoutMs)
-                        currentCoroutineContext().ensureActive()
-                        if (success) {
-                            val epc = tag.getId()?.trim()?.uppercase().orEmpty()
-                            if (epc.isNotEmpty()) emit(epc)
-                        } else {
-                            Log.d("RfidScanner", "RFID 单次读取未成功")
+            val epcFlow = inventoryEpcs(config, onInventoryChanged)
+
+            when (config.readMode) {
+                ReadMode.SINGLE -> {
+                    // 单次读取持续寻找符合业务条件的标签，匹配成功后停止
+                    val matchedEpc = withTimeoutOrNull(config.singleReadTimeoutMs.milliseconds) {
+                        epcFlow.firstOrNull { epc ->
+                            onMatch(epc)
                         }
-                    } finally {
-                        onInventoryChanged(false)
                     }
-                    return@withLock
-                }
-                check(reader.inventoryStart()) { "无法开始 RFID 扫描" }
-                try {
-                    currentCoroutineContext().ensureActive()
-                    onInventoryChanged(true)
-                    val seenEpcs = mutableSetOf<String>()
-                    while (true) {
-                        for (tag in reader.tagIDs.orEmpty()) {
-                            val epc = tag?.getId()?.trim()?.uppercase().orEmpty()
-                            if (epc.isNotEmpty() && seenEpcs.add(epc)) emit(epc)
-                        }
-                        delay(100L.milliseconds)
+                    checkNotNull(matchedEpc) {
+                        "扫描超时，未读取到符合条件的标签"
                     }
-                } finally {
-                    onInventoryChanged(false)
-                    reader.inventoryStop()
                 }
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: Exception) {
-                closeReader()
-                throw failure
+
+                ReadMode.CONTINUOUS -> {
+                    epcFlow.collect { epc ->
+                        onMatch(epc)
+                    }
+                }
             }
+        }
+    }
+
+    private fun inventoryEpcs(
+        config: ScanConfigModel,
+        onInventoryChanged: (Boolean) -> Unit
+    ): Flow<String> = flow {
+        val reader = openReader()
+        try {
+            // 开始扫描前应用本次配置的发射功率
+            check(reader.setPower(config.power)) {
+                "无法设置 RFID 发射功率为 ${config.power} dBm"
+            }
+            // 读取设备当前功率
+            val actualPower = reader.getPower()
+            Log.d("RfidScanner", "配置功率：${config.power} dBm，读头返回功率：${actualPower} dBm")
+            // 设置 RFID 盘点会话
+            val session = when (config.session) {
+                ScanSession.S0 -> 0
+                ScanSession.S1 -> 1
+                ScanSession.S2 -> 2
+                ScanSession.S3 -> 3
+            }
+            check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION, session)) {
+                "无法设置 RFID 会话机制为 ${config.session.name}"
+            }
+            // 设置 RFID 盘点目标状态
+            val target = when (config.target) {
+                ScanTarget.A -> 0
+                ScanTarget.B -> 1
+            }
+            check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION_TARGET, target)) {
+                "无法设置 RFID 翻转状态为 ${config.target.name}"
+            }
+            Log.d(
+                "RfidScanner",
+                "会话机制：${config.session.name}，参数值：$session，翻转状态：${config.target.name}，参数值：$target"
+            )
+            check(reader.setParameters(UHFService.PARAMETER_CLEAR_EPCLIST, 1)) {
+                "无法清空 RFID 读头的上次扫描结果"
+            }
+            currentCoroutineContext().ensureActive()
+            check(reader.inventoryStart()) { "无法开始 RFID 扫描" }
+            try {
+                currentCoroutineContext().ensureActive()
+                onInventoryChanged(true)
+                val seenEpcs = mutableSetOf<String>()
+                while (true) {
+                    for (tag in reader.tagIDs.orEmpty()) {
+                        val epc = tag?.getId()?.trim()?.uppercase().orEmpty()
+                        if (epc.isNotEmpty() && seenEpcs.add(epc)) emit(epc)
+                    }
+                    delay(100L.milliseconds)
+                }
+            } finally {
+                onInventoryChanged(false)
+                reader.inventoryStop()
+            }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            closeReader()
+            throw failure
         }
     }.flowOn(dispatcher)
 
@@ -183,8 +197,5 @@ class RfidScannerImpl @Inject constructor(
         // UTouch 的 UHF 按键为 248，扳机为 250
         const val barcodeKeyCode = 249
         val scanKeyCodes = setOf(248, barcodeKeyCode, 250)
-
-        // 单次读取超时时间，单位为毫秒
-        const val singleReadTimeoutMs = 300
     }
 }

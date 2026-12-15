@@ -8,9 +8,12 @@ interface RfidScanner {
     suspend fun releaseReader()
 
     /**
-     * 采集原始 EPC，停止收集时结束当前扫描会话。
+     * 采集 EPC 并交由业务层匹配，匹配成功时 onMatch 返回 true。
      */
-    fun scanEpcs(onInventoryChanged: (Boolean) -> Unit): Flow<String>
+    suspend fun scanEpcs(
+        onMatch: suspend (String) -> Boolean,
+        onInventoryChanged: (Boolean) -> Unit = {}
+    )
 
     /**
      * 每次实体键按下时发送对应的读头，松开后才能再次触发同一个键。

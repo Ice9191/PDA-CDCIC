@@ -249,6 +249,15 @@ private fun ScanSettingsContent(form: ScanConfigForm, onChange: (ScanConfigForm)
                 "全部读取完成后自动停止",
                 form.autoStop
             ) { onChange(form.copy(autoStop = it)) }
+        } else {
+            HorizontalDivider()
+            SelectionRow(
+                "读取超时",
+                form.singleReadTimeout,
+                listOf("1 秒", "3 秒", "5 秒", "10 秒")
+            ) {
+                onChange(form.copy(singleReadTimeout = it))
+            }
         }
     }
     ConfigSection("声音", Icons.AutoMirrored.Filled.VolumeUp) {

@@ -17,6 +17,7 @@ data class ScanConfigForm(
     val session: String = "S1",
     val target: String = "A",
     val readMode: String = "连续读取",
+    val singleReadTimeout: String = "3 秒",
     val trigger: String = "按键切换",
     val duration: String = "不限时",
     val autoStop: Boolean = true,
