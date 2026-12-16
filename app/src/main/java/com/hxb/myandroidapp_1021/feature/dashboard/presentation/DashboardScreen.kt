@@ -8,17 +8,18 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,8 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,7 +84,6 @@ fun DashboardContent(
     onMenuClick: (Any) -> Unit = {}
 ) {
     val user = uiState.user
-    val themeBlue = MaterialTheme.colorScheme.primary
     val bgColor = MaterialTheme.colorScheme.background
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
 
@@ -143,54 +144,30 @@ fun DashboardContent(
                         visible = uiState.menuSections.isNotEmpty(),
                         enter = fadeIn(animationSpec = tween(durationMillis = 220))
                     ) {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             uiState.menuSections.forEach { section ->
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(bottom = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(3.dp)
-                                                .height(14.dp)
-                                                .background(themeBlue, RoundedCornerShape(2.dp))
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = section.title,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        section.items.chunked(2).forEach { items ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                items.forEach { item ->
-                                                    DashboardMenuTile(
-                                                        item = item,
-                                                        onClick = { onMenuClick(item.route) },
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                }
-                                                if (items.size == 1) {
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                }
+                                DashboardSection { columns ->
+                                    Text(
+                                        text = section.title,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    section.items.chunked(columns).forEach { items ->
+                                        Row(Modifier.fillMaxWidth()) {
+                                            items.forEach { item ->
+                                                DashboardMenuTile(
+                                                    item = item,
+                                                    onClick = { onMenuClick(item.route) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            repeat(columns - items.size) {
+                                                Spacer(Modifier.weight(1f))
                                             }
                                         }
                                     }
                                 }
-
-                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
                             }
                         }
                     }
@@ -334,58 +311,52 @@ private fun ServerStatusBadge(
  * 首页功能入口磁贴：外围直角轮廓与独立图标底框。
  */
 @Composable
+private fun DashboardSection(content: @Composable (Int) -> Unit) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        // 每列预留六个汉字的宽度，窄屏或大字体时减少列数。
+        val minWidth = with(LocalDensity.current) { 84.sp.toDp() }
+        val columns = (maxWidth / minWidth).toInt().coerceIn(1, 3)
+        Column { content(columns) }
+    }
+}
+
+@Composable
 private fun DashboardMenuTile(
     item: MenuItemData,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val iconShape = RoundedCornerShape(4.dp)
-    val accentColor = MaterialTheme.colorScheme.primary
-
-    Surface(
+    Column(
         modifier = modifier
-            .clip(RectangleShape)
-            .clickable(onClick = onClick),
-        shape = RectangleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.14f))
+            .heightIn(min = 84.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .background(MaterialTheme.colorScheme.surface, iconShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(item.iconRes),
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = item.title,
-                modifier = Modifier.weight(1f),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Icon(
+            painter = painterResource(item.iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = item.title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
-/**
- * 首次加载首页权限菜单时的脉冲骨架占位块，避免接口返回后页面布局突然跳变。
- */
 @Composable
 private fun DashboardSkeleton() {
     val infiniteTransition = rememberInfiniteTransition(label = "dashboardSkeleton")
@@ -399,41 +370,26 @@ private fun DashboardSkeleton() {
         label = "dashboardSkeletonAlpha"
     )
     val blockColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = pulseAlpha)
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
     val itemShape = RoundedCornerShape(4.dp)
 
-    // 初始骨架按当前 6 个一级菜单分组渲染，每组一行，避免加载前后高度落差过大。
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(6) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(88.dp)
-                        .height(16.dp)
-                        .background(blockColor, itemShape)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    repeat(2) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(54.dp)
-                                .background(blockColor)
-                        )
+            DashboardSection { columns ->
+                Box(Modifier.size(88.dp, 16.dp).background(blockColor, itemShape))
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(columns) {
+                        Column(
+                            modifier = Modifier.weight(1f).heightIn(min = 84.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(Modifier.size(28.dp).background(blockColor, itemShape))
+                            Spacer(Modifier.height(8.dp))
+                            Box(Modifier.size(56.dp, 14.dp).background(blockColor, itemShape))
+                        }
                     }
                 }
             }
-
-            HorizontalDivider(thickness = 1.dp, color = dividerColor)
         }
     }
 }
