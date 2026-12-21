@@ -1,8 +1,9 @@
-package com.hxb.myandroidapp_1021.feature.picking.presentation
+package com.hxb.myandroidapp_1021.feature.picking.presentation.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
+import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
 import com.hxb.myandroidapp_1021.utils.filterDateError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,8 +18,8 @@ import javax.inject.Inject
 class PickingListViewModel @Inject constructor(
     private val pickingRepository: PickingRepository
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(PickingListUiState())
-    val uiState: StateFlow<PickingListUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(MPickingListUiState())
+    val uiState: StateFlow<MPickingListUiState> = _uiState.asStateFlow()
 
     /**
      * 首次进入由 PullToRefresh 自动触发一次下拉刷新，加载期间保留已有列表，完成后统一替换。
@@ -56,12 +57,12 @@ class PickingListViewModel @Inject constructor(
         }
     }
 
-    fun onFilterChange(filter: PickingListFilter) {
+    fun onFilterChange(filter: MPickingListFilter) {
         _uiState.update { it.copy(draftFilter = filter, filterError = null) }
     }
 
     fun resetFilters() {
-        _uiState.update { it.copy(draftFilter = PickingListFilter(), filterError = null) }
+        _uiState.update { it.copy(draftFilter = MPickingListFilter(), filterError = null) }
     }
 
     /**
@@ -118,7 +119,7 @@ class PickingListViewModel @Inject constructor(
     fun requestCloseOrder() {
         _uiState.update { state ->
             val order = state.selectedOrder
-            if (order == null || order.status == PickingStatus.CLOSED || order.pendingCount <= 0) state
+            if (order == null || order.status == EPickingStatus.CLOSED || order.pendingCount <= 0) state
             else state.copy(closingOrderNo = order.orderNo)
         }
     }
@@ -135,7 +136,7 @@ class PickingListViewModel @Inject constructor(
             val orderNo = state.closingOrderNo ?: return@update state
             state.copy(
                 orders = state.orders.map {
-                    if (it.orderNo == orderNo) it.copy(status = PickingStatus.CLOSED) else it
+                    if (it.orderNo == orderNo) it.copy(status = EPickingStatus.CLOSED) else it
                 },
                 selectedOrderNo = null,
                 closingOrderNo = null
@@ -144,13 +145,14 @@ class PickingListViewModel @Inject constructor(
     }
 
     /**
-     * 本批次确认后按 RFID 将对应明细置为已拣选，单据状态由剩余明细重新汇总。
+     * 使用拣选提交成功后的订单更新列表。
      */
-    fun confirmPicked(orderNo: String, rfids: List<String>) {
+    fun confirmPicked(submittedOrder: MPickingOrder) {
         _uiState.update { state ->
             state.copy(
                 orders = state.orders.map { order ->
-                    if (order.orderNo == orderNo) order.markPicked(rfids.toSet()) else order
+                    if (order.orderNo == submittedOrder.orderNo) submittedOrder
+                    else order
                 },
                 toastMessage = "拣选成功",
                 toastId = state.toastId + 1

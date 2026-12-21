@@ -1,37 +1,23 @@
-package com.hxb.myandroidapp_1021.feature.picking.presentation
+package com.hxb.myandroidapp_1021.feature.picking.presentation.scan
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
@@ -41,12 +27,16 @@ import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
 import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButtons
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.rememberScanFeedback
 import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.ToolsInfoList
 import com.hxb.myandroidapp_1021.core.ui.components.ToolsScanList
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.TopInfo
+import com.hxb.myandroidapp_1021.core.ui.components.list.ManualPickingList
+import com.hxb.myandroidapp_1021.core.ui.components.list.ScanListViewport
+import com.hxb.myandroidapp_1021.core.ui.components.rememberScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListViewModel
 
 @Composable
 fun PickingScanScreen(
@@ -79,8 +69,12 @@ fun PickingScanScreen(
     }
 
     if (showManual) {
-        PickingManualContent(
-            uiState = uiState,
+        ManualPickingList(
+            readList = uiState.readList,
+            unreadList = uiState.unreadList,
+            lineNo = { it.lineNo },
+            title = { it.description },
+            fields = { it.displayFields() },
             onBackClick = { showManual = false },
             onHomeClick = onHomeClick,
             onConfirmToggleRead = viewModel::toggleRead
@@ -116,12 +110,11 @@ fun PickingScanScreen(
             onDismiss = viewModel::dismissConfirmDrawer,
             closeRequest = uiState.submitSucceeded,
             onClosed = {
-                // 抽屉收起后再回写列表并跳转，避免跳转过程中抽屉仍在收起。
-                val orderNo = uiState.order?.orderNo.orEmpty()
-                val rfids = uiState.readList.map { it.rfid }
-                viewModel.completeSubmit()
-                flowViewModel.confirmPicked(orderNo, rfids)
-                onSubmittedClick()
+                uiState.submittedOrder?.let { order ->
+                    viewModel.completeSubmit()
+                    flowViewModel.confirmPicked(order)
+                    onSubmittedClick()
+                }
             }
         ) {
             ToolsInfoList(rows = uiState.readList.map { ToolInfoRow(it.rfid, it.description) })
@@ -131,7 +124,7 @@ fun PickingScanScreen(
 
 @Composable
 fun PickingScanContent(
-    uiState: PickingScanUiState,
+    uiState: MPickingScanUiState,
     onRfidScanClick: () -> Unit,
     onManualClick: () -> Unit,
     onNotificationDismiss: () -> Unit = {},
@@ -157,38 +150,20 @@ fun PickingScanContent(
         DisplayField("最后更新时间", order?.updatedAt.orEmpty())
     )
     var selectedTab by rememberSaveable { mutableStateOf(ScanTab.All) }
-    val listState = rememberLazyListState()
     val toolsListState = rememberLazyListState()
-    // 高度随页签保存，重挂载首帧用上次有效高度，避免 0.dp 把已恢复的滚动位置钳回顶部
-    var viewportHeight by rememberSaveable { mutableIntStateOf(0) }
-    var controlsAndTabsHeight by rememberSaveable { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-
-    val listScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset = available
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-                available
-        }
-    }
-    val isConfirmEnabled =
-        !uiState.isLoading && uiState.readList.isNotEmpty() && !uiState.isSubmitting
     val readList = uiState.readList
+    val unreadList = uiState.unreadList
+    val isConfirmEnabled = !uiState.isLoading && readList.isNotEmpty() && !uiState.isSubmitting
     val visibleTools = when (selectedTab) {
         ScanTab.All -> uiState.tools
         ScanTab.Read -> readList
-        ScanTab.Unread -> uiState.unreadList
+        ScanTab.Unread -> unreadList
     }
     val feedback = rememberScanFeedback(uiState.isScanning, readList.map { it.lineNo })
     val tabLabels = listOf(
         "全部 ${uiState.tools.size}",
         "已拣选 ${readList.size}",
-        "未拣选 ${uiState.unreadList.size}"
+        "未拣选 ${unreadList.size}"
     )
 
     Scaffold(
@@ -207,71 +182,47 @@ fun PickingScanContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onSizeChanged { viewportHeight = it.height }
-            ) {
-                item {
-                    Column {
-                        // === 1. 顶部信息卡片 ===
-                        TopInfo(fields = infoFields)
-                        HorizontalDivider(thickness = 8.dp, color = bgColor)
+            ScanListViewport(
+                header = { TopInfo(fields = infoFields) },
+                controls = {
+                    ScanControlButtons(
+                        isScanning = uiState.isScanning,
+                        onScanClick = onRfidScanClick,
+                        scanEnabled = !uiState.isLoading,
+                        secondButton = ScanControlButton(
+                            "人工拣选",
+                            onClick = onManualClick,
+                            enabled = !uiState.isLoading
+                        ),
+                        thirdButton = ScanControlButton(
+                            "确认",
+                            onClick = onConfirmClick,
+                            enabled = isConfirmEnabled
+                        )
+                    )
 
-                        Column(
-                            modifier = Modifier.onSizeChanged { controlsAndTabsHeight = it.height }
-                        ) {
-                            // === 2. 读取控制区 ===
-                            ScanControlButtons(
-                                isScanning = uiState.isScanning,
-                                onScanClick = onRfidScanClick,
-                                scanEnabled = !uiState.isLoading,
-                                secondButton = ScanControlButton(
-                                    "人工拣选",
-                                    onClick = onManualClick,
-                                    enabled = !uiState.isLoading
-                                ),
-                                thirdButton = ScanControlButton(
-                                    "确认",
-                                    onClick = onConfirmClick,
-                                    enabled = isConfirmEnabled
-                                )
-                            )
-
-                            // === 3. 三个 Tab ===
-                            ScanTabs(
-                                labels = tabLabels,
-                                feedback = feedback,
-                                selectedIndex = selectedTab.ordinal,
-                                onTabSelected = { selectedTab = ScanTab.entries[it] }
-                            )
-                        }
-                    }
-                }
-
-                // === 4. Tab 内容 ===
-                item {
-                    ToolsScanList(
-                        tools = visibleTools,
+                    ScanTabs(
+                        labels = tabLabels,
                         feedback = feedback,
-                        key = { it.lineNo },
-                        title = { it.description },
-                        lineLabel = { "行号 ${it.lineNo.toString().padStart(2, '0')}" },
-                        statusText = { it.scanStatusLabel },
-                        isRead = { it.isRead },
-                        fields = { it.displayFields() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(with(density) {
-                                (viewportHeight - controlsAndTabsHeight).coerceAtLeast(0).toDp()
-                            })
-                            .nestedScroll(listScrollConnection),
-                        shape = RectangleShape,
-                        containerColor = Color.White,
-                        listState = toolsListState
+                        selectedIndex = selectedTab.ordinal,
+                        onTabSelected = { selectedTab = ScanTab.entries[it] }
                     )
                 }
+            ) { listModifier ->
+                ToolsScanList(
+                    tools = visibleTools,
+                    feedback = feedback,
+                    key = { it.lineNo },
+                    title = { it.description },
+                    lineLabel = { "行号 ${it.lineNo.toString().padStart(2, '0')}" },
+                    statusText = { it.scanStatusLabel },
+                    isRead = { it.isRead },
+                    fields = { it.displayFields() },
+                    modifier = listModifier,
+                    shape = RectangleShape,
+                    containerColor = Color.White,
+                    listState = toolsListState
+                )
             }
 
             ToastNotification(
@@ -281,5 +232,27 @@ fun PickingScanContent(
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PickingScanPreview() {
+    val tool = MPickingToolScanItem(
+        lineNo = 1,
+        description = "绝缘手套",
+        itemCode = "GJ-001",
+        rfid = "RFID-001",
+        batchNo = "PC-001",
+        warehouse = "电气工具库",
+        location = "A1-01",
+        unit = "双"
+    )
+    ToolSystemPdaProjectTheme {
+        PickingScanContent(
+            uiState = MPickingScanUiState(tools = listOf(tool)),
+            onRfidScanClick = {},
+            onManualClick = {}
+        )
     }
 }

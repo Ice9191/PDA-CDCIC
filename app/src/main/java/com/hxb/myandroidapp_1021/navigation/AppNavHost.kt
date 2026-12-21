@@ -43,10 +43,10 @@ import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayL
 import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayScanScreen
 import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayScanViewModel
 import com.hxb.myandroidapp_1021.feature.overduealert.presentation.OverdueAlertListScreen
-import com.hxb.myandroidapp_1021.feature.picking.presentation.PickingListScreen
-import com.hxb.myandroidapp_1021.feature.picking.presentation.PickingListViewModel
-import com.hxb.myandroidapp_1021.feature.picking.presentation.PickingScanScreen
-import com.hxb.myandroidapp_1021.feature.picking.presentation.PickingScanViewModel
+import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListScreen
+import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListViewModel
+import com.hxb.myandroidapp_1021.feature.picking.presentation.scan.PickingScanScreen
+import com.hxb.myandroidapp_1021.feature.picking.presentation.scan.PickingScanViewModel
 import com.hxb.myandroidapp_1021.feature.putaway.presentation.PutawayConfirmScreen
 import com.hxb.myandroidapp_1021.feature.putaway.presentation.PutawayListScreen
 import com.hxb.myandroidapp_1021.feature.putaway.presentation.PutawayListViewModel

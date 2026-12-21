@@ -1,10 +1,10 @@
 package com.hxb.myandroidapp_1021.feature.picking.data.repository
 
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingConfirmRequest
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingDetail
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingDetailStatus
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingOrder
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingConfirmRequest
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingDetail
+import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingDetailStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
+import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
 import kotlinx.coroutines.delay
 import javax.inject.Inject
@@ -23,7 +23,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
 
     // 初始状态：全部拣选单和拣选单明细均为未拣选
     private val mockOrders = listOf(
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111001",
             orderNo = "JC20261028001",
             workshop = "架大修一车间",
@@ -34,9 +34,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 08:00",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 08:00",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028001",
                     lineNo = 1,
                     rfid = "E280 0001",
@@ -50,9 +50,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:00",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:00",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028001",
                     lineNo = 2,
                     rfid = "GW0040002",
@@ -66,9 +66,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:00",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:00",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028001",
                     lineNo = 3,
                     rfid = "GW0040003",
@@ -82,11 +82,11 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:00",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:00",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         ),
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111002",
             orderNo = "JC20261028002",
             workshop = "架大修二车间",
@@ -97,9 +97,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 08:10",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 08:10",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028002",
                     lineNo = 1,
                     rfid = "GW0040004",
@@ -113,9 +113,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:10",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:10",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028002",
                     lineNo = 2,
                     rfid = "GW0040005",
@@ -129,9 +129,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:10",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:10",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028002",
                     lineNo = 3,
                     rfid = "E280 0006",
@@ -145,11 +145,11 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:10",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:10",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         ),
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111003",
             orderNo = "JC20261028003",
             workshop = "架大修一车间",
@@ -160,9 +160,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 08:20",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 08:20",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028003",
                     lineNo = 1,
                     rfid = "E280 0007",
@@ -176,11 +176,11 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:20",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:20",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         ),
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111004",
             orderNo = "JC20261028004",
             workshop = "架大修一车间",
@@ -191,9 +191,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 08:30",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 08:30",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028004",
                     lineNo = 1,
                     rfid = "E280 0008",
@@ -207,9 +207,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:30",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:30",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028004",
                     lineNo = 2,
                     rfid = "E280 0009",
@@ -223,11 +223,11 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:30",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:30",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         ),
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111005",
             orderNo = "JC20261028005",
             workshop = "架大修二车间",
@@ -238,9 +238,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 08:40",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 08:40",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028005",
                     lineNo = 1,
                     rfid = "E280 0010",
@@ -254,11 +254,11 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:40",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:40",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         ),
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111006",
             orderNo = "JC20261028006",
             workshop = "架大修二车间",
@@ -269,9 +269,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 08:50",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 08:50",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028006",
                     lineNo = 1,
                     rfid = "E280 0011",
@@ -285,9 +285,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:50",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:50",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028006",
                     lineNo = 2,
                     rfid = "E280 0012",
@@ -301,9 +301,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:50",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:50",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028006",
                     lineNo = 3,
                     rfid = "E280 0013",
@@ -317,11 +317,11 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 08:50",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 08:50",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         ),
-        PickingOrder(
+        MPickingOrder(
             borrowOrderNo = "JJ20261111007",
             orderNo = "JC20261028007",
             workshop = "架大修一车间",
@@ -332,9 +332,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
             createdAt = "2026-11-11 09:00",
             updatedBy = "材料员",
             updatedAt = "2026-11-11 09:00",
-            status = PickingStatus.UNPICKED,
+            status = EPickingStatus.UNPICKED,
             details = listOf(
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028007",
                     lineNo = 1,
                     rfid = "E280 0014",
@@ -348,9 +348,9 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 09:00",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 09:00",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 ),
-                PickingDetail(
+                MPickingDetail(
                     orderNo = "JC20261028007",
                     lineNo = 2,
                     rfid = "E280 0015",
@@ -364,7 +364,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
                     createdAt = "2026-11-11 09:00",
                     updatedBy = "材料员",
                     updatedAt = "2026-11-11 09:00",
-                    status = PickingDetailStatus.UNPICKED
+                    status = EPickingDetailStatus.UNPICKED
                 )
             )
         )
@@ -372,12 +372,12 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
 
     private val mockScanOrder = mockOrders.first()
 
-    override suspend fun loadOrders(): List<PickingOrder> {
+    override suspend fun loadOrders(): List<MPickingOrder> {
         delay(500.milliseconds)
         return mockOrders
     }
 
-    override suspend fun loadScanOrder(): PickingOrder {
+    override suspend fun loadScanOrder(): MPickingOrder {
         delay(500.milliseconds)
         return mockScanOrder
     }
@@ -385,7 +385,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
     /**
      * TODO: 字段未确定，接入真实接口后按响应结果返回成功或失败，并同步后端单据状态。
      */
-    override suspend fun submitPicking(request: PickingConfirmRequest): Boolean {
+    override suspend fun submitPicking(request: MPickingConfirmRequest): Boolean {
         delay(800.milliseconds)
         return true
     }

@@ -1,15 +1,15 @@
-package com.hxb.myandroidapp_1021.feature.picking.presentation
+package com.hxb.myandroidapp_1021.feature.picking.presentation.scan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingConfirmRequest
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingDetail
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingDetailStatus
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingOrder
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingDetail
+import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingDetailStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
+import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.SubmitPickingUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,11 +24,12 @@ import javax.inject.Inject
 @HiltViewModel
 class PickingScanViewModel @Inject constructor(
     private val pickingRepository: PickingRepository,
+    private val submitPickingUseCase: SubmitPickingUseCase,
     private val rfidScanner: RfidScanner,
     private val rfidScanSound: RfidScanSound
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(PickingScanUiState(isLoading = true))
-    val uiState: StateFlow<PickingScanUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(MPickingScanUiState(isLoading = true))
+    val uiState: StateFlow<MPickingScanUiState> = _uiState.asStateFlow()
 
     // 复用通用 RFID 扫描控制器管理盘存、提示音与实体键监听
     private val rfidScanController = RfidScanController(
@@ -70,7 +71,7 @@ class PickingScanViewModel @Inject constructor(
     /**
      * 新单据进入同一流程时先停止盘存，再清空上次读签结果，只加载未拣选明细。
      */
-    fun selectOrder(order: PickingOrder) {
+    fun selectOrder(order: MPickingOrder) {
         stopRfidScan()
         _uiState.update {
             it.copy(isLoading = false, order = order, tools = order.unpickedTools())
@@ -80,10 +81,10 @@ class PickingScanViewModel @Inject constructor(
     /**
      * 只把未拣选明细转换为本次扫描项，已拣选明细则不进入作业列表。
      */
-    private fun PickingOrder.unpickedTools(): List<PickingToolScanItem> =
-        details.filter { it.status == PickingDetailStatus.UNPICKED }.map { it.toScanItem() }
+    private fun MPickingOrder.unpickedTools(): List<MPickingToolScanItem> =
+        details.filter { it.status == EPickingDetailStatus.UNPICKED }.map { it.toScanItem() }
 
-    private fun PickingDetail.toScanItem(): PickingToolScanItem = PickingToolScanItem(
+    private fun MPickingDetail.toScanItem(): MPickingToolScanItem = MPickingToolScanItem(
         lineNo = lineNo,
         description = description,
         itemCode = itemCode,
@@ -95,21 +96,6 @@ class PickingScanViewModel @Inject constructor(
     )
 
     /**
-     * 本批次确认成功后把对应明细置为已拣选并移除已读器具；单据状态由明细重新汇总。
-     */
-    private fun confirmPicked() {
-        _uiState.update { state ->
-            val order = state.order ?: return@update state
-            val confirmed = state.tools.filter { it.isRead }
-            if (confirmed.isEmpty()) return@update state
-            state.copy(
-                order = order.markPicked(confirmed.map { it.rfid }.toSet()),
-                tools = state.tools.filterNot { it.isRead }
-            )
-        }
-    }
-
-    /**
      * 打开本批次确认抽屉；只改展示状态，不动读签结果，关闭后可继续核对。
      */
     fun openConfirmDrawer() {
@@ -117,7 +103,7 @@ class PickingScanViewModel @Inject constructor(
         stopRfidScan()
         _uiState.update { state ->
             if (state.isSubmitting || state.submitSucceeded || state.readList.isEmpty()) state
-            else state.copy(showConfirmDrawer = true, submitSucceeded = false, submitError = null)
+            else state.copy(showConfirmDrawer = true, submitError = null)
         }
     }
 
@@ -129,37 +115,43 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * 提交抽屉展示的这一批器具；成功后只标记提交完成，由页面先播放抽屉收起动画再回写明细。
-     * TODO: 字段未确定，真实接口接入后以响应结果更新状态和失败原因。
+     * 提交当前已读器具，成功后等待确认抽屉收起。
      */
     fun submitBatch() {
         val state = _uiState.value
         val order = state.order ?: return
         val batch = state.readList
-        if (state.isSubmitting || batch.isEmpty()) return
+        if (state.isSubmitting || state.submitSucceeded || batch.isEmpty()) return
         _uiState.update { it.copy(isSubmitting = true, submitError = null) }
         viewModelScope.launch {
-            val rfids = batch.map { it.rfid }
-            val success = pickingRepository.submitPicking(
-                PickingConfirmRequest(orderNo = order.orderNo, rfids = rfids)
+            val res = submitPickingUseCase(
+                order = order,
+                rfids = batch.map { it.rfid }
             )
-            if (!success) {
-                _uiState.update { it.copy(isSubmitting = false, submitError = "提交失败，请重试") }
-                return@launch
-            }
-            // 保持抽屉显示，等页面播放完收起动画后调用 completeSubmit。
             _uiState.update {
-                it.copy(isSubmitting = false, submitSucceeded = true, submitError = null)
+                it.copy(
+                    isSubmitting = false,
+                    submittedOrder = res,
+                    submitError = if (res == null) "提交失败，请重试" else null
+                )
             }
         }
     }
 
     /**
-     * 确认抽屉收起动画结束后收起抽屉，并把本批次已确认的器具从待拣列表移除。
+     * 确认抽屉收起后应用提交成功的订单，重新生成待拣选列表。
      */
     fun completeSubmit() {
-        _uiState.update { it.copy(showConfirmDrawer = false, submitSucceeded = false) }
-        confirmPicked()
+        _uiState.update { state ->
+            val order = state.submittedOrder ?: return@update state
+
+            state.copy(
+                order = order,
+                tools = order.unpickedTools(),
+                showConfirmDrawer = false,
+                submittedOrder = null
+            )
+        }
     }
 
     /**

@@ -1,26 +1,45 @@
 package com.hxb.myandroidapp_1021.feature.picking.domain.repository
 
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingConfirmRequest
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.PickingOrder
+import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingConfirmRequest
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingPage
 
 interface PickingRepository {
     /**
-     * 返回待处理的拣选单及其明细。
+     * 分页查询拣选单，支持关键词、状态、工班及计划日期筛选
      */
-    suspend fun loadOrders(): List<PickingOrder>
+    suspend fun loadOrders(
+        pageNo: Int,
+        pageSize: Int,
+        keyword: String,
+        status: EPickingStatus?,
+        workGroup: String?,
+        beginDate: String,
+        endDate: String
+    ): MPickingPage<MPickingOrder>
 
     /**
-     * 返回拣选作业页的单据及明细。
+     * 根据拣选单号查询扫描作业所需的单据及明细
      */
-    suspend fun loadScanOrder(): PickingOrder
+    suspend fun loadScanOrder(
+        orderNo: String
+    ): MPickingOrder
 
     /**
      * 查询原始 EPC 绑定的业务 RFID 编码。
      */
-    suspend fun findRfidByEpc(epc: String): String?
+    suspend fun findRfidByEpc(
+        epc: String
+    ): String?
 
     /**
-     * 提交本批次拣选，返回是否成功。
+     * 提交本批次拣选结果并返回更新后的单据
      */
-    suspend fun submitPicking(request: PickingConfirmRequest): Boolean
+    suspend fun submitPicking(request: MPickingConfirmRequest): MPickingOrder
+
+    /**
+     * 关闭指定拣选单并返回更新后的单据
+     */
+    suspend fun closeOrder(orderNo: String): MPickingOrder
 }

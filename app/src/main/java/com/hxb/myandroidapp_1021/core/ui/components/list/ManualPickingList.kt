@@ -1,6 +1,5 @@
-package com.hxb.myandroidapp_1021.feature.picking.presentation
+package com.hxb.myandroidapp_1021.core.ui.components.list
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,29 +18,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
 import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.ManualScanCard
 import com.hxb.myandroidapp_1021.core.ui.components.OrderList
 import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
-@SuppressLint("UseOfNonLambdaOffsetOverload")
+/**
+ * 人工拣选列表，按读签状态切换并批量确认选择。
+ */
 @Composable
-fun PickingManualContent(
-    uiState: PickingScanUiState,
+fun <T> ManualPickingList(
+    readList: List<T>,
+    unreadList: List<T>,
+    lineNo: (T) -> Int,
+    title: (T) -> String,
+    fields: (T) -> List<DisplayField>,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit,
     onConfirmToggleRead: (Set<Int>) -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    // 人工拣选默认打开“未拣选”（索引 1），与页面两个 Tab 的顺序一致
+    // 默认显示未拣选器具。
     var selectedTab by remember { mutableIntStateOf(1) }
     var selectedIds by remember(selectedTab) { mutableStateOf(emptySet<Int>()) }
     var showConfirmDialog by remember { mutableStateOf(false) }
-    val readList = uiState.readList
-    val unreadList = uiState.unreadList
     val listState = rememberLazyListState()
 
     Scaffold(
@@ -81,17 +87,18 @@ fun PickingManualContent(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                key = { it.lineNo }
+                key = { lineNo(it) }
             ) { tool ->
+                val id = lineNo(tool)
                 ManualScanCard(
-                    title = tool.description,
-                    lineLabel = "行号 ${tool.lineNo.toString().padStart(2, '0')}",
-                    statusText = tool.scanStatusLabel,
-                    isRead = tool.isRead,
-                    fields = tool.displayFields(),
-                    selected = tool.lineNo in selectedIds,
+                    title = title(tool),
+                    lineLabel = "行号 ${id.toString().padStart(2, '0')}",
+                    statusText = if (selectedTab == 0) "已拣选" else "未拣选",
+                    isRead = selectedTab == 0,
+                    fields = fields(tool),
+                    selected = id in selectedIds,
                     onSelectedChange = { selected ->
-                        selectedIds = if (selected) selectedIds + tool.lineNo else selectedIds - tool.lineNo
+                        selectedIds = if (selected) selectedIds + id else selectedIds - id
                     },
                     shape = RectangleShape,
                     containerColor = Color.White
@@ -100,10 +107,9 @@ fun PickingManualContent(
         }
     }
 
-    // 确认弹窗
     if (showConfirmDialog) {
-        val toReadCount = unreadList.count { it.lineNo in selectedIds }
-        val toUnreadCount = readList.count { it.lineNo in selectedIds }
+        val toReadCount = unreadList.count { lineNo(it) in selectedIds }
+        val toUnreadCount = readList.count { lineNo(it) in selectedIds }
         ConfirmDialog(
             title = "确认操作",
             onConfirm = {
@@ -118,5 +124,22 @@ fun PickingManualContent(
                 if (toUnreadCount > 0) Text("取消读取 $toUnreadCount 件工具")
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ManualPickingListPreview() {
+    ToolSystemPdaProjectTheme {
+        ManualPickingList(
+            readList = listOf(1),
+            unreadList = listOf(2, 3),
+            lineNo = { it },
+            title = { "绝缘手套 $it" },
+            fields = { listOf(DisplayField("RFID编码", "RFID-00$it")) },
+            onBackClick = {},
+            onHomeClick = {},
+            onConfirmToggleRead = {}
+        )
     }
 }
