@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.dashboard.data.remote
 
-import com.hxb.myandroidapp_1021.core.network.HttpClient.ApiResponse
+import com.hxb.myandroidapp_1021.core.network.model.ApiResponse
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.DashboardData
 import retrofit2.Call
 import retrofit2.SkipCallbackExecutor

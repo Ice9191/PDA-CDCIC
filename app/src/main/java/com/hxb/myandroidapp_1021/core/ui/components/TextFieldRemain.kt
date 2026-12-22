@@ -103,7 +103,7 @@ fun TextFieldRemain(
  * 复用原生编辑会话，输入框的外观和尺寸由调用方提供。
  */
 @Composable
-internal fun TextFieldRemain(
+fun TextFieldRemain(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier,

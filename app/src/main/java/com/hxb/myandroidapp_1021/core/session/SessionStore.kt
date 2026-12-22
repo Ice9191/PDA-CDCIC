@@ -20,7 +20,7 @@ private val TOKEN_CIPHERTEXT = stringPreferencesKey("token_ciphertext")
 private val EXPIRES_AT = stringPreferencesKey("expires_at")
 
 @Singleton
-internal class SessionStore @Inject constructor(@ApplicationContext context: Context) {
+class SessionStore @Inject constructor(@ApplicationContext context: Context) {
     data class Snapshot(
         val configuredBaseUrl: String?,
         val session: StoredSession?

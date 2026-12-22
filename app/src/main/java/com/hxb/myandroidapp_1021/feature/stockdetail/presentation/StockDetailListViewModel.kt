@@ -8,7 +8,7 @@ import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFilterState
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
-import com.hxb.myandroidapp_1021.utils.filterDateError
+import com.hxb.myandroidapp_1021.core.validation.filterDateError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

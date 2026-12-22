@@ -56,7 +56,7 @@ data class ReturnToolScanItem(
 /**
  * 扫描卡片字段与上架单明细 ER 图一致；物资描述已作为标题，不重复展示。
  */
-internal fun ReturnToolScanItem.displayFields(): List<DisplayField> = listOf(
+fun ReturnToolScanItem.displayFields(): List<DisplayField> = listOf(
     DisplayField("RFID编码", rfid),
     DisplayField("物资编码", itemCode),
     DisplayField("单位", unit),
@@ -66,7 +66,7 @@ internal fun ReturnToolScanItem.displayFields(): List<DisplayField> = listOf(
 /**
  * 明细转扫描视图；已上架明细不进入扫描列表，损坏、待送检明细保留展示但不能上架。
  */
-internal fun ReturnDetail.toScanItem(): ReturnToolScanItem = ReturnToolScanItem(
+fun ReturnDetail.toScanItem(): ReturnToolScanItem = ReturnToolScanItem(
     lineNo = lineNo,
     description = description,
     itemCode = itemCode,

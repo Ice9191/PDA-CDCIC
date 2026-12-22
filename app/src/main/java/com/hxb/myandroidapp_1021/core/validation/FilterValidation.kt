@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.utils
+package com.hxb.myandroidapp_1021.core.validation
 
 import java.text.SimpleDateFormat
 import java.util.Locale

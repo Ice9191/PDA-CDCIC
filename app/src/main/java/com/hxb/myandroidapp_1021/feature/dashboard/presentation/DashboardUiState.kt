@@ -56,7 +56,7 @@ private val menuDestinations: Map<String, Pair<Any, Int>> = mapOf(
  * 原首页固定展示全部菜单，按系统文档“权限管理”改为同时检查模块与功能点授权。
  * 仅展示当前版本已有对应页面的入口，保留后端返回的标题和顺序。
  */
-internal fun List<MenuSectionPermission>.toMenuSections(): List<MenuSectionData> =
+fun List<MenuSectionPermission>.toMenuSections(): List<MenuSectionData> =
     mapNotNull { section ->
         if (!section.allowed) return@mapNotNull null
 

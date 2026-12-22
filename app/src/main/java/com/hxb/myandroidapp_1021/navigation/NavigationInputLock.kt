@@ -26,14 +26,14 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import kotlinx.coroutines.launch
 
-internal fun NavController.runFrom(entry: NavBackStackEntry, action: () -> Unit) {
+fun NavController.runFrom(entry: NavBackStackEntry, action: () -> Unit) {
     if (currentBackStackEntry === entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
         action()
     }
 }
 
 @Composable
-internal fun NavController.onCompletionFrom(
+fun NavController.onCompletionFrom(
     entry: NavBackStackEntry,
     action: () -> Unit
 ): () -> Unit {
@@ -46,7 +46,7 @@ internal fun NavController.onCompletionFrom(
     }
 }
 
-internal fun Modifier.blockNavigationGestures(navController: NavController): Modifier =
+fun Modifier.blockNavigationGestures(navController: NavController): Modifier =
     pointerInput(navController) {
         awaitEachGesture {
             var blocked = false
@@ -59,7 +59,7 @@ internal fun Modifier.blockNavigationGestures(navController: NavController): Mod
     }
 
 @Composable
-internal fun LockNavigationInput(navController: NavController, onLockChanged: (Boolean) -> Unit) {
+fun LockNavigationInput(navController: NavController, onLockChanged: (Boolean) -> Unit) {
     val hostLifecycle = LocalLifecycleOwner.current.lifecycle
     val dispatcher =
         checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher

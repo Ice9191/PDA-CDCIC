@@ -10,7 +10,7 @@ import com.hxb.myandroidapp_1021.ui.commonmodel.DisplayField
 import com.hxb.myandroidapp_1021.ui.temp.TempTool
 
 @Composable
-internal fun TempMessage(message: String?) {
+fun TempMessage(message: String?) {
     if (message != null) {
         Text(
             message,
@@ -20,13 +20,13 @@ internal fun TempMessage(message: String?) {
     }
 }
 
-internal fun TempTool.fields(): List<DisplayField> = listOf(
+fun TempTool.fields(): List<DisplayField> = listOf(
     DisplayField("物资编码", itemCode), DisplayField("RFID 编码", rfid),
     DisplayField("存放货位", location), DisplayField("单位", unit)
 )
 
 @Composable
-internal fun TempMessage(message: String?){
+fun TempMessage(message: String?){
     if(message != null){
         Text(
             message,

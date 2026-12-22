@@ -2,8 +2,8 @@ package com.hxb.myandroidapp_1021.feature.dashboard.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkError
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
+import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.repository.DashboardRepository
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
 import dagger.hilt.android.lifecycle.HiltViewModel

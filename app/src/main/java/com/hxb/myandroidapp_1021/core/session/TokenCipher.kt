@@ -17,7 +17,7 @@ private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val IV_SIZE_BYTES = 12
 private const val TAG_SIZE_BITS = 128
 
-internal class TokenCipher @Inject constructor() {
+class TokenCipher @Inject constructor() {
     fun encrypt(token: String, sessionMetadata: ByteArray): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())

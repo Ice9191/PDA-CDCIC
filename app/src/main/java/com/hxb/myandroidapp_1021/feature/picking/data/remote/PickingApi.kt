@@ -1,7 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.picking.data.remote
 
-import com.hxb.myandroidapp_1021.core.network.HttpClient.ApiResponse
-import com.hxb.myandroidapp_1021.core.network.PageResponseData
+import com.hxb.myandroidapp_1021.core.network.model.ApiResponse
+import com.hxb.myandroidapp_1021.core.network.model.PageResponseData
 import com.hxb.myandroidapp_1021.feature.picking.data.model.MDPickingOrder
 import com.hxb.myandroidapp_1021.feature.picking.data.model.MDPickingWorkGroup
 import com.hxb.myandroidapp_1021.feature.picking.data.model.MRPickingConfirm

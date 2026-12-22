@@ -14,7 +14,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Singleton
-internal class SessionRepository @Inject constructor(
+class SessionRepository @Inject constructor(
     private val store: SessionStore,
     private val tokenCipher: TokenCipher
 ) {
@@ -24,7 +24,7 @@ internal class SessionRepository @Inject constructor(
         val baseUrl: HttpUrl,
         val token: String,
         val expiresAt: Instant,
-        internal val encryptedToken: String
+        val encryptedToken: String
     )
 
     class RestoredSession(val baseUrl: HttpUrl?, val session: ActiveSession?)

@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
  * 通用筛选按钮：筛选抽屉的确定/重置和筛选标签共用。
  */
 @Composable
-internal fun FilterButton(
+fun FilterButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

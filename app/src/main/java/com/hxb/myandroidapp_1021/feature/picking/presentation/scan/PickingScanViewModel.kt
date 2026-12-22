@@ -2,11 +2,12 @@ package com.hxb.myandroidapp_1021.feature.picking.presentation.scan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingDetail
 import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingDetailStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingDetail
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
 import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.SubmitPickingUseCase
@@ -31,7 +32,6 @@ class PickingScanViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MPickingScanUiState(isLoading = true))
     val uiState: StateFlow<MPickingScanUiState> = _uiState.asStateFlow()
 
-    // 复用通用 RFID 扫描控制器管理盘存、提示音与实体键监听
     private val rfidScanController = RfidScanController(
         scope = viewModelScope,
         rfidScanner = rfidScanner,
@@ -99,7 +99,6 @@ class PickingScanViewModel @Inject constructor(
      * 打开本批次确认抽屉；只改展示状态，不动读签结果，关闭后可继续核对。
      */
     fun openConfirmDrawer() {
-        // 打开确认抽屉先停止盘存，确认的批次不再被新标签改变
         stopRfidScan()
         _uiState.update { state ->
             if (state.isSubmitting || state.submitSucceeded || state.readList.isEmpty()) state
@@ -115,25 +114,42 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * 提交当前已读器具，成功后等待确认抽屉收起。
+     * 提交本批次已核对的工器具，失败时保留扫描结果
      */
     fun submitBatch() {
         val state = _uiState.value
         val order = state.order ?: return
         val batch = state.readList
+
         if (state.isSubmitting || state.submitSucceeded || batch.isEmpty()) return
-        _uiState.update { it.copy(isSubmitting = true, submitError = null) }
-        viewModelScope.launch {
-            val res = submitPickingUseCase(
-                order = order,
-                rfids = batch.map { it.rfid }
+
+        _uiState.update {
+            it.copy(
+                isSubmitting = true,
+                submitError = null
             )
-            _uiState.update {
-                it.copy(
-                    isSubmitting = false,
-                    submittedOrder = res,
-                    submitError = if (res == null) "提交失败，请重试" else null
+        }
+
+        viewModelScope.launch {
+            try {
+                val res = submitPickingUseCase(
+                    order = order,
+                    rfids = batch.map { it.rfid }
                 )
+
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        submittedOrder = res
+                    )
+                }
+            } catch (e: NetworkException) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        submitError = e.userMessage
+                    )
+                }
             }
         }
     }

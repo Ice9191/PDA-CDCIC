@@ -29,7 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.hxb.myandroidapp_1021.core.network.BASE_URL
-import com.hxb.myandroidapp_1021.core.network.HttpClient.LoginState
+import com.hxb.myandroidapp_1021.core.network.model.LoginState
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
 import com.hxb.myandroidapp_1021.feature.dashboard.presentation.DashboardScreen
 import com.hxb.myandroidapp_1021.feature.login.presentation.LoginScreen
@@ -67,7 +67,7 @@ import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.TempReturnListV
 import kotlinx.coroutines.flow.Flow
 
 @Composable
-internal fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Unit) {
+fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Unit) {
     val state by loginState.collectAsStateWithLifecycle(initialValue = LoginState())
     if (state.isRestoring) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

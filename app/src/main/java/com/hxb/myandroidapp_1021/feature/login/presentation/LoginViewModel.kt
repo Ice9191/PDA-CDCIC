@@ -2,7 +2,7 @@ package com.hxb.myandroidapp_1021.feature.login.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -82,7 +82,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    internal fun showNotification(message: String) {
+    fun showNotification(message: String) {
         _uiState.update { oldState ->
             oldState.copy(
                 notificationMessage = message,

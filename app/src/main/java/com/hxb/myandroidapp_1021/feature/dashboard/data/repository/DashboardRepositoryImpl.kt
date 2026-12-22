@@ -1,8 +1,8 @@
 package com.hxb.myandroidapp_1021.feature.dashboard.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkError
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
+import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.dashboard.data.remote.DashboardApi
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.DashboardData
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.repository.DashboardRepository

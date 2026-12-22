@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.core.paging
 
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

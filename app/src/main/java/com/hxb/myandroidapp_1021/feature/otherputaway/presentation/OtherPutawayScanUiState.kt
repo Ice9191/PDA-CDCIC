@@ -52,19 +52,19 @@ data class OtherPutawayScanUiState(
 }
 
 /** 卡片首行的小字标签：行号。 */
-internal val OtherPutawayToolScanItem.lineLabel: String
+val OtherPutawayToolScanItem.lineLabel: String
     get() = "行号 ${lineNo.toString().padStart(2, '0')}"
 
 /** 卡片第二行的标题：RFID 编码。 */
-internal val OtherPutawayToolScanItem.cardTitle: String
+val OtherPutawayToolScanItem.cardTitle: String
     get() = rfid
 
 /** 明细状态：扫描页只展示待上架明细，状态固定为待上架。 */
-internal val OtherPutawayToolScanItem.statusLabel: String
+val OtherPutawayToolScanItem.statusLabel: String
     get() = PutawayDetailStatus.PENDING.label
 
 /** 明细字段行：物资编码、物资描述、单位与货位。 */
-internal fun OtherPutawayToolScanItem.displayFields(): List<DisplayField> = listOf(
+fun OtherPutawayToolScanItem.displayFields(): List<DisplayField> = listOf(
     DisplayField("物资编码", itemCode),
     DisplayField("物资描述", description),
     DisplayField("单位", unit),
@@ -74,7 +74,7 @@ internal fun OtherPutawayToolScanItem.displayFields(): List<DisplayField> = list
 /**
  * 待上架明细转换为扫描项；已上架明细不参与扫描。
  */
-internal fun OtherPutawayDetail.toScanItem(): OtherPutawayToolScanItem = OtherPutawayToolScanItem(
+fun OtherPutawayDetail.toScanItem(): OtherPutawayToolScanItem = OtherPutawayToolScanItem(
     lineNo = lineNo,
     rfid = rfid,
     itemCode = itemCode,

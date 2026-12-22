@@ -43,19 +43,19 @@ data class OtherPickingScanUiState(
 /**
  * 扫描卡片首行：行号按两位展示，与拣选状态同排。
  */
-internal val OtherPickingToolScanItem.lineLabel: String
+val OtherPickingToolScanItem.lineLabel: String
     get() = "行号 ${lineNo.toString().padStart(2, '0')}"
 
 /**
  * 扫描卡片标题：RFID 编码原样展示，不加前缀。
  */
-internal val OtherPickingToolScanItem.cardTitle: String
+val OtherPickingToolScanItem.cardTitle: String
     get() = rfid
 
 /**
  * 明细字段按需求顺序展示，仓库与货位合并为一行。
  */
-internal fun OtherPickingToolScanItem.displayFields(): List<DisplayField> = listOf(
+fun OtherPickingToolScanItem.displayFields(): List<DisplayField> = listOf(
     DisplayField("物资编码", itemCode),
     DisplayField("物资描述", description),
     DisplayField("单位", unit),
@@ -66,5 +66,5 @@ internal fun OtherPickingToolScanItem.displayFields(): List<DisplayField> = list
 /**
  * 明细状态文案。
  */
-internal val OtherPickingToolScanItem.scanStatusLabel: String
+val OtherPickingToolScanItem.scanStatusLabel: String
     get() = if (isRead) "已拣选" else "未拣选"

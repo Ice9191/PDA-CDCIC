@@ -1,8 +1,8 @@
 package com.hxb.myandroidapp_1021.feature.login.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkError
-import com.hxb.myandroidapp_1021.core.network.HttpClient.NetworkException
+import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.login.data.remote.LoginApi
 import com.hxb.myandroidapp_1021.feature.login.data.remote.LoginParams
 import com.hxb.myandroidapp_1021.feature.login.domain.model.LoginUser

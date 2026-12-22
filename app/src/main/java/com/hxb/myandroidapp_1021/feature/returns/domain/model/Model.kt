@@ -141,7 +141,7 @@ data class ReturnBatchConfirmRequest(
 /**
  * 按明细完成情况汇总单据状态：全部已上架为已上架，任意一条已上架为部分上架，否则待上架。
  */
-internal fun List<ReturnDetail>.toReturnOrderStatus(): ReturnOrderStatus {
+fun List<ReturnDetail>.toReturnOrderStatus(): ReturnOrderStatus {
     val completedCount = count { it.isPutaway }
     return when {
         isEmpty() || completedCount == 0 -> ReturnOrderStatus.PENDING

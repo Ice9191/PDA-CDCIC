@@ -27,7 +27,7 @@ interface PickingRepository {
     ): MPickingOrder
 
     /**
-     * 查询原始 EPC 绑定的业务 RFID 编码。
+     * 根据原始 EPC 查询绑定的业务 RFID，未绑定时返回 null
      */
     suspend fun findRfidByEpc(
         epc: String
@@ -36,10 +36,23 @@ interface PickingRepository {
     /**
      * 提交本批次拣选结果并返回更新后的单据
      */
-    suspend fun submitPicking(request: MPickingConfirmRequest): MPickingOrder
+    suspend fun submitPicking(
+        request: MPickingConfirmRequest
+    ): MPickingOrder
 
     /**
      * 关闭指定拣选单并返回更新后的单据
      */
-    suspend fun closeOrder(orderNo: String): MPickingOrder
+    suspend fun closeOrder(
+        orderNo: String
+    ): MPickingOrder
+
+    /**
+     * 根据关键词分页查询工班名称
+     */
+    suspend fun loadWorkGroups(
+        keyword: String,
+        pageNo: Int,
+        pageSize: Int
+    ): MPickingPage<String>
 }

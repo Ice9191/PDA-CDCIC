@@ -26,3 +26,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+open class NetworkException(
+    val type: NetworkError,
+    serverMessage: String? = null,
+    cause: Throwable? = null
+): Exception(serverMessage?.takeUnless(String::isBlack))

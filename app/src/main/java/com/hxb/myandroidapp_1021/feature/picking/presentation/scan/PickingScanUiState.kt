@@ -19,11 +19,11 @@ data class MPickingToolScanItem(
     val readDate: String = ""        // 读签时间
 ) {
     // 本次读签状态文案
-    internal val scanStatusLabel: String
+    val scanStatusLabel: String
         get() = if (isRead) "已拣选" else "未拣选"
 
     // 扫描和人工拣选共用的卡片字段
-    internal fun displayFields(): List<DisplayField> = listOf(
+    fun displayFields(): List<DisplayField> = listOf(
         DisplayField("RFID编码", rfid),
         DisplayField("批次号", batchNo),
         DisplayField("仓库", warehouse),

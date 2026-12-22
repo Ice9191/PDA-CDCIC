@@ -20,6 +20,7 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
     )
 
     override suspend fun findRfidByEpc(epc: String): String? = mockRfidBindings[epc]
+    override suspend fun findRfidByEpc(epc: String): String? = mockRfidBindings[epc]
 
     // 初始状态：全部拣选单和拣选单明细均为未拣选
     private val mockOrders = listOf(
@@ -371,10 +372,21 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
     )
 
     private val mockScanOrder = mockOrders.first()
+    private val mockScanOrder = mockOrders.first()
 
     override suspend fun loadOrders(): List<MPickingOrder> {
         delay(500.milliseconds)
         return mockOrders
+    }
+
+    override suspend fun loadOrders(): List<MPickingOrder> {
+        delay(500.milliseconds)
+        return mockOrders
+    }
+
+    override suspend fun loadScanOrder(): MPickingOrder {
+        delay(500.milliseconds)
+        return mockScanOrder
     }
 
     override suspend fun loadScanOrder(): MPickingOrder {

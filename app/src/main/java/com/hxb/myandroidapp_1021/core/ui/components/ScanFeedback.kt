@@ -12,9 +12,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
 
-class ScanFeedback internal constructor() {
-    internal val highlights = mutableStateMapOf<Int, State<Float>>()
-    internal val pulse = Animatable(0f)
+class ScanFeedback {
+    val highlights = mutableStateMapOf<Int, State<Float>>()
+    val pulse = Animatable(0f)
 }
 
 /**
