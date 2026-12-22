@@ -1,8 +1,9 @@
 package com.hxb.myandroidapp_1021.core.session
 
+import com.hxb.myandroidapp_1021.core.session.model.ActiveSession
+import com.hxb.myandroidapp_1021.core.session.model.RestoredSession
+import com.hxb.myandroidapp_1021.core.session.model.StoredSession
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -18,111 +19,108 @@ class SessionRepository @Inject constructor(
     private val store: SessionStore,
     private val tokenCipher: TokenCipher
 ) {
-    enum class Status { RESTORING, SIGNED_IN, SIGNED_OUT }
+    // 串行执行会话校验、凭证处理和本地读写
+    private val sessionMutex = Mutex()
 
-    class ActiveSession(
-        val baseUrl: HttpUrl,
-        val token: String,
-        val expiresAt: Instant,
-        val encryptedToken: String
-    )
+    suspend fun restore(
+        fixedBaseUrl: HttpUrl? = null
+    ): RestoredSession = sessionMutex.withLock {
+        val snapshot = store.read()
+        val baseUrl = fixedBaseUrl ?: snapshot.configuredBaseUrl?.toHttpUrlOrNull()
+        val activeSession = restoreValidSession(baseUrl, snapshot.session)
 
-    class RestoredSession(val baseUrl: HttpUrl?, val session: ActiveSession?)
-
-    private val mutex = Mutex()
-    private val _status = MutableStateFlow(Status.RESTORING)
-    val status = _status.asStateFlow()
-
-    /**
-     * 冷启动先确定有效服务器地址，再恢复属于该地址且尚未过期的会话。
-     */
-    suspend fun restore(fixedBaseUrl: HttpUrl? = null): RestoredSession = mutex.withLock {
-        val saved = store.read()
-        val baseUrl = fixedBaseUrl ?: saved.configuredBaseUrl?.toHttpUrlOrNull()
-        val session = if (baseUrl != null && saved.session != null) {
-            restoreSession(baseUrl, saved.session)
-        } else {
-            null
-        }
-        if (saved.session != null && session == null) {
+        // 保留服务器配置，只清除无法恢复的凭证
+        if (snapshot.session != null && activeSession == null) {
             store.update { it.copy(session = null) }
         }
-        _status.value = if (session == null) Status.SIGNED_OUT else Status.SIGNED_IN
-        RestoredSession(baseUrl, session)
+        RestoredSession(baseUrl = baseUrl, session = activeSession)
     }
 
-    suspend fun saveConfiguredBaseUrl(baseUrl: HttpUrl) = mutex.withLock {
-        val address = baseUrl.toString()
-        val saved = store.update { current ->
-            current.copy(
-                configuredBaseUrl = address,
-                session = current.session?.takeIf { it.baseUrl == address }
-            )
+    suspend fun saveConfiguredBaseUrl(
+        baseUrl: HttpUrl
+    ) {
+        sessionMutex.withLock {
+            val address = baseUrl.toString()
+            store.update { snapshot ->
+                snapshot.copy(
+                    configuredBaseUrl = address,
+                    session = snapshot.session?.takeIf { it.baseUrl == address }
+                )
+            }
         }
-        if (saved.session == null) _status.value = Status.SIGNED_OUT
     }
 
-    /**
-     * 会话只写入发起登录时使用的服务器，换址后返回的旧登录结果需要作废。
-     */
+    // 只保存当前服务器的登录结果，防止切换地址后写入旧服务器的凭证
     suspend fun saveSession(
         baseUrl: HttpUrl,
         token: String,
         expiresAt: String,
         fixedBaseUrl: HttpUrl? = null
-    ): ActiveSession = mutex.withLock {
+    ): ActiveSession = sessionMutex.withLock {
         require(token.isNotBlank()) { "Session token is blank" }
-        val expiry = Instant.parse(expiresAt)
-        require(expiry > Clock.System.now()) { "Session has expired" }
+        val expirationTime = Instant.parse(expiresAt)
+        require(expirationTime > Clock.System.now()) { "Session has expired" }
         val currentBaseUrl = fixedBaseUrl ?: store.read().configuredBaseUrl?.toHttpUrlOrNull()
         check(baseUrl == currentBaseUrl) { "Session server address has changed" }
 
         val encryptedToken = withContext(Dispatchers.IO) {
-            tokenCipher.encrypt(token, sessionMetadata(baseUrl, expiry))
+            tokenCipher.encrypt(token, sessionMetadata(baseUrl, expirationTime))
         }
-        store.update {
-            it.copy(
-                session = SessionStore.StoredSession(
-                    baseUrl.toString(),
-                    encryptedToken,
-                    expiry.toString()
-                )
-            )
-        }
-        _status.value = Status.SIGNED_IN
-        ActiveSession(baseUrl, token, expiry, encryptedToken)
+        val storedSession = StoredSession(
+            baseUrl = baseUrl.toString(),
+            encryptedToken = encryptedToken,
+            expiresAt = expirationTime.toString()
+        )
+        store.update { it.copy(session = storedSession) }
+
+        ActiveSession(
+            baseUrl = baseUrl,
+            token = token,
+            expiresAt = expirationTime,
+            encryptedToken = encryptedToken
+        )
     }
 
-    /**
-     * 传入请求发起时的会话，避免迟到的 401 清除后续登录保存的新会话。
-     */
-    suspend fun clearSession(expectedSession: ActiveSession? = null) = mutex.withLock {
-        val saved = store.update { current ->
-            if (expectedSession == null || current.session?.encryptedToken == expectedSession.encryptedToken) {
-                current.copy(session = null)
-            } else {
-                current
+    // 主动退出时直接清除，收到 401 时只清除发起请求时的会话
+    suspend fun clearSession(
+        expectedSession: ActiveSession? = null
+    ) {
+        sessionMutex.withLock {
+            store.update { snapshot ->
+                val shouldClear = expectedSession == null ||
+                    snapshot.session?.encryptedToken == expectedSession.encryptedToken
+                if (shouldClear) snapshot.copy(session = null) else snapshot
             }
         }
-        if (saved.session == null) _status.value = Status.SIGNED_OUT
     }
 
-    private suspend fun restoreSession(
-        baseUrl: HttpUrl,
-        saved: SessionStore.StoredSession
+    private suspend fun restoreValidSession(
+        baseUrl: HttpUrl?,
+        storedSession: StoredSession?
     ): ActiveSession? {
-        if (saved.baseUrl != baseUrl.toString()) return null
-        val expiry = Instant.parseOrNull(saved.expiresAt) ?: return null
-        if (expiry <= Clock.System.now()) return null
+        if (baseUrl == null || storedSession == null) return null
+        if (storedSession.baseUrl != baseUrl.toString()) return null
+
+        val expiresAt = Instant.parseOrNull(storedSession.expiresAt) ?: return null
+        if (expiresAt <= Clock.System.now()) return null
 
         val token = withContext(Dispatchers.IO) {
-            tokenCipher.decrypt(saved.encryptedToken, sessionMetadata(baseUrl, expiry))
+            tokenCipher.decrypt(storedSession.encryptedToken, sessionMetadata(baseUrl, expiresAt))
         }
-        if (token.isNullOrBlank() || expiry <= Clock.System.now()) return null
-        return ActiveSession(baseUrl, token, expiry, saved.encryptedToken)
+        // 解密期间凭证可能过期
+        if (token.isNullOrBlank() || expiresAt <= Clock.System.now()) return null
+
+        return ActiveSession(
+            baseUrl = baseUrl,
+            token = token,
+            expiresAt = expiresAt,
+            encryptedToken = storedSession.encryptedToken
+        )
     }
 
-    // 将服务器地址和到期时间绑定到密文，恢复时同时校验这两项元数据。
-    private fun sessionMetadata(baseUrl: HttpUrl, expiresAt: Instant): ByteArray =
-        "$baseUrl\n$expiresAt".encodeToByteArray()
+    // 保存和恢复时必须使用相同的地址、换行符和到期时间格式
+    private fun sessionMetadata(
+        baseUrl: HttpUrl,
+        expiresAt: Instant
+    ): ByteArray = "$baseUrl\n$expiresAt".encodeToByteArray()
 }

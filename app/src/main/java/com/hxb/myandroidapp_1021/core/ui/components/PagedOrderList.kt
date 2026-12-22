@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.paging.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.model.PagedListState
 import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -65,13 +65,7 @@ fun <T> PagedOrderList(
     }
 
     val latestAutoLoadMore by rememberUpdatedState(autoLoadMore)
-    val latestCanLoadMore by rememberUpdatedState(
-        state.hasLoaded &&
-            state.hasMore &&
-            !state.isRefreshing &&
-            !state.isLoadingMore &&
-            !state.loadMoreFailed
-    )
+    val latestCanLoadMore by rememberUpdatedState(state.canAutoLoadMore)
     val latestOnLoadMore by rememberUpdatedState(onLoadMore)
 
     LaunchedEffect(state.scrollToTopRequestId) {

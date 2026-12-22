@@ -402,3 +402,21 @@ class MockPickingRepository @Inject constructor() : PickingRepository {
         return true
     }
 }
+
+suspend fun playQueued(requests: ReceiveChannel<Unit>) {
+    withContext(Dispatchers.IO) {
+        var soundPool: SoundPool? = null
+        try {
+            val pool = SoundPool.Builder()
+                .setMaxStreams(1)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .build()
+                .also { soundPool = it }
+        }
+    }
+}

@@ -13,6 +13,9 @@ import retrofit2.http.Path
 import retrofit2.http.Url
 import retrofit2.Call as RetrofitCall
 
+/**
+ * 请求了哪个接口、耗时多久、在哪里失败
+ */
 object NetworkLogger {
     fun <T> logRequest(
         call: RetrofitCall<ApiResponse<T>>,

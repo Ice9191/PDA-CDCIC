@@ -5,7 +5,7 @@ import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.network.model.LoginState
 import com.hxb.myandroidapp_1021.core.session.SessionRepository
-import com.hxb.myandroidapp_1021.core.session.SessionRepository.ActiveSession
+import com.hxb.myandroidapp_1021.core.session.model.ActiveSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +18,9 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import retrofit2.Retrofit
 
+/**
+ * 当前连接哪台服务器、谁已登录、Token 是什么
+ */
 class NetworkSessionManager(
     private val sessionRepository: SessionRepository,
     private val fixedBaseUrl: HttpUrl?,

@@ -1,6 +1,8 @@
 package com.hxb.myandroidapp_1021.core.paging
 
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
+import com.hxb.myandroidapp_1021.core.paging.model.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -16,45 +18,6 @@ import kotlin.time.TimeSource
 private val MIN_REFRESH_ANIMATION_DURATION = 300.milliseconds
 private const val ACTION_DEBOUNCE_MS = 400L
 
-/**
- * 通用分页查询结果，供各分页列表 ViewModel 与 [PagedListController] 对接。
- */
-data class PagedResult<T>(
-    val records: List<T>,
-    val pageNo: Int,
-    val pageSize: Int,
-    val total: Int
-)
-
-/**
- * 通用上拉增量分页状态，持有累积列表、刷新/加载更多状态、回顶指令与提示消息。
- */
-data class PagedListState<T>(
-    val isRefreshing: Boolean = false,
-    val isLoadingMore: Boolean = false,
-    val loadMoreFailed: Boolean = false,
-    val hasLoaded: Boolean = false,
-    val reachedEnd: Boolean = false,
-    val currentPageNo: Int = 0,
-    val pageSize: Int = DEFAULT_PAGE_SIZE,
-    val total: Int = 0,
-    val overallTotal: Int = 0,
-    val items: List<T> = emptyList(),
-    val scrollToTopRequestId: Int = 0,
-    val toastMessage: String? = null,
-    val toastId: Int = 0
-) {
-    val hasMore: Boolean
-        get() = hasLoaded && !reachedEnd && items.size < total
-
-    companion object {
-        const val DEFAULT_PAGE_SIZE = 20
-    }
-}
-
-/**
- * 通用增量分页控制器：统一管理下拉刷新、防抖重查、触底加载更多（含主键去重）、失败重试与过期请求隔离。
- */
 class PagedListController<T>(
     private val scope: CoroutineScope,
     private val itemKey: (T) -> Any,
@@ -65,117 +28,108 @@ class PagedListController<T>(
     private val _state = MutableStateFlow(PagedListState<T>())
     val state: StateFlow<PagedListState<T>> = _state.asStateFlow()
 
-    private var activeJob: Job? = null
-    private var queryDebounceJob: Job? = null
-    private var lastRefreshMark: TimeMark? = null
-    private var queryEpoch = 0
+    private var pageLoadJob: Job? = null
+    private var debounceJob: Job? = null
+    private var lastRefreshTime: TimeMark? = null
+
+    // 每次重新查询时递增，避免旧请求覆盖新结果
+    private var queryVersion = 0
 
     /**
-     * 下拉刷新：400ms 内及刷新中不重复触发；保留现有列表直至第 1 页返回防闪白。
+     * 下拉刷新：400ms 内及刷新中不重复触发；保留现有列表直至第 1 页返回防闪白
      */
-    fun refresh(onBeforeRefresh: () -> Unit = {}): Boolean {
+    fun refresh(
+        onBeforeRefresh: () -> Unit = {}
+    ): Boolean {
         val current = _state.value
         if (current.isRefreshing) return false
-        if (current.hasLoaded && lastRefreshMark?.let { it.elapsedNow() < ACTION_DEBOUNCE_MS.milliseconds } == true) {
-            return false
-        }
-        queryDebounceJob?.cancel()
-        lastRefreshMark = TimeSource.Monotonic.markNow()
+        val elapsed = lastRefreshTime?.elapsedNow()
+        if (current.hasLoaded && elapsed != null && elapsed < ACTION_DEBOUNCE_MS.milliseconds) return false
+        cancelDebouncedReload()
+        lastRefreshTime = TimeSource.Monotonic.markNow()
         onBeforeRefresh()
-        reloadFirstPage(clearListFirst = false, resetScroll = false)
+        loadFirstPage(clearListFirst = false, resetScroll = false)
         return true
     }
 
     /**
-     * 查询或筛选条件确认变化时调用：默认先清空列表再触发刷新动画并回到顶部加载第 1 页。
+     * 查询或筛选条件确认变化时调用：默认先清空列表再触发刷新动画并回到顶部加载第 1 页
      */
-    fun reloadFromFirstPage(clearListFirst: Boolean = true) {
-        queryDebounceJob?.cancel()
-        lastRefreshMark = TimeSource.Monotonic.markNow()
-        reloadFirstPage(clearListFirst = clearListFirst, resetScroll = true)
+    fun reloadFromFirstPage(
+        clearListFirst: Boolean = true
+    ) {
+        cancelDebouncedReload()
+        lastRefreshTime = TimeSource.Monotonic.markNow()
+        loadFirstPage(clearListFirst = clearListFirst, resetScroll = true)
     }
 
     /**
-     * 复用防抖调度：在 400ms 防抖窗口后执行前置状态更新，并清空列表触发顶部刷新重查第 1 页。
+     * 等待输入停止后应用查询条件，默认防抖 400ms，再从第一页加载
      */
     fun scheduleDebouncedReload(
         delayMs: Long = ACTION_DEBOUNCE_MS,
         clearListFirst: Boolean = true,
         onExecute: () -> Unit = {}
     ) {
-        queryDebounceJob?.cancel()
-        queryDebounceJob = scope.launch {
+        cancelDebouncedReload()
+        debounceJob = scope.launch {
             delay(delayMs.milliseconds)
             onExecute()
-            lastRefreshMark = TimeSource.Monotonic.markNow()
-            reloadFirstPage(clearListFirst = clearListFirst, resetScroll = true)
+            lastRefreshTime = TimeSource.Monotonic.markNow()
+            loadFirstPage(clearListFirst = clearListFirst, resetScroll = true)
         }
     }
 
     fun cancelDebouncedReload() {
-        queryDebounceJob?.cancel()
+        debounceJob?.cancel()
     }
 
     /**
-     * 触底自动加载或点击底部重试加载下一页，并在末尾按主键去重追加。
+     * 触底自动加载或点击底部重试加载下一页，并在末尾按主键去重追加
      */
-    fun loadMore(isRetry: Boolean = false) {
+    fun loadMore(
+        isRetry: Boolean = false
+    ) {
         val current = _state.value
-        if (current.isRefreshing || current.isLoadingMore || !current.hasLoaded || !current.hasMore) {
-            return
-        }
-        if (!isRetry && current.loadMoreFailed) return
+        val allowed = if (isRetry) current.canLoadMore else current.canAutoLoadMore
+        if (!allowed) return
 
         val nextPage = current.currentPageNo + 1
-        val epoch = queryEpoch
+        val version = queryVersion
         _state.update {
             it.copy(
                 isLoadingMore = true,
                 loadMoreFailed = false
             )
         }
-        activeJob?.cancel()
-        activeJob = scope.launch {
+        pageLoadJob?.cancel()
+        pageLoadJob = scope.launch {
             try {
                 val unfiltered = isUnfiltered()
                 val page = fetchPage(nextPage, current.pageSize)
-                if (epoch != queryEpoch) return@launch
-                val merged = mergeItems(_state.value.items, page.records)
-                val reachedEnd = page.records.isEmpty() || merged.size >= page.total
-                _state.update { latest ->
-                    latest.copy(
-                        isLoadingMore = false,
-                        loadMoreFailed = false,
-                        reachedEnd = reachedEnd,
-                        currentPageNo = if (page.records.isEmpty()) latest.currentPageNo else nextPage,
-                        total = page.total,
-                        overallTotal = if (unfiltered) page.total else latest.overallTotal,
-                        items = merged
-                    )
-                }
-                onPageLoaded(page.records, false)
+                if (version != queryVersion) return@launch
+                handleLoadMoreSuccess(page, nextPage, unfiltered)
             } catch (error: NetworkException) {
-                if (epoch != queryEpoch) return@launch
-                _state.update { latest ->
-                    latest.copy(
-                        isLoadingMore = false,
-                        loadMoreFailed = true,
-                        toastMessage = error.userMessage,
-                        toastId = latest.toastId + 1
-                    )
-                }
+                if (version != queryVersion) return@launch
+                handleLoadMoreFailure(error)
             }
         }
     }
 
-    fun updateItems(transform: (List<T>) -> List<T>) {
+    fun updateItems(
+        transform: (List<T>) -> List<T>
+    ) {
         _state.update { it.copy(items = transform(it.items)) }
     }
 
-    fun findRecord(predicate: (T) -> Boolean): T? =
+    fun findRecord(
+        predicate: (T) -> Boolean
+    ): T? =
         _state.value.items.find(predicate)
 
-    fun showToast(message: String) {
+    fun showToast(
+        message: String
+    ) {
         _state.update { it.copy(toastMessage = message, toastId = it.toastId + 1) }
     }
 
@@ -183,77 +137,152 @@ class PagedListController<T>(
         _state.update { it.copy(toastMessage = null) }
     }
 
-    private fun reloadFirstPage(clearListFirst: Boolean, resetScroll: Boolean) {
-        queryEpoch += 1
-        val epoch = queryEpoch
-        activeJob?.cancel()
+    private fun loadFirstPage(
+        clearListFirst: Boolean,
+        resetScroll: Boolean
+    ) {
+        queryVersion++
+        val version = queryVersion
+        pageLoadJob?.cancel()
 
-        val snapshot = _state.value
-        _state.update { current ->
-            current.copy(
-                isRefreshing = true,
-                isLoadingMore = false,
-                loadMoreFailed = false,
-                hasLoaded = if (clearListFirst) false else current.hasLoaded,
-                reachedEnd = if (clearListFirst) false else current.reachedEnd,
-                currentPageNo = if (clearListFirst) 0 else current.currentPageNo,
-                total = if (clearListFirst) 0 else current.total,
-                items = if (clearListFirst) emptyList() else current.items,
-                scrollToTopRequestId = if (resetScroll) current.scrollToTopRequestId + 1 else current.scrollToTopRequestId
-            )
-        }
-        activeJob = scope.launch {
+        val pageSize = _state.value.pageSize
+        startRefresh(clearListFirst, resetScroll)
+
+        pageLoadJob = scope.launch {
             val startedAt = TimeSource.Monotonic.markNow()
             try {
-                // 立即发起第 1 页请求，同时保证顶部刷新动画至少展示 300ms 防闪动。
                 val unfiltered = isUnfiltered()
-                val page = fetchPage(1, snapshot.pageSize)
-                if (epoch != queryEpoch) return@launch
-
-                ensureMinRefreshDuration(startedAt)
-                if (epoch != queryEpoch) return@launch
-
-                val deduped = mergeItems(emptyList(), page.records)
-                val reachedEnd = page.total <= 0 || page.records.isEmpty() || deduped.size >= page.total
-                _state.update { current ->
-                    current.copy(
-                        isRefreshing = false,
-                        isLoadingMore = false,
-                        loadMoreFailed = false,
-                        hasLoaded = true,
-                        reachedEnd = reachedEnd,
-                        currentPageNo = if (page.total > 0 && deduped.isNotEmpty()) 1 else 0,
-                        total = page.total,
-                        overallTotal = if (unfiltered) page.total else current.overallTotal,
-                        items = deduped
-                    )
-                }
-                onPageLoaded(deduped, true)
+                val page = fetchPage(1, pageSize)
+                if (!awaitCurrentRefresh(version, startedAt)) return@launch
+                handleFirstPageSuccess(page, unfiltered)
             } catch (error: NetworkException) {
-                if (epoch != queryEpoch) return@launch
-                ensureMinRefreshDuration(startedAt)
-                if (epoch != queryEpoch) return@launch
-                _state.update { current ->
-                    current.copy(
-                        isRefreshing = false,
-                        isLoadingMore = false,
-                        loadMoreFailed = false,
-                        hasLoaded = true,
-                        reachedEnd = if (clearListFirst) true else current.reachedEnd,
-                        toastMessage = error.userMessage,
-                        toastId = current.toastId + 1
-                    )
-                }
+                if (!awaitCurrentRefresh(version, startedAt)) return@launch
+                handleFirstPageFailure(error, clearListFirst)
             }
         }
     }
 
-    private suspend fun ensureMinRefreshDuration(startedAt: TimeMark) {
-        val remaining = MIN_REFRESH_ANIMATION_DURATION - startedAt.elapsedNow()
-        if (remaining.isPositive()) delay(remaining)
+    private fun startRefresh(
+        clearListFirst: Boolean,
+        resetScroll: Boolean
+    ) {
+        _state.update { current ->
+            val base = if (clearListFirst) {
+                current.copy(
+                    hasLoaded = false,
+                    reachedEnd = false,
+                    currentPageNo = 0,
+                    total = 0,
+                    items = emptyList()
+                )
+            } else {
+                current
+            }
+
+            val scrollRequestId = if (resetScroll) {
+                current.scrollToTopRequestId + 1
+            } else {
+                current.scrollToTopRequestId
+            }
+
+            base.copy(
+                isRefreshing = true,
+                isLoadingMore = false,
+                loadMoreFailed = false,
+                scrollToTopRequestId = scrollRequestId
+            )
+        }
     }
 
-    private fun mergeItems(existing: List<T>, incoming: List<T>): List<T> {
+    private fun handleFirstPageSuccess(
+        page: PagedResult<T>,
+        unfiltered: Boolean
+    ) {
+        val distinctItems = mergeDistinctItems(emptyList(), page.records)
+        val reachedEnd = distinctItems.isEmpty() || distinctItems.size >= page.total
+        _state.update { current ->
+            current.copy(
+                isRefreshing = false,
+                isLoadingMore = false,
+                loadMoreFailed = false,
+                hasLoaded = true,
+                reachedEnd = reachedEnd,
+                currentPageNo = if (page.total > 0 && distinctItems.isNotEmpty()) 1 else 0,
+                total = page.total,
+                overallTotal = if (unfiltered) page.total else current.overallTotal,
+                items = distinctItems
+            )
+        }
+        onPageLoaded(distinctItems, true)
+    }
+
+    private fun handleFirstPageFailure(
+        error: NetworkException,
+        clearListFirst: Boolean
+    ) {
+        _state.update { current ->
+            current.copy(
+                isRefreshing = false,
+                isLoadingMore = false,
+                loadMoreFailed = false,
+                hasLoaded = true,
+                reachedEnd = clearListFirst || current.reachedEnd,
+                toastMessage = error.userMessage,
+                toastId = current.toastId + 1
+            )
+        }
+    }
+
+    private fun handleLoadMoreSuccess(
+        page: PagedResult<T>,
+        nextPage: Int,
+        unfiltered: Boolean
+    ) {
+        val merged = mergeDistinctItems(_state.value.items, page.records)
+        val reachedEnd = page.records.isEmpty() || merged.size >= page.total
+        _state.update { latest ->
+            latest.copy(
+                isLoadingMore = false,
+                loadMoreFailed = false,
+                reachedEnd = reachedEnd,
+                currentPageNo = if (page.records.isEmpty()) latest.currentPageNo else nextPage,
+                total = page.total,
+                overallTotal = if (unfiltered) page.total else latest.overallTotal,
+                items = merged
+            )
+        }
+        onPageLoaded(page.records, false)
+    }
+
+    private fun handleLoadMoreFailure(
+        error: NetworkException
+    ) {
+        _state.update { latest ->
+            latest.copy(
+                isLoadingMore = false,
+                loadMoreFailed = true,
+                toastMessage = error.userMessage,
+                toastId = latest.toastId + 1
+            )
+        }
+    }
+
+    // 请求立即发出，刷新动画至少显示 300ms，等待期间可能已切换查询条件
+    private suspend fun awaitCurrentRefresh(
+        version: Int,
+        startedAt: TimeMark
+    ): Boolean {
+        if (version != queryVersion) return false
+        val remaining = MIN_REFRESH_ANIMATION_DURATION - startedAt.elapsedNow()
+        if (remaining.isPositive()) delay(remaining)
+        return version == queryVersion
+    }
+
+    // 保留已有记录及其顺序，只过滤本次追加的重复主键
+    private fun mergeDistinctItems(
+        existing: List<T>,
+        incoming: List<T>
+    ): List<T> {
         if (incoming.isEmpty()) return existing
         val seen = existing.mapTo(HashSet(existing.size + incoming.size)) { itemKey(it) }
         val uniqueIncoming = incoming.filter { seen.add(itemKey(it)) }

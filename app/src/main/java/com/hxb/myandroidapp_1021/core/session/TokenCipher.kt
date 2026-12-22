@@ -11,32 +11,40 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 
-private const val KEYSTORE = "AndroidKeyStore"
-private const val KEY_ALIAS = "pda_session_token"
-private const val TRANSFORMATION = "AES/GCM/NoPadding"
+private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+private const val TOKEN_KEY_ALIAS = "pda_session_token"
+private const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
 private const val IV_SIZE_BYTES = 12
 private const val TAG_SIZE_BITS = 128
+private const val PAYLOAD_OVERHEAD_BYTES = IV_SIZE_BYTES + TAG_SIZE_BITS / Byte.SIZE_BITS
 
 class TokenCipher @Inject constructor() {
-    fun encrypt(token: String, sessionMetadata: ByteArray): String {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
+    fun encrypt(
+        token: String,
+        sessionMetadata: ByteArray
+    ): String {
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         cipher.updateAAD(sessionMetadata)
         val ciphertext = cipher.doFinal(token.encodeToByteArray())
+        // 先拼接初始化向量和加密结果，再进行 Base64 编码
         return Base64.encodeToString(cipher.iv + ciphertext, Base64.NO_WRAP)
     }
 
-    fun decrypt(encryptedToken: String, sessionMetadata: ByteArray): String? {
+    fun decrypt(
+        encryptedToken: String,
+        sessionMetadata: ByteArray
+    ): String? {
         val payload = try {
             Base64.decode(encryptedToken, Base64.NO_WRAP)
         } catch (_: IllegalArgumentException) {
             return null
         }
-        if (payload.size <= IV_SIZE_BYTES + TAG_SIZE_BITS / Byte.SIZE_BITS) return null
+        if (payload.size <= PAYLOAD_OVERHEAD_BYTES) return null
 
         val key = loadKey() ?: return null
         val parameters = GCMParameterSpec(TAG_SIZE_BITS, payload, 0, IV_SIZE_BYTES)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, parameters)
         cipher.updateAAD(sessionMetadata)
         return try {
@@ -47,15 +55,15 @@ class TokenCipher @Inject constructor() {
     }
 
     private fun loadKey(): SecretKey? {
-        val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        return keyStore.getKey(TOKEN_KEY_ALIAS, null) as? SecretKey
     }
 
     private fun getOrCreateKey(): SecretKey {
         loadKey()?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
         val parameters = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
+            TOKEN_KEY_ALIAS,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         )
             .setKeySize(256)

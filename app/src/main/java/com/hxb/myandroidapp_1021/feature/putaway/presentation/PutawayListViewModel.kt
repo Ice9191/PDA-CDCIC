@@ -3,7 +3,7 @@ package com.hxb.myandroidapp_1021.feature.putaway.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.paging.PagedListController
-import com.hxb.myandroidapp_1021.core.paging.PagedResult
+import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetailStatus
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderStatus

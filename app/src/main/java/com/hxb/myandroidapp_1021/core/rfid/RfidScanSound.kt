@@ -15,26 +15,23 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
+private val SOUND_PLAY_INTERVAL = 200.milliseconds
+
 class RfidScanSound @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
     /**
-     * 预加载扫描音效，每个请求播放一次，节奏独立于 RFID 读取和页面更新。
+     * 预加载扫描音效，每个请求播放一次，节奏独立于 RFID 读取和页面更新
      */
-    suspend fun playQueued(requests: ReceiveChannel<Unit>) {
+    suspend fun playQueued(
+        requests: ReceiveChannel<Unit>
+    ) {
         withContext(Dispatchers.IO) {
             var soundPool: SoundPool? = null
             try {
-                val pool = SoundPool.Builder()
-                    .setMaxStreams(1)
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    .build()
-                    .also { soundPool = it }
+                val pool = createSoundPool()
+                soundPool = pool
+
                 val loaded = CompletableDeferred<Boolean>()
                 pool.setOnLoadCompleteListener { _, _, status -> loaded.complete(status == 0) }
                 val soundId = pool.load(context, R.raw.scan, 1)
@@ -47,7 +44,7 @@ class RfidScanSound @Inject constructor(
                     if (pool.play(soundId, 1f, 1f, 1, 0, 1f) == 0) {
                         Log.w("RfidScanSound", "RFID 提示音播放失败")
                     }
-                    delay(200.milliseconds)
+                    delay(SOUND_PLAY_INTERVAL)
                 }
             } catch (failure: CancellationException) {
                 throw failure
@@ -58,5 +55,17 @@ class RfidScanSound @Inject constructor(
                 soundPool?.release()
             }
         }
+    }
+
+    private fun createSoundPool(): SoundPool {
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        return SoundPool.Builder()
+            .setMaxStreams(1)
+            .setAudioAttributes(attributes)
+            .build()
     }
 }

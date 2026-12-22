@@ -14,3 +14,16 @@ data class LoginUiState(
     val notification: Int = 0,
     val user: LoginUser? = null
 )
+
+suspend fun restore(
+    fixedBaseUrl: HttpUrl? = null
+): RestoredSession = mutex.withlock {
+    val snapshot = store.read()
+    val baseUrl = fixedBaseUrl ?: snapshot.configuredBaseUrl?.toHttpUrlOrNull()
+
+    val activeSession = restoreValidSession(
+        baseUrl = baseUrl,
+        storedSession = snapshot.session
+
+    )
+}

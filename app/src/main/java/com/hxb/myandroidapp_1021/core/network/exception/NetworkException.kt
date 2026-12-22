@@ -2,6 +2,9 @@ package com.hxb.myandroidapp_1021.core.network.exception
 
 import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 
+/**
+ * 如何将错误传递给业务层
+ */
 open class NetworkException(
     val type: NetworkError,
     serverMessage: String? = null,

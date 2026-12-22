@@ -3,7 +3,7 @@ package com.hxb.myandroidapp_1021.feature.stockdetail.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.paging.PagedListController
-import com.hxb.myandroidapp_1021.core.paging.PagedResult
+import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFilterState

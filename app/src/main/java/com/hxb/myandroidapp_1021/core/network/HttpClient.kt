@@ -33,6 +33,9 @@ val BASE_URL: String? = null
 
 private const val BUSINESS_SUCCESS_CODE = 0
 
+/**
+ * 如何发送请求、接收响应、判断请求是否成功
+ */
 @Singleton
 class HttpClient @Inject constructor(
     @ApplicationContext context: Context,
