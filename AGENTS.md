@@ -6,14 +6,14 @@
 
 执行任务前，按涉及范围阅读并遵循下列规范。跨领域任务同时阅读所有相关文档。查读 Kotlin 源码前先查测试与验证规范中的工具用法。
 
-| 涉及范围 | 必读规范 |
-| --- | --- |
-| Kotlin 源码、构建脚本、Core 私有模型 | [Kotlin 代码规范](docs/standards/Kotlin代码规范.md) |
+| 涉及范围                                        | 必读规范                                                      |
+|-------------------------------------------------|---------------------------------------------------------------|
+| Kotlin 源码、构建脚本、Core 私有模型            | [Kotlin 代码规范](docs/standards/Kotlin代码规范.md)           |
 | `feature/` 业务包、分层、模型、页面、导航、分页 | [Feature 模块开发规范](docs/standards/Feature模块开发规范.md) |
-| 页面布局、组件、预览、输入焦点 | [UI 组件开发规范](docs/standards/UI组件开发规范.md) |
-| 网络请求、接口联调、错误处理、日志 | [网络接口开发规范](docs/standards/网络接口开发规范.md) |
-| RFID、扫码、实体按键、设备生命周期 | [设备开发规范](docs/standards/设备开发规范.md) |
-| 源码查读、编译、静态检查、测试 | [测试与验证规范](docs/standards/测试与验证规范.md) |
+| 页面布局、组件、预览、输入焦点                  | [UI 组件开发规范](docs/standards/UI组件开发规范.md)           |
+| 网络请求、接口联调、错误处理、日志              | [网络接口开发规范](docs/standards/网络接口开发规范.md)        |
+| RFID、扫码、实体按键、设备生命周期              | [设备开发规范](docs/standards/设备开发规范.md)                |
+| 源码查读、编译、静态检查、测试                  | [测试与验证规范](docs/standards/测试与验证规范.md)            |
 
 ### 修改范围
 
@@ -21,6 +21,14 @@
 - 不要增加未要求的功能、抽象、依赖或配置。
 - 只改任务涉及的内容，保留用户已有修改，不顺手重构或格式化无关文件。
 - 将确认无用的死代码移到项目根目录的 `trash/` 中，包括原有的死代码和本次修改产生的死代码。
+
+### Markdown 表格排版
+
+新增或修改 `.md` 文档中的表格时，按上方“涉及范围”表格的格式排版。
+
+- 每行首尾保留 `|`，表头和数据单元格两侧各留至少一个空格。
+- 每列按该列最宽内容（含表头）的源码显示宽度，用空格补齐，使各行对应的 `|` 纵向对齐。中英文混排时，汉字和全角标点按两格计算。
+- 表头下方的分隔行用 `-` 填满各列，保留已有的对齐标记 `:`。内容宽度变化后，重新对齐整张表。
 
 ### 业务依据
 
@@ -34,31 +42,31 @@
 
 除非用户明确调整，统一采用下列技术栈。
 
-| 类别 | 统一选型 |
-| --- | --- |
-| 语言 | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| 架构 | MVVM-Repository + Clean Architecture |
-| 架构组件 | ViewModel、Navigation Compose |
-| 异步 | Kotlin Coroutines + Flow |
-| 依赖注入 | Hilt |
-| 网络 | Retrofit + OkHttp + Kotlinx Serialization |
-| 图片加载 | Coil |
-| 本地数据库 | Room |
-| 键值存储 | DataStore |
-| 构建 | Kotlin DSL + Gradle Version Catalog |
+| 类别       | 统一选型                                  |
+|------------|-------------------------------------------|
+| 语言       | Kotlin                                    |
+| UI         | Jetpack Compose + Material 3              |
+| 架构       | MVVM-Repository + Clean Architecture      |
+| 架构组件   | ViewModel、Navigation Compose             |
+| 异步       | Kotlin Coroutines + Flow                  |
+| 依赖注入   | Hilt                                      |
+| 网络       | Retrofit + OkHttp + Kotlinx Serialization |
+| 图片加载   | Coil                                      |
+| 本地数据库 | Room                                      |
+| 键值存储   | DataStore                                 |
+| 构建       | Kotlin DSL + Gradle Version Catalog       |
 
 项目只有一个 Gradle 模块 `:app`。业务模块是 `app/src/main/java/com/hxb/myandroidapp_1021/` 下的 Kotlin 包。应用入口为 `MyApplication.kt` 和 `MainActivity.kt`。
 
-| 位置 | 职责 |
-| --- | --- |
-| `feature/` | 各业务的 Data、Domain 和 Presentation 分层 |
-| `core/network`、`core/session` | 通用网络、登录会话和可选的 Token 加密存储 |
-| `core/rfid`、`core/scanner` | 超高频 RFID、二维码和条形码设备抽象与实现 |
-| `core/ui` | `theme/` 管理主题、配色与字体，`components/` 存放封装组件，`common/` 存放共享 UI 能力 |
-| `di/RepositoryModule.kt` | 集中配置 Hilt。用 `@Binds` 绑定接口与实现，用 `@Provides` 提供手动创建或按环境切换的依赖 |
-| `navigation/` | 类型安全路由、导航图、起始页面、跳转与返回 |
-| 仓库根目录 | `docs/` 存放项目文档，`imgs/` 可存放提取的文档图片、截图和静态图片，`trash/` 暂存可能恢复的备选代码 |
+| 位置                           | 职责                                                                                                |
+|--------------------------------|-----------------------------------------------------------------------------------------------------|
+| `feature/`                     | 各业务的 Data、Domain 和 Presentation 分层                                                          |
+| `core/network`、`core/session` | 通用网络、登录会话和可选的 Token 加密存储                                                           |
+| `core/rfid`、`core/scanner`    | 超高频 RFID、二维码和条形码设备抽象与实现                                                           |
+| `core/ui`                      | `theme/` 管理主题、配色与字体，`components/` 存放封装组件，`common/` 存放共享 UI 能力               |
+| `di/RepositoryModule.kt`       | 集中配置 Hilt。用 `@Binds` 绑定接口与实现，用 `@Provides` 提供手动创建或按环境切换的依赖            |
+| `navigation/`                  | 类型安全路由、导航图、起始页面、跳转与返回                                                          |
+| 仓库根目录                     | `docs/` 存放项目文档，`imgs/` 可存放提取的文档图片、截图和静态图片，`trash/` 暂存可能恢复的备选代码 |
 
 向只有 `.gitkeep` 的目录添加首个正式文件时，移除该占位文件。
 

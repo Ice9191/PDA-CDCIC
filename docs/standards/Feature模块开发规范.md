@@ -33,17 +33,17 @@ feature/picking/
 
 依赖方向为 `presentation → domain ← data`。Domain 不引用 Data 或 Presentation，Presentation 通过领域接口访问数据。Hilt 负责装配具体实现。
 
-| 业务场景 | 归属 | 判断依据 |
-| --- | --- | --- |
-| 汇总已拣选数、待拣选数 | Domain Model | 只读取订单自身及其明细 |
-| 根据本次 RFID 和已读行匹配明细 | UseCase | 需要外部业务输入 |
-| 组织本批次数据并提交拣选 | UseCase | 协调业务操作与 Repository |
-| 查询订单、提交关单 | Repository | 定义业务可用的数据操作 |
-| 调用接口、转换响应 | RepositoryImpl | 涉及具体数据来源和格式 |
-| 管理筛选草稿、选中单据和提交状态 | ViewModel | 响应用户事件，协调异步任务 |
-| 生成展示字段、派生当前选中项 | UiState | 从当前页面状态计算 |
-| 观察状态、处理设备生命周期和导航 | Screen | 依赖页面生命周期 |
-| 排列卡片、维护滚动位置 | Content | 只涉及布局与局部展示 |
+| 业务场景                         | 归属           | 判断依据                   |
+|----------------------------------|----------------|----------------------------|
+| 汇总已拣选数、待拣选数           | Domain Model   | 只读取订单自身及其明细     |
+| 根据本次 RFID 和已读行匹配明细   | UseCase        | 需要外部业务输入           |
+| 组织本批次数据并提交拣选         | UseCase        | 协调业务操作与 Repository  |
+| 查询订单、提交关单               | Repository     | 定义业务可用的数据操作     |
+| 调用接口、转换响应               | RepositoryImpl | 涉及具体数据来源和格式     |
+| 管理筛选草稿、选中单据和提交状态 | ViewModel      | 响应用户事件，协调异步任务 |
+| 生成展示字段、派生当前选中项     | UiState        | 从当前页面状态计算         |
+| 观察状态、处理设备生命周期和导航 | Screen         | 依赖页面生命周期           |
+| 排列卡片、维护滚动位置           | Content        | 只涉及布局与局部展示       |
 
 页面遵循单向数据流（UDF）。状态由 Screen 传给 Content，再传给组件。事件通过回调逐层上报。返回、完成等操作允许使用无业务参数的回调。
 
@@ -51,18 +51,18 @@ feature/picking/
 
 `M`、`MR`、`MD`、`E` 前缀仅适用于 `feature/`。下表中的页面名包含业务名，例如 `PickingList`。除 UiState 文件及其辅助模型外，文件名与主要声明同名。
 
-| 类型 | 命名规则 | 示例 |
-| --- | --- | --- |
-| Data 请求、响应 | `MR业务名用途`、`MD业务名用途` | `MRPickingQuery`、`MDPickingOrder` |
-| Data 本地模型、Domain 模型 | 以 `M` 开头 | `MPickingOrder` |
-| 业务枚举 | `E业务名用途` | `EPickingStatus` |
-| API | `业务名Api` | `PickingApi` |
-| 领域接口、数据实现 | `业务名Repository`、`业务名RepositoryImpl` | `PickingRepository`、`PickingRepositoryImpl` |
-| 业务用例 | 动作开头，`UseCase` 结尾 | `MatchPickingRfidUseCase` |
-| 页面、内容 | `页面名Screen`、`页面名Content` | `PickingListScreen`、`PickingListContent` |
-| 页面状态 | 文件为 `页面名UiState.kt`，主类为 `M页面名UiState` | `PickingListUiState.kt` 中的 `MPickingListUiState` |
-| 页面辅助模型 | 以 `M` 开头 | `MPickingListFilter` |
-| 页面状态管理 | `页面名ViewModel` | `PickingListViewModel` |
+| 类型                       | 命名规则                                           | 示例                                               |
+|----------------------------|----------------------------------------------------|----------------------------------------------------|
+| Data 请求、响应            | `MR业务名用途`、`MD业务名用途`                     | `MRPickingQuery`、`MDPickingOrder`                 |
+| Data 本地模型、Domain 模型 | 以 `M` 开头                                        | `MPickingOrder`                                    |
+| 业务枚举                   | `E业务名用途`                                      | `EPickingStatus`                                   |
+| API                        | `业务名Api`                                        | `PickingApi`                                       |
+| 领域接口、数据实现         | `业务名Repository`、`业务名RepositoryImpl`         | `PickingRepository`、`PickingRepositoryImpl`       |
+| 业务用例                   | 动作开头，`UseCase` 结尾                           | `MatchPickingRfidUseCase`                          |
+| 页面、内容                 | `页面名Screen`、`页面名Content`                    | `PickingListScreen`、`PickingListContent`          |
+| 页面状态                   | 文件为 `页面名UiState.kt`，主类为 `M页面名UiState` | `PickingListUiState.kt` 中的 `MPickingListUiState` |
+| 页面辅助模型               | 以 `M` 开头                                        | `MPickingListFilter`                               |
+| 页面状态管理               | `页面名ViewModel`                                  | `PickingListViewModel`                             |
 
 ## 4. 模型与枚举
 
