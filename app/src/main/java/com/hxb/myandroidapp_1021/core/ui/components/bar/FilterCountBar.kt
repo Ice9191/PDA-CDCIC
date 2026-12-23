@@ -22,7 +22,8 @@ import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 @Composable
 fun FilterCountBar(
     count: Int,
-    onFilterClick: () -> Unit
+    onFilterClick: () -> Unit,
+    total: Int? = null
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp),
@@ -32,7 +33,7 @@ fun FilterCountBar(
             Text("筛选")
         }
         Text(
-            "已显示 $count 条",
+            if (total == null) "已显示 $count 条" else "已加载 $count / $total 条",
             Modifier.weight(1f),
             textAlign = TextAlign.End,
             fontSize = 13.sp,

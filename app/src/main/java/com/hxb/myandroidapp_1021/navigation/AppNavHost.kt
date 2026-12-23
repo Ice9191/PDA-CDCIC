@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.navigation
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -36,14 +37,14 @@ import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
 import com.hxb.myandroidapp_1021.feature.dashboard.presentation.DashboardScreen
 import com.hxb.myandroidapp_1021.feature.login.presentation.LoginScreen
 import com.hxb.myandroidapp_1021.feature.login.presentation.LoginViewModel
-import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.OtherPickingListScreen
-import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.OtherPickingListViewModel
-import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.OtherPickingScanScreen
-import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.OtherPickingScanViewModel
-import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayListScreen
-import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayListViewModel
-import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayScanScreen
-import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.OtherPutawayScanViewModel
+import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.list.OtherPickingListScreen
+import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.list.OtherPickingListViewModel
+import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.scan.OtherPickingScanScreen
+import com.hxb.myandroidapp_1021.feature.otherpicking.presentation.scan.OtherPickingScanViewModel
+import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.list.OtherPutawayListScreen
+import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.list.OtherPutawayListViewModel
+import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.scan.OtherPutawayScanScreen
+import com.hxb.myandroidapp_1021.feature.otherputaway.presentation.scan.OtherPutawayScanViewModel
 import com.hxb.myandroidapp_1021.feature.overduealert.presentation.OverdueAlertListScreen
 import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListScreen
 import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListViewModel
@@ -52,20 +53,21 @@ import com.hxb.myandroidapp_1021.feature.picking.presentation.scan.PickingScanVi
 import com.hxb.myandroidapp_1021.feature.putaway.presentation.confirm.PutawayConfirmScreen
 import com.hxb.myandroidapp_1021.feature.putaway.presentation.list.PutawayListScreen
 import com.hxb.myandroidapp_1021.feature.putaway.presentation.list.PutawayListViewModel
-import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnListScreen
-import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnListViewModel
-import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnScanScreen
-import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnScanViewModel
+import com.hxb.myandroidapp_1021.feature.returns.presentation.list.ReturnListScreen
+import com.hxb.myandroidapp_1021.feature.returns.presentation.list.ReturnListViewModel
+import com.hxb.myandroidapp_1021.feature.returns.presentation.scan.ReturnScanScreen
+import com.hxb.myandroidapp_1021.feature.returns.presentation.scan.ReturnScanViewModel
 import com.hxb.myandroidapp_1021.feature.scanconfig.presentation.ScanConfigScreen
 import com.hxb.myandroidapp_1021.feature.serverconfig.presentation.ServerConfigScreen
 import com.hxb.myandroidapp_1021.feature.stockdetail.presentation.StockDetailListScreen
-import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.TempBorrowConfirmScreen
-import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.TempBorrowListScreen
-import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.TempBorrowListViewModel
-import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.TempBorrowSearchToolsScreen
-import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.TempReturnConfirmScreen
-import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.TempReturnListScreen
-import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.TempReturnListViewModel
+import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.confirm.TempBorrowConfirmScreen
+import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.list.TempBorrowListScreen
+import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.list.TempBorrowListViewModel
+import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.searchtools.TempBorrowSearchToolsScreen
+import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.searchtools.TempBorrowSearchToolsViewModel
+import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.confirm.TempReturnConfirmScreen
+import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.list.TempReturnListScreen
+import com.hxb.myandroidapp_1021.feature.tempreturn.presentation.list.TempReturnListViewModel
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -173,17 +175,7 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
             popExitTransition = { ExitTransition.None }
         ) { entry ->
             if (isSignedIn) {
-                val dashboardEntry =
-                    remember(entry) { navController.getBackStackEntry<Dashboard>() }
-                val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
-                val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
                 DashboardScreen(onScanConfigClick = openScanConfig(entry)) { route ->
-                    // 仅从首页进入时清除加载标记，使列表页的下拉刷新重新触发；
-                    // 从确认页/工器具页返回列表页时不走这里，保留已加载状态。
-                    when (route) {
-                        TempBorrow -> borrowViewModel.markNotLoaded()
-                        TempReturn -> returnViewModel.markNotLoaded()
-                    }
                     navController.runFrom(entry) {
                         navController.navigate(route) { launchSingleTop = true }
                     }
@@ -303,123 +295,17 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
                 onScanConfigClick = openScanConfig(entry)
             )
         }
-        // 归还
-        composable<ReturnList> { entry ->
-            ReturnListScreen(
-                flowViewModel = hiltViewModel<ReturnListViewModel>(entry),
-                scanViewModel = hiltViewModel<ReturnScanViewModel>(entry),
-                onBackClick = safeBack(entry),
-                onStartReturnClick = {
-                    navController.runFrom(entry) {
-                        navController.navigate(ReturnScan) { launchSingleTop = true }
-                    }
-                }
-            )
-        }
-        composable<ReturnScan> { entry ->
-            val listEntry = remember(entry) { navController.getBackStackEntry<ReturnList>() }
-            ReturnScanScreen(
-                viewModel = hiltViewModel<ReturnScanViewModel>(listEntry),
-                flowViewModel = hiltViewModel<ReturnListViewModel>(listEntry),
-                onBackClick = safeBack(entry),
-                onHomeClick = backToDashboard(entry),
-                onScanConfigClick = openScanConfig(entry)
-            )
-        }
-        // 临时借还与其他作业共享首页作用域的任务列表，返回首页保留进度，退出登录后随首页销毁。
-        composable<TempBorrow> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
-            TempBorrowListScreen(
-                viewModel = borrowViewModel,
-                onBackClick = safeBack(entry),
-                onSearchToolsClick = {
-                    navController.runFrom(entry) {
-                        borrowViewModel.onToolQueryChange("")
-                        navController.navigate(TempBorrowSearchTools) { launchSingleTop = true }
-                    }
-                },
-                onSelectOrder = { orderNo ->
-                    navController.runFrom(entry) {
-                        borrowViewModel.selectOrder(orderNo)
-                        navController.navigate(TempBorrowConfirm) { launchSingleTop = true }
-                    }
-                }
-            )
-        }
-        composable<TempBorrowSearchTools> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
-            TempBorrowSearchToolsScreen(
-                viewModel = borrowViewModel,
-                onBackClick = safeBack(entry),
-                onHomeClick = {
-                    navController.runFrom(entry) {
-                        borrowViewModel.showList()
-                        navController.popBackStack<Dashboard>(false)
-                    }
-                }
-            )
-        }
-        composable<TempBorrowConfirm> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
-            TempBorrowConfirmScreen(
-                flowViewModel = borrowViewModel,
-                onBackClick = safeBack(entry),
-                onHomeClick = {
-                    navController.runFrom(entry) {
-                        borrowViewModel.showList()
-                        navController.popBackStack<Dashboard>(false)
-                    }
-                }
-            )
-        }
-        composable<TempReturn> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
-            TempReturnListScreen(
-                viewModel = returnViewModel,
-                onBackClick = safeBack(entry),
-                onSelectOrder = { orderNo ->
-                    navController.runFrom(entry) {
-                        returnViewModel.selectOrder(orderNo)
-                        navController.navigate(TempReturnConfirm) { launchSingleTop = true }
-                    }
-                }
-            )
-        }
-        composable<TempReturnConfirm> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
-            TempReturnConfirmScreen(
-                flowViewModel = returnViewModel,
-                onBackClick = safeBack(entry),
-                onHomeClick = {
-                    navController.runFrom(entry) {
-                        returnViewModel.showList()
-                        navController.popBackStack<Dashboard>(false)
-                    }
-                }
-            )
-        }
-        // 其他作业的核对记录保存在列表作用域；临时借出/归还生成的临时任务进入列表时由首页作用域的借还页面写入。
         composable<OtherPickingList> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val listViewModel = hiltViewModel<OtherPickingListViewModel>(entry)
-            val borrowViewModel = hiltViewModel<TempBorrowListViewModel>(dashboardEntry)
-            val taskState by listViewModel.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) {
-                borrowViewModel.pickingTasks().forEach(listViewModel::upsertTemporaryOrder)
+            val viewModel = hiltViewModel<OtherPickingListViewModel>(entry)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (entry.savedStateHandle.remove<Boolean>("submitted") == true) viewModel.reload()
             }
-            LaunchedEffect(taskState.orders) { borrowViewModel.syncPicking(taskState.orders) }
             OtherPickingListScreen(
-                viewModel = listViewModel,
-                scanViewModel = hiltViewModel<OtherPickingScanViewModel>(entry),
+                viewModel = viewModel,
                 onBackClick = safeBack(entry),
-                onStartClick = {
+                onSelectOrder = { orderNo ->
                     navController.runFrom(entry) {
-                        navController.navigate(OtherPickingScan) { launchSingleTop = true }
+                        navController.navigate(OtherPickingScan(orderNo)) { launchSingleTop = true }
                     }
                 }
             )
@@ -427,32 +313,27 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
         composable<OtherPickingScan> { entry ->
             val listEntry = remember(entry) { navController.getBackStackEntry<OtherPickingList>() }
             OtherPickingScanScreen(
-                viewModel = hiltViewModel<OtherPickingScanViewModel>(listEntry),
-                listViewModel = hiltViewModel<OtherPickingListViewModel>(listEntry),
-                onBackClick = safeBack(entry),
+                viewModel = hiltViewModel<OtherPickingScanViewModel>(entry),
                 onSubmittedClick = navController.onCompletionFrom(entry) {
-                    navController.popBackStack<OtherPickingList>(false)
+                    listEntry.savedStateHandle["submitted"] = true
+                    navController.popBackStack()
                 },
+                onBackClick = safeBack(entry),
                 onHomeClick = backToDashboard(entry),
                 onScanConfigClick = openScanConfig(entry)
             )
         }
         composable<OtherPutawayList> { entry ->
-            val dashboardEntry = remember(entry) { navController.getBackStackEntry<Dashboard>() }
-            val listViewModel = hiltViewModel<OtherPutawayListViewModel>(entry)
-            val returnViewModel = hiltViewModel<TempReturnListViewModel>(dashboardEntry)
-            val taskState by listViewModel.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) {
-                returnViewModel.putawayTasks().forEach(listViewModel::upsertTemporaryOrder)
+            val viewModel = hiltViewModel<OtherPutawayListViewModel>(entry)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (entry.savedStateHandle.remove<Boolean>("submitted") == true) viewModel.reload()
             }
-            LaunchedEffect(taskState.orders) { returnViewModel.syncPutaway(taskState.orders) }
             OtherPutawayListScreen(
-                viewModel = listViewModel,
-                scanViewModel = hiltViewModel<OtherPutawayScanViewModel>(entry),
+                viewModel = viewModel,
                 onBackClick = safeBack(entry),
-                onStartClick = {
+                onSelectOrder = { orderNo ->
                     navController.runFrom(entry) {
-                        navController.navigate(OtherPutawayScan) { launchSingleTop = true }
+                        navController.navigate(OtherPutawayScan(orderNo)) { launchSingleTop = true }
                     }
                 }
             )
@@ -460,11 +341,99 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
         composable<OtherPutawayScan> { entry ->
             val listEntry = remember(entry) { navController.getBackStackEntry<OtherPutawayList>() }
             OtherPutawayScanScreen(
-                viewModel = hiltViewModel<OtherPutawayScanViewModel>(listEntry),
-                listViewModel = hiltViewModel<OtherPutawayListViewModel>(listEntry),
+                viewModel = hiltViewModel<OtherPutawayScanViewModel>(entry),
+                onSubmitted = { listEntry.savedStateHandle["submitted"] = true },
                 onBackClick = safeBack(entry),
                 onHomeClick = backToDashboard(entry),
                 onScanConfigClick = openScanConfig(entry)
+            )
+        }
+        composable<ReturnList> { entry ->
+            val viewModel = hiltViewModel<ReturnListViewModel>(entry)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (entry.savedStateHandle.remove<Boolean>("submitted") == true) viewModel.reload()
+            }
+            ReturnListScreen(
+                viewModel = viewModel,
+                onBackClick = safeBack(entry),
+                onSelectOrder = { orderNo ->
+                    navController.runFrom(entry) {
+                        navController.navigate(ReturnScan(orderNo)) { launchSingleTop = true }
+                    }
+                }
+            )
+        }
+        composable<ReturnScan> { entry ->
+            val listEntry = remember(entry) { navController.getBackStackEntry<ReturnList>() }
+            ReturnScanScreen(
+                viewModel = hiltViewModel<ReturnScanViewModel>(entry),
+                onSubmitted = { listEntry.savedStateHandle["submitted"] = true },
+                onBackClick = safeBack(entry),
+                onHomeClick = backToDashboard(entry),
+                onScanConfigClick = openScanConfig(entry)
+            )
+        }
+        navigation<TempBorrow>(startDestination = TempBorrowList) {
+            composable<TempBorrowList> { entry ->
+                val graph = remember(entry) { navController.getBackStackEntry<TempBorrow>() }
+                val viewModel = hiltViewModel<TempBorrowListViewModel>(graph)
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    if (entry.savedStateHandle.remove<Boolean>("submitted") == true) viewModel.reload()
+                }
+                TempBorrowListScreen(
+                    viewModel = viewModel,
+                    onBackClick = safeBack(entry),
+                    onSearchToolsClick = {
+                        navController.runFrom(entry) {
+                            navController.navigate(TempBorrowSearchTools) { launchSingleTop = true }
+                        }
+                    },
+                    onSelectOrder = { orderNo ->
+                        navController.runFrom(entry) {
+                            navController.navigate(TempBorrowConfirm(orderNo)) { launchSingleTop = true }
+                        }
+                    }
+                )
+            }
+            composable<TempBorrowSearchTools> { entry ->
+                val graph = remember(entry) { navController.getBackStackEntry<TempBorrow>() }
+                TempBorrowSearchToolsScreen(
+                    draft = hiltViewModel<TempBorrowListViewModel>(graph),
+                    viewModel = hiltViewModel<TempBorrowSearchToolsViewModel>(entry),
+                    onBackClick = safeBack(entry),
+                    onHomeClick = backToDashboard(entry)
+                )
+            }
+            composable<TempBorrowConfirm> { entry ->
+                val listEntry = remember(entry) { navController.getBackStackEntry<TempBorrowList>() }
+                TempBorrowConfirmScreen(
+                    onSubmitted = { listEntry.savedStateHandle["submitted"] = true },
+                    onBackClick = safeBack(entry),
+                    onHomeClick = backToDashboard(entry)
+                )
+            }
+        }
+        composable<TempReturn> { entry ->
+            val viewModel = hiltViewModel<TempReturnListViewModel>(entry)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (entry.savedStateHandle.remove<Boolean>("submitted") == true) viewModel.reload()
+            }
+            TempReturnListScreen(
+                viewModel = viewModel,
+                onBackClick = safeBack(entry),
+                onSelectOrder = { orderNo ->
+                    navController.runFrom(entry) {
+                        navController.navigate(TempReturnConfirm(orderNo)) { launchSingleTop = true }
+                    }
+                }
+            )
+        }
+        composable<TempReturnConfirm> { entry ->
+            val listEntry = remember(entry) { navController.getBackStackEntry<TempReturn>() }
+            TempReturnConfirmScreen(
+                onSubmitted = { listEntry.savedStateHandle["submitted"] = true },
+                onBackClick = safeBack(entry),
+                onHomeClick = backToDashboard(entry)
             )
         }
     }

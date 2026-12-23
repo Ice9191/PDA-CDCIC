@@ -1,12 +1,9 @@
 package com.hxb.myandroidapp_1021.feature.login.presentation
 
-import androidx.compose.ui.tooling.preview.Preview
-import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import android.text.InputType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,22 +44,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.R
-import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
+import com.hxb.myandroidapp_1021.core.ui.components.background.LoginBackground
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.input.KeyboardPreservingTextField
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -89,8 +86,8 @@ fun LoginScreen(
 }
 
 @Composable
-fun LoginContent(
-    uiState: LoginUiState,
+private fun LoginContent(
+    uiState: MLoginUiState,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onTogglePasswordVisible: () -> Unit,
@@ -153,44 +150,41 @@ fun LoginContent(
                     .fillMaxSize()
                     .clipToBounds()
             ) {
-                InputFocusDismissal(modifier = Modifier.fillMaxSize()) {
-                    Column(
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = paddingValues.calculateBottomPadding() + 36.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    Image(
+                        painter = painterResource(R.drawable.ic_pda_logo),
+                        contentDescription = "PDA logo",
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = paddingValues.calculateBottomPadding() + 36.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "工器具库系统：PDA端",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        shape = RoundedCornerShape(4.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = CardDefaults.cardColors(containerColor = cardColor)
                     ) {
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        // === 1. 顶部 PDA 图标和标题 ===
-                        Image(
-                            painter = painterResource(R.drawable.ic_pda_logo),
-                            contentDescription = "PDA logo",
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "工器具库系统：PDA端",
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        // === 2. 中间表单卡片 ===
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp),
-                            shape = RoundedCornerShape(4.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            colors = CardDefaults.cardColors(containerColor = cardColor)
-                        ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -266,7 +260,6 @@ fun LoginContent(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // === 3. 卡片下方登录按钮 ===
                     Button(
                         onClick = throttledLoginClick,
                         enabled = !uiState.isLoading,
@@ -297,7 +290,6 @@ fun LoginContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
 
                 ToastNotification(
                     message = uiState.notificationMessage,
@@ -313,57 +305,12 @@ fun LoginContent(
     }
 }
 
-/**
- * 极简工业图纸风登录页背景：浅灰工程方格底纹与下方实色斜切分区。
- */
-@Composable
-private fun LoginBackground(modifier: Modifier = Modifier) {
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-    val planeColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
-    val accentLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val gridStep = 32.dp.toPx()
-        val strokeThin = 0.6.dp.toPx()
-
-        var x = gridStep
-        while (x < w) {
-            drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = strokeThin)
-            x += gridStep
-        }
-        var y = gridStep
-        while (y < h) {
-            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = strokeThin)
-            y += gridStep
-        }
-
-        val leftY = h * 0.66f
-        val rightY = h * 0.56f
-        val planePath = Path().apply {
-            moveTo(0f, leftY)
-            lineTo(w, rightY)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(path = planePath, color = planeColor)
-        drawLine(
-            color = accentLineColor,
-            start = Offset(0f, leftY),
-            end = Offset(w, rightY),
-            strokeWidth = 1.dp.toPx()
-        )
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun LoginContentPreview() {
     ToolSystemPdaProjectTheme {
         LoginContent(
-            uiState = LoginUiState(),
+            uiState = MLoginUiState(),
             onUsernameChange = {},
             onPasswordChange = {},
             onTogglePasswordVisible = {},

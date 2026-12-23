@@ -1,7 +1,5 @@
 package com.hxb.myandroidapp_1021.feature.serverconfig.presentation
 
-import androidx.compose.ui.tooling.preview.Preview
-import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import android.text.InputType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,14 +31,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.input.KeyboardPreservingTextField
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feature.serverconfig.domain.enums.EServerConfigConnectionStatus
 
 @Composable
 fun ServerConfigScreen(
@@ -62,8 +63,8 @@ fun ServerConfigScreen(
 }
 
 @Composable
-fun ServerConfigContent(
-    uiState: ServerConfigUiState,
+private fun ServerConfigContent(
+    uiState: MServerConfigUiState,
     onIpAddressChange: (String) -> Unit,
     onPortChange: (String) -> Unit,
     onTestClick: () -> Unit,
@@ -73,20 +74,12 @@ fun ServerConfigContent(
 ) {
     val themeBlue = MaterialTheme.colorScheme.primary
     val bgColor = MaterialTheme.colorScheme.background
-    val connectionStatus =
-        if (uiState.isTesting) ConnectionStatus.TESTING else uiState.connectionStatus
-    val statusText = when (connectionStatus) {
-        ConnectionStatus.UNTESTED -> "尚未测试"
-        ConnectionStatus.TESTING -> "正在测试..."
-        ConnectionStatus.SUCCESS -> "连接成功"
-        ConnectionStatus.FAILURE -> "连接失败"
-    }
+    val connectionStatus = uiState.displayStatus
     val statusColor = when (connectionStatus) {
-        ConnectionStatus.SUCCESS -> AppColors.Success
-        ConnectionStatus.FAILURE -> MaterialTheme.colorScheme.error
+        EServerConfigConnectionStatus.SUCCESS -> AppColors.Success
+        EServerConfigConnectionStatus.FAILURE -> MaterialTheme.colorScheme.error
         else -> themeBlue
     }
-    val actionsEnabled = !uiState.isTesting && !uiState.isSaving
     val focusManager = LocalFocusManager.current
     val fieldColors = OutlinedTextFieldDefaults.colors(
         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -123,7 +116,7 @@ fun ServerConfigContent(
                         disabledContentColor = statusColor,
                         disabledContainerColor = Color.Transparent
                     ),
-                    enabled = actionsEnabled
+                    enabled = uiState.actionsEnabled
                 ) {
                     if (uiState.isTesting) {
                         CircularProgressIndicator(
@@ -133,7 +126,7 @@ fun ServerConfigContent(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text(text = statusText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(text = uiState.statusText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -145,7 +138,7 @@ fun ServerConfigContent(
                         .height(48.dp),
                     shape = RoundedCornerShape(4.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = themeBlue),
-                    enabled = actionsEnabled
+                    enabled = uiState.actionsEnabled
                 ) {
                     Text(text = "保存并退出", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
@@ -216,7 +209,7 @@ fun ServerConfigContent(
 private fun ServerConfigContentPreview() {
     ToolSystemPdaProjectTheme {
         ServerConfigContent(
-            uiState = ServerConfigUiState(),
+            uiState = MServerConfigUiState(),
             onIpAddressChange = {},
             onPortChange = {},
             onTestClick = {},

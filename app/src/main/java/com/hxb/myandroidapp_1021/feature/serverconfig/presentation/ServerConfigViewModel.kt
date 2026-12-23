@@ -3,22 +3,23 @@ package com.hxb.myandroidapp_1021.feature.serverconfig.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
-import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.ServerConfig
+import com.hxb.myandroidapp_1021.feature.serverconfig.domain.enums.EServerConfigConnectionStatus
+import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.MServerConfig
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class ServerConfigViewModel @Inject constructor(
     private val serverConfigRepository: ServerConfigRepository
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(ServerConfigUiState())
-    val uiState: StateFlow<ServerConfigUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(MServerConfigUiState())
+    val uiState: StateFlow<MServerConfigUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -33,7 +34,7 @@ class ServerConfigViewModel @Inject constructor(
         _uiState.update { oldState ->
             oldState.copy(
                 ipAddress = newIp,
-                connectionStatus = ConnectionStatus.UNTESTED,
+                connectionStatus = EServerConfigConnectionStatus.UNTESTED,
                 notificationMessage = null,
                 saveErrorMessage = null
             )
@@ -44,7 +45,7 @@ class ServerConfigViewModel @Inject constructor(
         _uiState.update { oldState ->
             oldState.copy(
                 port = newPort,
-                connectionStatus = ConnectionStatus.UNTESTED,
+                connectionStatus = EServerConfigConnectionStatus.UNTESTED,
                 notificationMessage = null,
                 saveErrorMessage = null
             )
@@ -52,30 +53,30 @@ class ServerConfigViewModel @Inject constructor(
     }
 
     /**
-     * 使用点击时的配置快照；请求期间修改了地址，则不能把旧结果当作新配置的连接结果。
+     * 使用点击时的配置快照；请求期间修改了地址，则不能把旧结果当作新配置的连接结果
      */
     fun testConnection() {
         val state = _uiState.value
-        if (state.isTesting || state.isSaving) return
-        val request = ServerConfig(state.ipAddress, state.port)
+        if (!state.actionsEnabled) return
+        val request = MServerConfig(state.ipAddress, state.port)
         _uiState.update {
             it.copy(
                 isTesting = true,
-                connectionStatus = ConnectionStatus.TESTING,
+                connectionStatus = EServerConfigConnectionStatus.TESTING,
                 notificationMessage = null
             )
         }
         viewModelScope.launch {
             val errorMessage = serverConfigRepository.testConnection(request)
             _uiState.update { current ->
-                val resultIsCurrent = current.connectionStatus == ConnectionStatus.TESTING
+                val resultIsCurrent = current.connectionStatus == EServerConfigConnectionStatus.TESTING
                 val hasNewNotification = resultIsCurrent && errorMessage != null
                 current.copy(
                     isTesting = false,
                     connectionStatus = when {
-                        !resultIsCurrent -> ConnectionStatus.UNTESTED
-                        errorMessage == null -> ConnectionStatus.SUCCESS
-                        else -> ConnectionStatus.FAILURE
+                        !resultIsCurrent -> EServerConfigConnectionStatus.UNTESTED
+                        errorMessage == null -> EServerConfigConnectionStatus.SUCCESS
+                        else -> EServerConfigConnectionStatus.FAILURE
                     },
                     notificationMessage = if (hasNewNotification) errorMessage else current.notificationMessage,
                     notificationId = current.notificationId + if (hasNewNotification) 1 else 0
@@ -96,8 +97,8 @@ class ServerConfigViewModel @Inject constructor(
 
     fun saveConfig(onSaveSuccess: () -> Unit) {
         val state = _uiState.value
-        if (state.isTesting || state.isSaving) return
-        val config = ServerConfig(state.ipAddress, state.port)
+        if (!state.actionsEnabled) return
+        val config = MServerConfig(state.ipAddress, state.port)
         _uiState.update { it.copy(isSaving = true, saveErrorMessage = null, notificationMessage = null) }
         viewModelScope.launch {
             try {

@@ -94,7 +94,7 @@ fun PickingListScreen(
 }
 
 @Composable
-fun PickingListContent(
+private fun PickingListContent(
     uiState: MPickingListUiState,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,

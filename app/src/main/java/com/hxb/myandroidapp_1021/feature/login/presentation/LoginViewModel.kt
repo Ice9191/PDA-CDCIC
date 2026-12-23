@@ -5,20 +5,20 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val loginRepository: LoginRepository
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(LoginUiState())
-    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(MLoginUiState())
+    val uiState: StateFlow<MLoginUiState> = _uiState.asStateFlow()
 
     fun onUsernameChange(value: String) {
         _uiState.update { oldState ->
@@ -39,8 +39,8 @@ class LoginViewModel @Inject constructor(
     }
 
     /**
-     * 使用输入快照认证；未保存服务器配置时提示并阻止登录，加载期间忽略重复登录。
-     * 请求失败时结束加载，协程取消继续向上传递。
+     * 使用输入快照认证；未保存服务器配置时提示并阻止登录，加载期间忽略重复登录
+     * 请求失败时结束加载，协程取消继续向上传递
      */
     fun login() {
         val state = _uiState.value
@@ -78,7 +78,6 @@ class LoginViewModel @Inject constructor(
             _uiState.update { oldState ->
                 oldState.copy(isLoading = false, user = user)
             }
-            if (user == null) showNotification("账号或密码错误")
         }
     }
 

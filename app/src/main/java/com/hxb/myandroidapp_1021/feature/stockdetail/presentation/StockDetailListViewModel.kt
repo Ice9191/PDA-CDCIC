@@ -2,30 +2,31 @@ package com.hxb.myandroidapp_1021.feature.stockdetail.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.paging.PagedListController
 import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFilterState
-import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
 import com.hxb.myandroidapp_1021.core.validation.filterDateError
+import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailQualityStatus
+import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.MStockDetail
+import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /**
- * 库存明细列表：委托 [PagedListController] 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与弹窗状态。
+ * 库存明细列表：委托 [PagedListController] 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与弹窗状态
  */
 @HiltViewModel
 class StockDetailListViewModel @Inject constructor(
     private val stockDetailRepository: StockDetailRepository
 ) : ViewModel() {
-    private val _localState = MutableStateFlow(StockDetailListUiState())
+    private val _localState = MutableStateFlow(MStockDetailListUiState())
 
     private val pager = PagedListController(
         scope = viewModelScope,
@@ -42,11 +43,12 @@ class StockDetailListViewModel @Inject constructor(
                 f.endDate.isBlank()
         },
         fetchPage = { pageNo, pageSize ->
-            val local = _localState.value
+            val filter = _localState.value.filter
             val page = stockDetailRepository.loadPage(
                 pageNo = pageNo,
                 pageSize = pageSize,
-                filter = local.filter
+                stockStatus = filter.stockStatus,
+                warehouseName = filter.warehouseName
             )
             PagedResult(
                 records = page.records,
@@ -63,13 +65,13 @@ class StockDetailListViewModel @Inject constructor(
         }
     )
 
-    val uiState: StateFlow<StockDetailListUiState> =
+    val uiState: StateFlow<MStockDetailListUiState> =
         combine(pager.state, _localState) { pagerState, local ->
             local.copy(pager = pagerState)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = StockDetailListUiState()
+            initialValue = MStockDetailListUiState()
         )
 
     fun refresh() {
@@ -96,16 +98,16 @@ class StockDetailListViewModel @Inject constructor(
         _localState.update { it.copy(showFilters = false, filterError = null) }
     }
 
-    fun onFilterChange(filter: StockDetailFilterState) {
+    fun onFilterChange(filter: MStockDetailListFilter) {
         _localState.update { it.copy(draftFilter = filter, filterError = null) }
     }
 
     fun resetFilters() {
-        _localState.update { it.copy(draftFilter = StockDetailFilterState(), filterError = null) }
+        _localState.update { it.copy(draftFilter = MStockDetailListFilter(), filterError = null) }
     }
 
     /**
-     * 确认时校验日期范围并应用草稿，随后回到第 1 页重新查询。
+     * 确认时校验日期范围并应用草稿，随后回到第 1 页重新查询
      */
     fun applyFilters() {
         var applied = false
@@ -130,41 +132,46 @@ class StockDetailListViewModel @Inject constructor(
     }
 
     fun openConditionChange(rfid: String) {
+        if (pager.state.value.isRefreshing) return
         val record = pager.findRecord { it.rfidCode == rfid } ?: return
+        val quality = EStockDetailQualityStatus.entries.firstOrNull { it.label == record.qualityStatus }
         _localState.update {
-            it.copy(conditionRfid = rfid, pendingCondition = record.qualityStatus)
+            it.copy(conditionRfid = rfid, pendingCondition = quality)
         }
     }
 
-    fun onConditionChange(value: String) {
+    fun onConditionChange(value: EStockDetailQualityStatus) {
         _localState.update { it.copy(pendingCondition = value) }
     }
 
     fun dismissConditionChange() {
-        _localState.update { it.copy(conditionRfid = null, pendingCondition = "") }
+        _localState.update { it.copy(conditionRfid = null, pendingCondition = null) }
     }
 
-    /**
-     * 暂仅本地预览好坏件变更；IF-002 文档未包含好坏件修改接口，待后端提供后再接真实请求。
-     */
     fun confirmConditionChange() {
-        // TODO: 字段未确定：好坏件变更接口、权限及故障描述联动规则，待工器具库接口提供后接入。
-        val local = _localState.value
-        val targetRfid = local.conditionRfid ?: return
-        if (pager.findRecord { it.rfidCode == targetRfid } == null ||
-            local.pendingCondition !in listOf(QualityStatus.GOOD.label, QualityStatus.BAD.label)
-        ) {
-            return
-        }
-        pager.updateItems { items ->
-            items.map {
-                if (it.rfidCode == targetRfid) it.copy(qualityStatus = local.pendingCondition) else it
+        val state = _localState.value
+        if (state.isUpdatingQuality) return
+        val rfid = state.conditionRfid ?: return
+        val quality = state.pendingCondition ?: return
+        if (pager.findRecord { it.rfidCode == rfid } == null) return
+
+        _localState.update { it.copy(isUpdatingQuality = true) }
+        viewModelScope.launch {
+            try {
+                val updated = stockDetailRepository.updateQuality(rfid, quality)
+                pager.updateItems { items ->
+                    items.map { if (it.rfidCode == rfid) updated else it }
+                }
+                dismissConditionChange()
+                pager.showToast("好坏件变更成功")
+            } catch (error: NetworkException) {
+                pager.showToast(error.userMessage)
+            } finally {
+                _localState.update { it.copy(isUpdatingQuality = false) }
             }
         }
-        _localState.update { it.copy(conditionRfid = null, pendingCondition = "") }
-        pager.showToast("好坏件变更成功")
     }
 
-    private fun mergeCategories(existing: List<String>, records: List<StockDetail>): List<String> =
+    private fun mergeCategories(existing: List<String>, records: List<MStockDetail>): List<String> =
         (existing + records.mapNotNull { it.category?.takeIf(String::isNotBlank) }).distinct()
 }

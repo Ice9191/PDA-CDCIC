@@ -7,6 +7,7 @@ import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.repository.DashboardRepository
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,15 +15,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val dashboardRepository: DashboardRepository,
     private val loginRepository: LoginRepository
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(DashboardUiState())
-    val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(MDashboardUiState())
+    val uiState: StateFlow<MDashboardUiState> = _uiState.asStateFlow()
     private var loadJob: Job? = null
 
     init {
@@ -35,12 +35,10 @@ class DashboardViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 val res = dashboardRepository.loadDashboard()
-                val menuSections = res.menuPermissions.toMenuSections()
                 _uiState.update {
                     it.copy(
                         user = res,
-                        serverConnected = true,
-                        menuSections = menuSections
+                        serverConnected = true
                     )
                 }
             } catch (error: NetworkException) {
@@ -65,7 +63,7 @@ class DashboardViewModel @Inject constructor(
             try {
                 loginRepository.logout()
                 loadJob?.cancel()
-                _uiState.update { it.copy(user = null, menuSections = emptyList()) }
+                _uiState.update { it.copy(user = null) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

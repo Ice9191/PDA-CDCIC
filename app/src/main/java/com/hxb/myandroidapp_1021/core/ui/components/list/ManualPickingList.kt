@@ -40,11 +40,13 @@ fun <T> ManualPickingList(
     fields: (T) -> List<DisplayField>,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit,
-    onConfirmToggleRead: (Set<Int>) -> Unit
+    onConfirmToggleRead: (Set<Int>) -> Unit,
+    initialTab: Int = 1,
+    actionLabel: String = "拣选",
+    statusLabel: ((T) -> String)? = null
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    // 默认显示未拣选器具
-    var selectedTab by remember { mutableIntStateOf(1) }
+    var selectedTab by remember { mutableIntStateOf(initialTab) }
     var selectedIds by remember(selectedTab) { mutableStateOf(emptySet<Int>()) }
     var showConfirmDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -53,7 +55,7 @@ fun <T> ManualPickingList(
         containerColor = bgColor,
         topBar = {
             TopAppBar(
-                title = "人工拣选",
+                title = "人工$actionLabel",
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick
             )
@@ -71,7 +73,7 @@ fun <T> ManualPickingList(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            val tabLabels = listOf("已拣选 ${readList.size}", "未拣选 ${unreadList.size}")
+            val tabLabels = listOf("已$actionLabel ${readList.size}", "未$actionLabel ${unreadList.size}")
             ScanTabs(
                 labels = tabLabels,
                 selectedIndex = selectedTab,
@@ -82,7 +84,7 @@ fun <T> ManualPickingList(
             OrderList(
                 orders = visibleTools,
                 listState = listState,
-                emptyText = if (selectedTab == 0) "暂无已拣选工具" else "暂无未拣选工具",
+                emptyText = if (selectedTab == 0) "暂无已${actionLabel}工具" else "暂无未${actionLabel}工具",
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -92,7 +94,7 @@ fun <T> ManualPickingList(
                 ManualScanCard(
                     title = title(tool),
                     lineLabel = "行号 ${id.toString().padStart(2, '0')}",
-                    statusText = if (selectedTab == 0) "已拣选" else "未拣选",
+                    statusText = statusLabel?.invoke(tool) ?: if (selectedTab == 0) "已$actionLabel" else "未$actionLabel",
                     isRead = selectedTab == 0,
                     fields = fields(tool),
                     selected = id in selectedIds,

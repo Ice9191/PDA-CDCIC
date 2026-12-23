@@ -30,34 +30,37 @@ data class PickingScan(val orderNo: String)
 data object ReturnList
 
 @Serializable
-data object ReturnScan
+data class ReturnScan(val orderNo: String)
 
 @Serializable
 data object OtherPickingList
 
 @Serializable
-data object OtherPickingScan
+data class OtherPickingScan(val orderNo: String)
 
 @Serializable
 data object OtherPutawayList
 
 @Serializable
-data object OtherPutawayScan
+data class OtherPutawayScan(val orderNo: String)
 
 @Serializable
 data object TempBorrow
 
 @Serializable
+data object TempBorrowList
+
+@Serializable
 data object TempBorrowSearchTools
 
 @Serializable
-data object TempBorrowConfirm
+data class TempBorrowConfirm(val orderNo: String)
 
 @Serializable
 data object TempReturn
 
 @Serializable
-data object TempReturnConfirm
+data class TempReturnConfirm(val orderNo: String)
 
 @Serializable
 data object OverdueAlertList

@@ -47,10 +47,8 @@ fun PickingScanScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
-    // 人工拣选切换时不销毁扫描页的页签、内外两层滚动位置和已测高度
     val scanStateHolder = rememberSaveableStateHolder()
     BackHandler(enabled = showManual) { showManual = false }
-    // 恢复时启动提示音队列并预加载；暂停或销毁时停止盘存并释放提示音
     LifecycleResumeEffect(viewModel) {
         viewModel.startScanSound()
         onPauseOrDispose {
@@ -59,7 +57,6 @@ fun PickingScanScreen(
         }
     }
 
-    // 实体侧边键/扳机只在扫描内容显示且页面 resumed 时监听，进入人工页或打开确认抽屉即注销
     val listenScanKeys = !showManual && !uiState.showConfirmDrawer
     LifecycleResumeEffect(viewModel, listenScanKeys) {
         if (listenScanKeys) viewModel.startScanKeyListener()
@@ -120,7 +117,7 @@ fun PickingScanScreen(
 }
 
 @Composable
-fun PickingScanContent(
+private fun PickingScanContent(
     uiState: MPickingScanUiState,
     onRfidScanClick: () -> Unit,
     onManualClick: () -> Unit,

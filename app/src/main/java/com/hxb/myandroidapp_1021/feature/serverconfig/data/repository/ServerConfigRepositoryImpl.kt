@@ -4,34 +4,34 @@ import com.hxb.myandroidapp_1021.core.network.HttpClient
 import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.serverconfig.data.remote.ServerConfigApi
-import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.ServerConfig
+import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.MServerConfig
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
-import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
 
 /**
- * 读写已保存的请求地址，并测试配置页当前输入的服务器。
+ * 读写已保存的请求地址，并测试配置页当前输入的服务器
  */
 @Singleton
 class ServerConfigRepositoryImpl @Inject constructor(
     private val httpClient: HttpClient
 ) : ServerConfigRepository {
-    private val defaultConfig = ServerConfig(ipAddress = "192.168.8.87", port = "8080")
+    private val defaultConfig = MServerConfig(ipAddress = "192.168.8.87", port = "8080")
 
-    // 配置页可在登录和保存之前检查草稿地址，探测独立于业务会话。
+    // 配置页可在登录和保存之前检查草稿地址，探测独立于业务会话
     private val healthCheckClient = OkHttpClient.Builder()
         .callTimeout(5, TimeUnit.SECONDS)
         .followRedirects(false)
         .build()
 
-    override suspend fun loadConfig(): ServerConfig = httpClient.baseUrl?.let {
-        ServerConfig(ipAddress = it.host, port = it.port.toString())
+    override suspend fun loadConfig(): MServerConfig = httpClient.baseUrl?.let {
+        MServerConfig(ipAddress = it.host, port = it.port.toString())
     } ?: defaultConfig
 
-    override suspend fun testConnection(config: ServerConfig): String? {
+    override suspend fun testConnection(config: MServerConfig): String? {
         val baseUrl = config.toBaseUrl() ?: return "请输入有效的 IP 地址和端口号"
         val api = httpClient.createRetrofit(baseUrl, healthCheckClient)
             .create(ServerConfigApi::class.java)
@@ -49,13 +49,13 @@ class ServerConfigRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun saveConfig(config: ServerConfig): Boolean {
+    override suspend fun saveConfig(config: MServerConfig): Boolean {
         val baseUrl = config.toBaseUrl() ?: return false
         httpClient.saveConfiguredBaseUrl(baseUrl)
         return httpClient.baseUrl == baseUrl
     }
 
-    private fun ServerConfig.toBaseUrl(): HttpUrl? {
+    private fun MServerConfig.toBaseUrl(): HttpUrl? {
         val portNumber = port.trim().toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
         val url = try {
             HttpUrl.Builder().scheme("http").host(ipAddress.trim()).port(portNumber).build()
