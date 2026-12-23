@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.overduealert.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -40,10 +42,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderList
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.OverdueAlert
 
 @Composable
@@ -110,7 +112,7 @@ fun OverdueAlertListContent(
         ) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    InputFieldOne(
+                    OutlinedInputField(
                         value = uiState.searchQuery,
                         onValueChange = onSearchQueryChange,
                         placeholder = "借用人 / 单号 / RFID",
@@ -327,5 +329,22 @@ private fun AlarmContentRow(label: String, value: String?) {
                 }
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OverdueAlertListContentPreview() {
+    ToolSystemPdaProjectTheme {
+        OverdueAlertListContent(
+            uiState = OverdueAlertListUiState(),
+            onSearchQueryChange = {},
+            onRefresh = {},
+            onLoadMore = {},
+            onRetryLoadMore = {},
+            onToggleExpanded = {},
+            onShowFilters = {},
+            onDismissToast = {}
+        )
     }
 }

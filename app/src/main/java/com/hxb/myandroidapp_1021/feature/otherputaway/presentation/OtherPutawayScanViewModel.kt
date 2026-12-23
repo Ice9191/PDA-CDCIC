@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
-import com.hxb.myandroidapp_1021.core.rfid.ScanInput
+import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayBatchConfirmRequest
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayConfirmRequest

@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.scanconfig.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -54,13 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.input.DropdownSelection
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import kotlin.math.roundToInt
 
 private val powerLevels = (1..33).toList()
@@ -464,7 +466,7 @@ private fun FilterInput(
     keepKeyboardOnFocusChange: Boolean = false,
     onChange: (String) -> Unit
 ) {
-    InputFieldOne(
+    OutlinedInputField(
         value = value,
         onValueChange = onChange,
         placeholder = placeholder,
@@ -473,4 +475,20 @@ private fun FilterInput(
         keyboardOptions = KeyboardOptions(keyboardType = type),
         keepKeyboardOnFocusChange = keepKeyboardOnFocusChange
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ScanConfigContentPreview() {
+    ToolSystemPdaProjectTheme {
+        ScanConfigContent(
+            uiState = ScanConfigUiState(),
+            onTabSelected = {},
+            onFormChange = {},
+            onSaveClick = {},
+            onNotificationDismiss = {},
+            onBackClick = {},
+            onRestoreDefaults = {}
+        )
+    }
 }

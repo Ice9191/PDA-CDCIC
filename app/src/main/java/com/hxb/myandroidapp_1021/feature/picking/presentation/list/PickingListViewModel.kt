@@ -2,52 +2,100 @@ package com.hxb.myandroidapp_1021.feature.picking.presentation.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
+import com.hxb.myandroidapp_1021.core.paging.PagedListController
+import com.hxb.myandroidapp_1021.core.paging.model.PagedListState
+import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
+import com.hxb.myandroidapp_1021.core.validation.filterDateError
 import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
-import com.hxb.myandroidapp_1021.core.validation.filterDateError
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class PickingListViewModel @Inject constructor(
     private val pickingRepository: PickingRepository
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(MPickingListUiState())
-    val uiState: StateFlow<MPickingListUiState> = _uiState.asStateFlow()
-
-    /**
-     * 首次进入由 PullToRefresh 自动触发一次下拉刷新，加载期间保留已有列表，完成后统一替换。
-     */
-    fun refresh() {
-        if (_uiState.value.isRefreshing) return
-        _uiState.update { it.copy(isRefreshing = true) }
-        viewModelScope.launch {
-            val orders = pickingRepository.loadOrders()
-            _uiState.update {
-                it.copy(isRefreshing = false, hasLoaded = true, orders = orders)
-            }
+    private val localState = MutableStateFlow(MPickingListUiState())
+    private var appliedKeyword = ""
+    private var workGroupJob: Job? = null
+    private val pager = PagedListController(
+        scope = viewModelScope,
+        itemKey = { it.orderNo },
+        isUnfiltered = { appliedKeyword.isEmpty() && localState.value.filter == MPickingListFilter() },
+        fetchPage = { pageNo, pageSize ->
+            val filter = localState.value.filter
+            val page = pickingRepository.loadOrders(
+                pageNo = pageNo,
+                pageSize = pageSize,
+                keyword = appliedKeyword,
+                status = filter.status,
+                workGroup = filter.workGroup,
+                beginDate = filter.startDate,
+                endDate = filter.endDate
+            )
+            PagedResult(page.records, page.pageNo, page.pageSize, page.total)
         }
+    )
+
+    val uiState: StateFlow<MPickingListUiState> = combine(localState, pager.state) { local, page ->
+        local.copy(pager = page)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, MPickingListUiState())
+
+    fun refresh() {
+        pager.refresh { applyKeyword() }
+    }
+
+    fun loadMore() = pager.loadMore()
+
+    fun retryLoadMore() = pager.loadMore(isRetry = true)
+
+    fun dismissToast() = pager.dismissToast()
+
+    private fun applyKeyword() {
+        appliedKeyword = localState.value.searchQuery.trim()
+        localState.update { it.copy(selectedOrderNo = null, closingOrderNo = null) }
     }
 
     fun onSearchQueryChange(value: String) {
-        _uiState.update { it.copy(searchQuery = value) }
+        if (localState.value.searchQuery == value) return
+        localState.update {
+            it.copy(
+                searchQuery = value,
+                selectedOrderNo = null,
+                closingOrderNo = null
+            )
+        }
+        pager.scheduleDebouncedReload { applyKeyword() }
     }
 
     /**
-     * 打开筛选抽屉时把已应用条件复制成草稿，取消或关闭不会影响列表。
+     * 打开筛选抽屉时把已应用条件复制成草稿，取消或关闭不会影响列表
      */
     fun showFilters() {
-        _uiState.update { it.copy(showFilters = true, draftFilter = it.filter, filterError = null) }
+        localState.update {
+            it.copy(
+                showFilters = true,
+                draftFilter = it.filter,
+                filterError = null
+            )
+        }
     }
 
     fun dismissFilters() {
-        _uiState.update {
+        workGroupJob?.cancel()
+        localState.update {
             it.copy(
                 showFilters = false,
                 filterError = null,
@@ -58,29 +106,59 @@ class PickingListViewModel @Inject constructor(
     }
 
     fun onFilterChange(filter: MPickingListFilter) {
-        _uiState.update { it.copy(draftFilter = filter, filterError = null) }
+        localState.update { it.copy(draftFilter = filter, filterError = null) }
     }
 
     fun resetFilters() {
-        _uiState.update { it.copy(draftFilter = MPickingListFilter(), filterError = null) }
+        localState.update { it.copy(draftFilter = MPickingListFilter(), filterError = null) }
     }
 
     /**
-     * 打开工班查询弹窗，每次打开清空上一次的搜索关键字。
+     * 打开工班查询弹窗，每次打开清空上一次的搜索关键字
      */
     fun openWorkGroupQuery() {
-        _uiState.update { it.copy(showWorkGroupQuery = true, workGroupQuery = "") }
+        localState.update { it.copy(showWorkGroupQuery = true, filterError = null) }
+        onWorkGroupQueryChange("")
     }
 
     fun onWorkGroupQueryChange(value: String) {
-        _uiState.update { it.copy(workGroupQuery = value) }
+        workGroupJob?.cancel()
+        localState.update { it.copy(workGroupQuery = value, workGroupQueryOptions = emptyList()) }
+        workGroupJob = viewModelScope.launch {
+            if (value.isNotBlank()) delay(400.milliseconds)
+            try {
+                // 弹窗按名称选择，逐页追加候选项，避免遗漏后续页工班
+                val names = mutableListOf<String>()
+                var pageNo = 1
+                do {
+                    val page = pickingRepository.loadWorkGroups(
+                        value,
+                        pageNo,
+                        PagedListState.DEFAULT_PAGE_SIZE
+                    )
+                    ensureActive()
+                    names.addAll(page.records)
+                    localState.update { it.copy(workGroupQueryOptions = names.distinct()) }
+                    pageNo++
+                } while (page.records.isNotEmpty() && names.size < page.total)
+            } catch (error: NetworkException) {
+                ensureActive()
+                localState.update {
+                    it.copy(
+                        showWorkGroupQuery = false,
+                        filterError = error.userMessage
+                    )
+                }
+            }
+        }
     }
 
     /**
-     * 把弹窗选中的工班写回筛选草稿并关闭弹窗。
+     * 把弹窗选中的工班写回筛选草稿并关闭弹窗
      */
     fun onWorkGroupQuerySelected(value: String) {
-        _uiState.update {
+        workGroupJob?.cancel()
+        localState.update {
             it.copy(
                 draftFilter = it.draftFilter.copy(workGroup = value),
                 showWorkGroupQuery = false,
@@ -90,80 +168,75 @@ class PickingListViewModel @Inject constructor(
     }
 
     fun dismissWorkGroupQuery() {
-        _uiState.update { it.copy(showWorkGroupQuery = false, workGroupQuery = "") }
+        workGroupJob?.cancel()
+        localState.update { it.copy(showWorkGroupQuery = false, workGroupQuery = "") }
     }
 
     /**
-     * 确认时校验日期范围并应用草稿，关闭抽屉不会修改已应用的条件。
+     * 确认时校验日期范围并应用草稿，关闭抽屉不会修改已应用的条件
      */
     fun applyFilters() {
-        _uiState.update { state ->
-            val error = filterDateError(state.draftFilter.startDate, state.draftFilter.endDate)
-            if (error != null) state.copy(filterError = error)
-            else state.copy(filter = state.draftFilter, showFilters = false, filterError = null)
+        val draft = localState.value.draftFilter
+        val error = filterDateError(draft.startDate, draft.endDate)
+        if (error != null) {
+            localState.update { it.copy(filterError = error) }
+            return
         }
+        localState.update { it.copy(filter = draft, showFilters = false, filterError = null) }
+        reload()
+    }
+
+    private fun reload() {
+        applyKeyword()
+        pager.reloadFromFirstPage()
     }
 
     /**
-     * 选中单据用于关闭操作，再次点击同一单据取消选中。
+     * 选中单据用于关闭操作，再次点击同一单据取消选中
      */
     fun selectOrder(orderNo: String) {
-        _uiState.update {
+        localState.update {
             it.copy(selectedOrderNo = if (it.selectedOrderNo == orderNo) null else orderNo)
         }
     }
 
     /**
-     * 已关闭或没有剩余未拣选明细的单据不允许关闭。
+     * 已关闭或没有剩余未拣选明细的单据不允许关闭
      */
     fun requestCloseOrder() {
-        _uiState.update { state ->
-            val order = state.selectedOrder
-            if (order == null || order.status == EPickingStatus.CLOSED || order.pendingCount <= 0) state
-            else state.copy(closingOrderNo = order.orderNo)
-        }
+        val state = localState.value
+        val order = pager.findRecord { it.orderNo == state.selectedOrderNo } ?: return
+        if (state.isClosing || order.status == EPickingStatus.CLOSED || order.pendingCount <= 0) return
+        localState.update { it.copy(closingOrderNo = order.orderNo) }
     }
 
     fun dismissCloseOrder() {
-        _uiState.update { it.copy(closingOrderNo = null) }
+        localState.update { it.copy(closingOrderNo = null) }
     }
 
-    /**
-     * 关闭后保留已完成明细和历史记录，剩余明细不再处理，仅把单据状态改为已关闭。
-     */
     fun confirmCloseOrder() {
-        _uiState.update { state ->
-            val orderNo = state.closingOrderNo ?: return@update state
-            state.copy(
-                orders = state.orders.map {
-                    if (it.orderNo == orderNo) it.copy(status = EPickingStatus.CLOSED) else it
-                },
+        val orderNo = localState.value.closingOrderNo ?: return
+        localState.update {
+            it.copy(
+                closingOrderNo = null,
                 selectedOrderNo = null,
-                closingOrderNo = null
+                isClosing = true
             )
+        }
+        viewModelScope.launch {
+            try {
+                pickingRepository.closeOrder(orderNo)
+                reload()
+            } catch (error: NetworkException) {
+                pager.showToast(error.userMessage)
+            } finally {
+                localState.update { it.copy(isClosing = false) }
+            }
         }
     }
 
-    /**
-     * 使用拣选提交成功后的订单更新列表。
-     */
-    fun confirmPicked(submittedOrder: MPickingOrder) {
-        _uiState.update { state ->
-            state.copy(
-                orders = state.orders.map { order ->
-                    if (order.orderNo == submittedOrder.orderNo) submittedOrder
-                    else order
-                },
-                toastMessage = "拣选成功",
-                toastId = state.toastId + 1
-            )
-        }
-    }
-
-    /**
-     * 提示条展示结束或手动消失后清空消息。
-     */
-    fun dismissToast() {
-        _uiState.update { it.copy(toastMessage = null) }
+    fun onPickingSubmitted() {
+        reload()
+        pager.showToast("拣选成功")
     }
 }

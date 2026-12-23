@@ -7,8 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
 
 /**
  * 归还信息登记弹窗：登记归还人、工单号、归还库位与备注。
@@ -34,28 +34,28 @@ fun TempReturnInfoDialog(
         onDismiss = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            InputFieldOne(
+            OutlinedInputField(
                 value = returner,
                 onValueChange = onReturnerChange,
                 placeholder = "归还人（必填）",
                 showSearchIcon = false,
                 horizontalPadding = 0.dp
             )
-            InputFieldOne(
+            OutlinedInputField(
                 value = workOrderNo,
                 onValueChange = onWorkOrderNoChange,
                 placeholder = "工单号",
                 showSearchIcon = false,
                 horizontalPadding = 0.dp
             )
-            InputFieldOne(
+            OutlinedInputField(
                 value = returnLocation,
                 onValueChange = onReturnLocationChange,
                 placeholder = "归还库位（必填）",
                 showSearchIcon = false,
                 horizontalPadding = 0.dp
             )
-            InputFieldOne(
+            OutlinedInputField(
                 value = remark,
                 onValueChange = onRemarkChange,
                 placeholder = "备注",

@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
+import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart

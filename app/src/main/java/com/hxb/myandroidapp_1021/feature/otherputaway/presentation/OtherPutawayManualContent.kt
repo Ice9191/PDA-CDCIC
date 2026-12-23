@@ -19,12 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
-import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.ManualScanCard
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.card.ManualScanCard
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 
 /**
  * 人工读取页：勾选后整批切换读取状态；卡片与上架扫描页同为直角白底样式。

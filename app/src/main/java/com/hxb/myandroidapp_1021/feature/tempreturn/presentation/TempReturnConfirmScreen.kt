@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.tempreturn.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +22,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
-import com.hxb.myandroidapp_1021.core.ui.components.TempListCard
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.components.card.OrderCard
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.model.TempReturnDetailStatus
 
 /**
@@ -116,7 +118,7 @@ fun TempReturnConfirmContent(
                         key = { it.lineNo },
                         header = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TempListCard(
+                                OrderCard(
                                     title = order.orderNo,
                                     status = order.status.label,
                                     fields = listOf(
@@ -156,7 +158,7 @@ fun TempReturnConfirmContent(
                             }
                         }
                     ) { line ->
-                        TempListCard(
+                        OrderCard(
                             title = line.description,
                             status = line.status.label,
                             fields = listOf(
@@ -182,5 +184,20 @@ fun TempReturnConfirmContent(
                 onDismiss = onNotificationDismiss
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TempReturnConfirmContentPreview() {
+    ToolSystemPdaProjectTheme {
+        TempReturnConfirmContent(
+            state = TempReturnConfirmUiState(),
+            onBackClick = {},
+            onHomeClick = {},
+            onOpenInfoDialog = {},
+            onConfirmLine = {},
+            onNotificationDismiss = {}
+        )
     }
 }

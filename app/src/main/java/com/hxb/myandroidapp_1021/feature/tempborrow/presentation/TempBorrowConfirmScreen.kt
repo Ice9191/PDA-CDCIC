@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.tempborrow.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +19,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
-import com.hxb.myandroidapp_1021.core.ui.components.TempListCard
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.components.card.OrderCard
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.model.TempBorrowDetailStatus
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 
 /**
  * 临时借出的单据确认页：展示单据与全部明细，逐条确认借出后更新明细和单据状态。
@@ -95,7 +97,7 @@ fun TempBorrowConfirmContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         key = { it.lineNo },
                         header = {
-                            TempListCard(
+                            OrderCard(
                                 title = order.orderNo,
                                 status = order.status.label,
                                 fields = listOf(
@@ -116,7 +118,7 @@ fun TempBorrowConfirmContent(
                             )
                         }
                     ) { line ->
-                        TempListCard(
+                        OrderCard(
                             title = line.description,
                             status = when {
                                 line.status == TempBorrowDetailStatus.BORROWED -> line.status.label
@@ -146,5 +148,19 @@ fun TempBorrowConfirmContent(
                 onDismiss = onNotificationDismiss
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TempBorrowConfirmContentPreview() {
+    ToolSystemPdaProjectTheme {
+        TempBorrowConfirmContent(
+            state = TempBorrowConfirmUiState(),
+            onBackClick = {},
+            onHomeClick = {},
+            onConfirmLine = {},
+            onNotificationDismiss = {}
+        )
     }
 }

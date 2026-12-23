@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.otherputaway.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -36,14 +38,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.components.refresh.PullToRefresh
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayOrder
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.PutawayStatus
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 
 /**
  * 其他上架列表页；进入页面后由下拉刷新容器自动加载，点击“开始上架”把选中的单据交给扫描页。
@@ -120,7 +122,7 @@ fun OtherPutawayListContent(
                 .pointerInput(Unit) { detectTapGestures(onTap = { clearFocus() }) }
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                InputFieldOne(
+                OutlinedInputField(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
                     placeholder = "上架单号 / 上游单号",
@@ -306,5 +308,18 @@ private fun OtherPutawayCard(
             }
         }
         HorizontalDivider(thickness = 8.dp, color = pageBg)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OtherPutawayListContentPreview() {
+    ToolSystemPdaProjectTheme {
+        OtherPutawayListContent(
+            uiState = OtherPutawayListUiState(),
+            onSearchQueryChange = {},
+            onRefresh = {},
+            onShowFilters = {}
+        )
     }
 }

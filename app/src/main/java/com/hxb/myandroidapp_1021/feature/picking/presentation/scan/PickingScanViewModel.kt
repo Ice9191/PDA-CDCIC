@@ -1,16 +1,22 @@
 package com.hxb.myandroidapp_1021.feature.picking.presentation.scan
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingDetailStatus
+import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingDetail
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
+import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.MatchPickingRfidUseCase
 import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.SubmitPickingUseCase
+import com.hxb.myandroidapp_1021.navigation.PickingScan
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +30,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PickingScanViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val matchPickingRfid: MatchPickingRfidUseCase,
     private val pickingRepository: PickingRepository,
     private val submitPickingUseCase: SubmitPickingUseCase,
     private val rfidScanner: RfidScanner,
@@ -40,7 +48,7 @@ class PickingScanViewModel @Inject constructor(
         onRfidMatched = ::markScannedRfid,
         canStartRfidScan = {
             val state = _uiState.value
-            !state.isLoading && !state.showConfirmDrawer && !state.isSubmitting
+            state.tools.isNotEmpty() && !state.showConfirmDrawer && !state.isSubmitting
         },
         onScanningChanged = { scanning ->
             _uiState.update { it.copy(isScanning = scanning) }
@@ -49,40 +57,27 @@ class PickingScanViewModel @Inject constructor(
     )
 
     init {
-        loadScanOrder()
-    }
-
-    /**
-     * 首次加载作业页单据；列表已选定单据时保留列表选择的单据和明细。
-     */
-    private fun loadScanOrder() {
+        val orderNo = savedStateHandle.toRoute<PickingScan>().orderNo
         viewModelScope.launch {
-            val order = pickingRepository.loadScanOrder()
-            _uiState.update { state ->
-                if (state.order != null) {
-                    state.copy(isLoading = false)
-                } else {
-                    state.copy(isLoading = false, order = order, tools = order.unpickedTools())
+            try {
+                val order = pickingRepository.loadScanOrder(orderNo)
+                if (order.orderNo != orderNo) throw NetworkException(NetworkError.INVALID_RESPONSE)
+                _uiState.update {
+                    it.copy(isLoading = false, order = order, tools = order.unpickedTools())
                 }
+            } catch (error: NetworkException) {
+                _uiState.update { it.copy(isLoading = false) }
+                showNotification(error.userMessage)
             }
         }
     }
 
     /**
-     * 新单据进入同一流程时先停止盘存，再清空上次读签结果，只加载未拣选明细。
-     */
-    fun selectOrder(order: MPickingOrder) {
-        stopRfidScan()
-        _uiState.update {
-            it.copy(isLoading = false, order = order, tools = order.unpickedTools())
-        }
-    }
-
-    /**
-     * 只把未拣选明细转换为本次扫描项，已拣选明细则不进入作业列表。
+     * 只把未拣选明细转换为本次扫描项，已拣选明细则不进入作业列表
      */
     private fun MPickingOrder.unpickedTools(): List<MPickingToolScanItem> =
-        details.filter { it.status == EPickingDetailStatus.UNPICKED }.map { it.toScanItem() }
+        if (status == EPickingStatus.CLOSED) emptyList()
+        else details.filter { it.status == EPickingDetailStatus.UNPICKED }.map { it.toScanItem() }
 
     private fun MPickingDetail.toScanItem(): MPickingToolScanItem = MPickingToolScanItem(
         lineNo = lineNo,
@@ -96,7 +91,7 @@ class PickingScanViewModel @Inject constructor(
     )
 
     /**
-     * 打开本批次确认抽屉；只改展示状态，不动读签结果，关闭后可继续核对。
+     * 打开本批次确认抽屉；只改展示状态，不动读签结果，关闭后可继续核对
      */
     fun openConfirmDrawer() {
         stopRfidScan()
@@ -155,7 +150,7 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * 确认抽屉收起后应用提交成功的订单，重新生成待拣选列表。
+     * 确认抽屉收起后应用提交成功的订单，重新生成待拣选列表
      */
     fun completeSubmit() {
         _uiState.update { state ->
@@ -171,7 +166,7 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * 只切换本次读签状态及时间，不直接改动明细状态或库存。
+     * 只切换本次读签状态及时间，不直接改动明细状态或库存
      */
     fun toggleRead(ids: Set<Int>) {
         val readDate = now()
@@ -186,60 +181,63 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * RFID 按钮：空闲时开始盘存，盘存中再次点击停止。
+     * RFID 按钮：空闲时开始盘存，盘存中再次点击停止
      */
     fun toggleRfidScan() {
         rfidScanController.toggleRfidScan()
     }
 
     /**
-     * 停止盘存：只取消任务，读头释放和按钮恢复由控制器完成。
+     * 停止盘存：只取消任务，读头释放和按钮恢复由控制器完成
      */
     fun stopRfidScan() {
         rfidScanController.stopScan()
     }
 
     /**
-     * 扫描页恢复时启动提示音队列并在首次播放前预加载，第一声不必等播放器初始化。
+     * 扫描页恢复时启动提示音队列并在首次播放前预加载，第一声不必等播放器初始化
      */
     fun startScanSound() {
         rfidScanController.startScanSound()
     }
 
     /**
-     * 扫描页暂停或销毁时释放提示音队列与播放器。
+     * 扫描页暂停或销毁时释放提示音队列与播放器
      */
     fun stopScanSound() {
         rfidScanController.stopScanSound()
     }
 
     /**
-     * 监听东集实体 UHF 侧边键和扳机：每次按下 RFID 键都复用屏幕按钮的 [toggleRfidScan]。
+     * 监听东集实体 UHF 侧边键和扳机：每次按下 RFID 键都复用屏幕按钮的 [toggleRfidScan]
      */
     fun startScanKeyListener() {
         rfidScanController.startScanKeyListener()
     }
 
     /**
-     * 注销实体键监听；监听失败只提示，不影响屏幕按钮的扫描。
+     * 注销实体键监听；监听失败只提示，不影响屏幕按钮的扫描
      */
     fun stopScanKeyListener() {
         rfidScanController.stopScanKeyListener()
     }
 
     /**
-     * 只标记当前单据里未读且 RFID 匹配的明细，并记录读取时间；返回是否真的改变了列表。
-     * 确认抽屉打开或提交中忽略新标签，保证确认的批次不会在提交中途变化。
+     * 只标记当前单据里未读且 RFID 匹配的明细，并记录读取时间；返回是否真的改变了列表
+     * 确认抽屉打开或提交中忽略新标签，保证确认的批次不会在提交中途变化
      */
     private fun markScannedRfid(rfid: String): Boolean {
         val state = _uiState.value
         if (state.showConfirmDrawer || state.isSubmitting) return false
-        val target = state.tools.firstOrNull { !it.isRead && it.rfid == rfid } ?: return false
+        val order = state.order ?: return false
+        val lineNo =
+            matchPickingRfid(order, rfid, state.readList.mapTo(mutableSetOf()) { it.lineNo })
+                ?: return false
         val readDate = now()
         _uiState.update { current ->
             current.copy(
                 tools = current.tools.map { tool ->
-                    if (tool.lineNo == target.lineNo) tool.copy(isRead = true, readDate = readDate)
+                    if (tool.lineNo == lineNo) tool.copy(isRead = true, readDate = readDate)
                     else tool
                 }
             )
@@ -254,7 +252,7 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * ToastNotification 自动消失后清除消息，并递增 id 以便下一次通知重新计时。
+     * ToastNotification 自动消失后清除消息，并递增 id 以便下一次通知重新计时
      */
     fun onNotificationDismiss() {
         _uiState.update {

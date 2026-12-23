@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -266,25 +268,29 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
         }
         // 借出
         composable<PickingList> { entry ->
+            val viewModel = hiltViewModel<PickingListViewModel>(entry)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (entry.savedStateHandle.remove<Boolean>("pickingSubmitted") == true) {
+                    viewModel.onPickingSubmitted()
+                }
+            }
             PickingListScreen(
-                flowViewModel = hiltViewModel<PickingListViewModel>(entry),
-                scanViewModel = hiltViewModel<PickingScanViewModel>(entry),
+                viewModel = viewModel,
                 onBackClick = safeBack(entry),
-                onStartPickClick = {
+                onStartPickClick = { orderNo ->
                     navController.runFrom(entry) {
-                        navController.navigate(PickingScan) { launchSingleTop = true }
+                        navController.navigate(PickingScan(orderNo)) { launchSingleTop = true }
                     }
                 }
             )
         }
         composable<PickingScan> { entry ->
-            val listEntry = remember(entry) { navController.getBackStackEntry<PickingList>() }
             PickingScanScreen(
-                viewModel = hiltViewModel<PickingScanViewModel>(listEntry),
-                flowViewModel = hiltViewModel<PickingListViewModel>(listEntry),
+                viewModel = hiltViewModel<PickingScanViewModel>(entry),
                 onBackClick = safeBack(entry),
                 onSubmittedClick = navController.onCompletionFrom(entry) {
-                    navController.popBackStack<PickingList>(false)
+                    navController.previousBackStackEntry?.savedStateHandle?.set("pickingSubmitted", true)
+                    navController.popBackStack()
                 },
                 onHomeClick = backToDashboard(entry),
                 onScanConfigClick = openScanConfig(entry)

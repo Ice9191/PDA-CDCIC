@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.returns.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -38,16 +40,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.OrderFilterRow
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
-import com.hxb.myandroidapp_1021.core.ui.components.ScrollToTopButton
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.bar.OrderFilterRow
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.components.refresh.PullToRefresh
+import com.hxb.myandroidapp_1021.core.ui.components.button.ScrollToTopButton
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnOrder
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnOrderStatus
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 import kotlinx.coroutines.launch
 
 @Composable
@@ -113,7 +115,7 @@ fun ReturnListContent(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // === 1. 顶部搜索框 ===
-                InputFieldOne(
+                OutlinedInputField(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
                     placeholder = "上架单号 / 归还单号",
@@ -291,5 +293,18 @@ fun ReturnListContent(
                     .padding(end = 16.dp, bottom = 32.dp)
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReturnListContentPreview() {
+    ToolSystemPdaProjectTheme {
+        ReturnListContent(
+            uiState = ReturnListUiState(),
+            onSearchQueryChange = {},
+            onRefresh = {},
+            onFilterChange = {}
+        )
     }
 }

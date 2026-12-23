@@ -17,11 +17,16 @@ import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
  * 单据卡片主操作按钮
  */
 @Composable
-fun OrderActionButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+fun OrderActionButton(
+    text: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.heightIn(min = 30.dp),
+        modifier = modifier.heightIn(min = 30.dp),
         shape = RoundedCornerShape(4.dp),
         contentPadding = PaddingValues(horizontal = 12.dp)
     ) {

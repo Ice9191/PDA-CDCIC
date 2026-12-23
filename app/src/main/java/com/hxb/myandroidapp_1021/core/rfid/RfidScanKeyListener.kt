@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
 import android.util.Log
+import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.seuic.scankey.IKeyEventCallback
 import com.seuic.scankey.ScanKeyService
 import kotlinx.coroutines.Dispatchers

@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.tempborrow.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,17 +23,17 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
-import com.hxb.myandroidapp_1021.core.ui.components.PullToRefresh
-import com.hxb.myandroidapp_1021.core.ui.components.QueryDialog
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.TempListCard
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.components.refresh.PullToRefresh
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.QueryDialog
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.card.OrderCard
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 
 @Composable
 fun TempBorrowListScreen(
@@ -147,7 +149,7 @@ fun TempBorrowListContent(
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        InputFieldOne(
+                                        OutlinedInputField(
                                             state.borrower,
                                             onBorrowerChange,
                                             "借用人（必填）",
@@ -156,13 +158,13 @@ fun TempBorrowListContent(
                                                 onQueryFieldClick(TempBorrowQueryField.BORROWER)
                                             }
                                         )
-                                        InputFieldOne(
+                                        OutlinedInputField(
                                             state.workOrderNo,
                                             onWorkOrderChange,
                                             "工单号",
                                             showSearchIcon = false
                                         )
-                                        InputFieldOne(
+                                        OutlinedInputField(
                                             state.workshop,
                                             onWorkshopChange,
                                             "车间",
@@ -171,7 +173,7 @@ fun TempBorrowListContent(
                                                 onQueryFieldClick(TempBorrowQueryField.WORKSHOP)
                                             }
                                         )
-                                        InputFieldOne(
+                                        OutlinedInputField(
                                             state.workGroup,
                                             onWorkGroupChange,
                                             "工班",
@@ -180,7 +182,7 @@ fun TempBorrowListContent(
                                                 onQueryFieldClick(TempBorrowQueryField.WORK_GROUP)
                                             }
                                         )
-                                        InputFieldOne(
+                                        OutlinedInputField(
                                             state.remark,
                                             onRemarkChange,
                                             "备注",
@@ -200,7 +202,7 @@ fun TempBorrowListContent(
                             }
                         }
                     ) { tool ->
-                        TempListCard(
+                        OrderCard(
                             title = tool.description,
                             status = "已添加",
                             fields = listOf(
@@ -215,7 +217,7 @@ fun TempBorrowListContent(
                     }
                 } else {
                     Column(Modifier.fillMaxWidth()) {
-                        InputFieldOne(
+                        OutlinedInputField(
                             value = state.query,
                             onValueChange = onQueryChange,
                             placeholder = "借出单号 / 工单号 / 借用人",
@@ -244,7 +246,7 @@ fun TempBorrowListContent(
                             header = refreshHeader
                         ) { current ->
                             Box(Modifier.padding(bottom = 8.dp)) {
-                                TempListCard(
+                                OrderCard(
                                     title = current.orderNo,
                                     status = current.status.label,
                                     fields = listOf(
@@ -282,6 +284,35 @@ fun TempBorrowListContent(
             onQueryChange = onQueryKeywordChange,
             onSelect = onQueryOptionSelected,
             onDismiss = onCloseQueryDialog
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TempBorrowListContentPreview() {
+    ToolSystemPdaProjectTheme {
+        TempBorrowListContent(
+            state = TempBorrowListUiState(),
+            onBackClick = {},
+            onNewOrder = {},
+            onSelectOrder = {},
+            onQueryChange = {},
+            onTabSelected = {},
+            onBorrowerChange = {},
+            onWorkOrderChange = {},
+            onWorkshopChange = {},
+            onWorkGroupChange = {},
+            onRemarkChange = {},
+            onQueryFieldClick = {},
+            onQueryKeywordChange = {},
+            onQueryOptionSelected = {},
+            onCloseQueryDialog = {},
+            onToggleTool = {},
+            onSaveOrder = {},
+            onSearchToolsClick = {},
+            onNotificationDismiss = {},
+            onRefresh = {}
         )
     }
 }

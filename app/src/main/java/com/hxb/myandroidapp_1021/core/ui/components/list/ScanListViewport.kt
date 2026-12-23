@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
- * 让扫描列表占满控制栏下方的可用空间，并保留内外列表的滚动位置。
+ * 让扫描列表占满控制栏下方的可用空间，并保留内外列表的滚动位置
  */
 @Composable
 fun ScanListViewport(
@@ -50,7 +50,10 @@ fun ScanListViewport(
                 source: NestedScrollSource
             ): Offset = available
 
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+            override suspend fun onPostFling(
+                consumed: Velocity,
+                available: Velocity
+            ): Velocity =
                 available
         }
     }

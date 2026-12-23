@@ -20,7 +20,10 @@ import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
  * 筛选入口与当前结果数量
  */
 @Composable
-fun FilterCountBar(count: Int, onFilterClick: () -> Unit) {
+fun FilterCountBar(
+    count: Int,
+    onFilterClick: () -> Unit
+) {
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically

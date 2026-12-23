@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
 import android.util.Log
+import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanConfigModel
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
@@ -15,7 +16,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn

@@ -7,14 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.components.CalendarSelection
-import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
+import com.hxb.myandroidapp_1021.core.ui.components.input.CalendarSelection
+import com.hxb.myandroidapp_1021.core.ui.components.input.DropdownSelection
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
- * 按状态、工班和计划日期筛选单据。
+ * 按状态、工班和计划日期筛选单据
  */
 @Composable
 fun <T> OrderFilterDrawer(
@@ -33,7 +32,7 @@ fun <T> OrderFilterDrawer(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    FormFilter(
+    FilterDrawer(
         error = error,
         onReset = onReset,
         onConfirm = onConfirm,
@@ -48,7 +47,7 @@ fun <T> OrderFilterDrawer(
             contentDescription = "Show picking statuses"
         )
         Text("工班", fontSize = 13.sp)
-        InputFieldOne(
+        OutlinedInputField(
             value = workGroup.orEmpty(),
             onValueChange = {},
             placeholder = "请选择工班",

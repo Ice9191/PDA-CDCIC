@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.putaway.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -44,11 +46,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 
 @Composable
 fun PutawayConfirmScreen(
@@ -114,7 +116,7 @@ fun PutawayConfirmContent(
                 .padding(paddingValues)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                InputFieldOne(
+                OutlinedInputField(
                     value = uiState.scanQuery,
                     onValueChange = onScanQueryChange,
                     placeholder = "扫描目标货位 / 物资RFID标签",
@@ -207,7 +209,7 @@ fun PutawayConfirmContent(
     val selectedDetail = uiState.selectedDetail
     if (selectedDetail != null) {
         val detail = selectedDetail.detail
-        FormFilter(
+        FilterDrawer(
             error = null,
             onConfirm = onClearSelectedDetail,
             onDismiss = onClearSelectedDetail,
@@ -340,6 +342,21 @@ private fun DetailLine(label: String, value: String) {
             textAlign = TextAlign.End,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PutawayConfirmContentPreview() {
+    ToolSystemPdaProjectTheme {
+        PutawayConfirmContent(
+            isLoading = false,
+            uiState = PutawayConfirmUiState(),
+            onScanQueryChange = {},
+            onSelectDetail = {},
+            onClearSelectedDetail = {},
+            onBackClick = {}
         )
     }
 }

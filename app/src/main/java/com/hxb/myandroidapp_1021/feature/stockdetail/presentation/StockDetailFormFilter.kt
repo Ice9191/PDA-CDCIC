@@ -6,16 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.components.CalendarSelection
-import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
+import com.hxb.myandroidapp_1021.core.ui.components.input.CalendarSelection
+import com.hxb.myandroidapp_1021.core.ui.components.input.DropdownSelection
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetailFilterState
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockStatus
 
 /**
- * 库存明细筛选面板内容：库存状态、好坏件状态、仓库、货位、物资分类、物资描述和下次送检日期；骨架与按钮由 FormFilter 提供。
+ * 库存明细筛选面板内容：库存状态、好坏件状态、仓库、货位、物资分类、物资描述和下次送检日期；骨架与按钮由 FilterDrawer 提供。
  * 物资分类选项由调用页面提供，null 表示“全部”。
  * 抽屉高度固定为屏幕的四分之三，避免筛选内容较少时抽屉高度跳动。
  */
@@ -29,7 +29,7 @@ fun StockDetailFormFilter(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    FormFilter(
+    FilterDrawer(
         error = error,
         onReset = onReset,
         onConfirm = onConfirm,
@@ -53,7 +53,7 @@ fun StockDetailFormFilter(
             contentDescription = "Show quality statuses"
         )
         Text("仓库", fontSize = 13.sp)
-        InputFieldOne(
+        OutlinedInputField(
             value = filter.warehouseName,
             onValueChange = { onChange(filter.copy(warehouseName = it)) },
             placeholder = "请输入仓库名称",
@@ -62,7 +62,7 @@ fun StockDetailFormFilter(
             horizontalPadding = 0.dp
         )
         Text("货位", fontSize = 13.sp)
-        InputFieldOne(
+        OutlinedInputField(
             value = filter.locator,
             onValueChange = { onChange(filter.copy(locator = it)) },
             placeholder = "请输入货位",
@@ -78,7 +78,7 @@ fun StockDetailFormFilter(
             contentDescription = "Show categories"
         )
         Text("物资描述", fontSize = 13.sp)
-        InputFieldOne(
+        OutlinedInputField(
             value = filter.materialDesc,
             onValueChange = { onChange(filter.copy(materialDesc = it)) },
             placeholder = "请输入物资描述",

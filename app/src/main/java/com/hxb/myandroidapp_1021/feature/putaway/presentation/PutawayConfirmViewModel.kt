@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
-import com.hxb.myandroidapp_1021.core.rfid.ScanInput
+import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetail
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder

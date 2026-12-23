@@ -20,12 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
-import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.ManualScanCard
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.card.ManualScanCard
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 
 /**
  * 其他拣选的人工拣选页；按已拣选/未拣选分页，勾选后人工读取或取消读取。

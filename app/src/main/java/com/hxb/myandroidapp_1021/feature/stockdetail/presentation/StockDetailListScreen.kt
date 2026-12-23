@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.stockdetail.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -50,15 +52,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
-import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderList
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.QualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.StockDetail
 
@@ -192,7 +194,7 @@ fun StockDetailListContent(
         ) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    InputFieldOne(
+                    OutlinedInputField(
                         value = uiState.searchQuery,
                         onValueChange = onSearchQueryChange,
                         placeholder = "物资编码 / 名称 / RFID",
@@ -463,5 +465,24 @@ private fun StockDetailBottomDrawer(
             }
             BottomButton(text = "关闭", onClick = onDismiss)
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StockDetailListContentPreview() {
+    ToolSystemPdaProjectTheme {
+        StockDetailListContent(
+            uiState = StockDetailListUiState(),
+            onSearchQueryChange = {},
+            onRefresh = {},
+            onLoadMore = {},
+            onRetryLoadMore = {},
+            onSelectRecord = {},
+            onChangeCondition = {},
+            onShowFilters = {},
+            onDismissToast = {},
+            onBackClick = {}
+        )
     }
 }

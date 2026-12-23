@@ -3,13 +3,13 @@ package com.hxb.myandroidapp_1021.feature.otherputaway.presentation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.components.DropdownSelection
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
+import com.hxb.myandroidapp_1021.core.ui.components.input.DropdownSelection
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.PutawayStatus
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.SourceType
 
 /**
- * 其他上架筛选面板内容：上游类型与单据状态；骨架、标题和按钮由 FormFilter 提供，高度随内容变化。
+ * 其他上架筛选面板内容：上游类型与单据状态；骨架、标题和按钮由 FilterDrawer 提供，高度随内容变化。
  */
 @Composable
 fun OtherPutawayFormFilter(
@@ -19,7 +19,7 @@ fun OtherPutawayFormFilter(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    FormFilter(
+    FilterDrawer(
         error = null,
         onReset = onReset,
         onConfirm = onConfirm,

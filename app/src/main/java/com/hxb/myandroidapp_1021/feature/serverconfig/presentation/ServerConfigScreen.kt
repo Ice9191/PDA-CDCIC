@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.serverconfig.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import android.text.InputType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,9 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.components.TextFieldRemain
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.input.KeyboardPreservingTextField
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 
 @Composable
@@ -172,7 +174,7 @@ fun ServerConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                TextFieldRemain(
+                KeyboardPreservingTextField(
                     value = uiState.ipAddress,
                     onValueChange = onIpAddressChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -189,7 +191,7 @@ fun ServerConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                TextFieldRemain(
+                KeyboardPreservingTextField(
                     value = uiState.port,
                     onValueChange = onPortChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -206,5 +208,21 @@ fun ServerConfigContent(
                 onDismiss = { onNotificationDismiss(uiState.notificationId) }
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ServerConfigContentPreview() {
+    ToolSystemPdaProjectTheme {
+        ServerConfigContent(
+            uiState = ServerConfigUiState(),
+            onIpAddressChange = {},
+            onPortChange = {},
+            onTestClick = {},
+            onNotificationDismiss = {},
+            onSaveClick = {},
+            onBackClick = {}
+        )
     }
 }

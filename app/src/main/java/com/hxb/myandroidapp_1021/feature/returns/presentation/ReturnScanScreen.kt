@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.returns.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,19 +40,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
-import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButtons
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.rememberScanFeedback
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.ToolsScanList
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
-import com.hxb.myandroidapp_1021.core.ui.components.TopInfo
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.enums.ScanTab
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.common.model.ScanControlButton
+import com.hxb.myandroidapp_1021.core.ui.components.button.ScanControlButtons
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.common.rememberScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.list.ToolsScanList
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.info.TopInfo
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.ReturnDetailStatus
 
@@ -114,7 +116,7 @@ fun ReturnScanScreen(
     // 单条上架抽屉：只核对并提交当前选中的一条明细，成功后留在本页继续上架
     val selectedTool = uiState.selectedTool
     if (uiState.showConfirmDrawer && selectedTool != null) {
-        FormFilter(
+        FilterDrawer(
             error = uiState.submitError,
             title = "上架确认",
             resetText = "取消",
@@ -153,7 +155,7 @@ fun ReturnScanScreen(
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                InputFieldOne(
+                OutlinedInputField(
                     value = uiState.draftLocation,
                     onValueChange = viewModel::onDraftLocationChange,
                     placeholder = "请扫描货位码",
@@ -190,7 +192,7 @@ fun ReturnScanScreen(
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                InputFieldOne(
+                OutlinedInputField(
                     value = uiState.draftLocation,
                     onValueChange = viewModel::onDraftLocationChange,
                     placeholder = "请扫描货位码",
@@ -378,5 +380,19 @@ fun ReturnScanContent(
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReturnScanContentPreview() {
+    ToolSystemPdaProjectTheme {
+        ReturnScanContent(
+            uiState = ReturnScanUiState(),
+            onRfidScanClick = {},
+            onManualClick = {},
+            onBatchPutawayClick = {},
+            onToolClick = {}
+        )
     }
 }

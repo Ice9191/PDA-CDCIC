@@ -12,11 +12,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.TempListCard
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
+import com.hxb.myandroidapp_1021.core.ui.components.card.OrderCard
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 
 /**
  * 临时借出的器具检索页：只有输入关键字后才展示可添加的库存器具，添加结果保存在共享页面状态中。
@@ -63,7 +63,7 @@ fun TempBorrowSearchToolsContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            InputFieldOne(
+            OutlinedInputField(
                 value = state.toolQuery,
                 onValueChange = onToolQueryChange,
                 placeholder = "工具编码 / 名称 / 标签 ID",
@@ -78,7 +78,7 @@ fun TempBorrowSearchToolsContent(
                 key = { it.rfid }
             ) { tool ->
                 val selected = tool.rfid in state.selectedRfids
-                TempListCard(
+                OrderCard(
                     title = tool.description,
                     status = if (selected) "已添加" else "在库",
                     fields = listOf(

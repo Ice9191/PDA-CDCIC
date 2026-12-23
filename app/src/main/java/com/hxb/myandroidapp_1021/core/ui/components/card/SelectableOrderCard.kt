@@ -25,8 +25,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
 import com.hxb.myandroidapp_1021.core.ui.components.button.OrderActionButton
 import com.hxb.myandroidapp_1021.core.ui.components.progress.OrderProgressBar
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
@@ -98,7 +98,10 @@ fun SelectableOrderCard(
 }
 
 @Composable
-private fun OrderFieldRow(field: DisplayField, highlight: Boolean) {
+private fun OrderFieldRow(
+    field: DisplayField,
+    highlight: Boolean
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = field.label,

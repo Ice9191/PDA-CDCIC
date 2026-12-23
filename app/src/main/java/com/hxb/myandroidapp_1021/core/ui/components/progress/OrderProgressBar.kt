@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.components.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
@@ -22,12 +22,9 @@ import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
  * 单据完成数量和进度
  */
 @Composable
-fun OrderProgressBar(progress: OrderProgress) {
-    val fraction = if (progress.total > 0) {
-        (progress.completed.toFloat() / progress.total).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+fun OrderProgressBar(
+    progress: OrderProgress
+) {
     Row(
         Modifier.fillMaxWidth().padding(bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -39,7 +36,7 @@ fun OrderProgressBar(progress: OrderProgress) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         LinearProgressIndicator(
-            progress = { fraction },
+            progress = { progress.fraction },
             modifier = Modifier.weight(1f).height(4.dp),
             color = AppColors.Progress,
             trackColor = AppColors.UnreadBackground,

@@ -28,16 +28,4 @@ data class MPickingOrder(
 
     // 待拣选数
     val pendingCount: Int get() = details.count { it.status == EPickingDetailStatus.UNPICKED }
-
-    /**
-     * 根据当前单据的明细状态汇总拣选状态。
-     * 已关闭的单据保持原状，空单据按未拣选处理。
-     */
-    fun toPickingStatus(): EPickingStatus = when {
-        status == EPickingStatus.CLOSED -> EPickingStatus.CLOSED
-        details.isEmpty() -> EPickingStatus.UNPICKED
-        details.all { it.status == EPickingDetailStatus.PICKED } -> EPickingStatus.PICKED
-        details.any { it.status == EPickingDetailStatus.PICKED } -> EPickingStatus.PARTIALLY_PICKED
-        else -> EPickingStatus.UNPICKED
-    }
 }

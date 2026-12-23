@@ -20,28 +20,26 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
-import com.hxb.myandroidapp_1021.core.ui.common.ToolInfoRow
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
-import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
-import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButtons
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.ToolsInfoList
-import com.hxb.myandroidapp_1021.core.ui.components.ToolsScanList
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
-import com.hxb.myandroidapp_1021.core.ui.components.TopInfo
+import com.hxb.myandroidapp_1021.core.ui.common.enums.ScanTab
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.ScanControlButton
+import com.hxb.myandroidapp_1021.core.ui.common.model.ToolInfoRow
+import com.hxb.myandroidapp_1021.core.ui.common.rememberScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.button.ScanControlButtons
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
+import com.hxb.myandroidapp_1021.core.ui.components.info.TopInfo
 import com.hxb.myandroidapp_1021.core.ui.components.list.ManualPickingList
 import com.hxb.myandroidapp_1021.core.ui.components.list.ScanListViewport
-import com.hxb.myandroidapp_1021.core.ui.components.rememberScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.components.list.ToolsInfoList
+import com.hxb.myandroidapp_1021.core.ui.components.list.ToolsScanList
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
-import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListViewModel
 
 @Composable
 fun PickingScanScreen(
     viewModel: PickingScanViewModel,
-    flowViewModel: PickingListViewModel,
     onBackClick: () -> Unit = {},
     onSubmittedClick: () -> Unit = {},
     onHomeClick: () -> Unit = {},
@@ -99,7 +97,7 @@ fun PickingScanScreen(
     }
 
     if (uiState.showConfirmDrawer) {
-        FormFilter(
+        FilterDrawer(
             error = uiState.submitError,
             title = "本批次拣选共 ${uiState.readList.size} 件",
             confirmText = if (uiState.isSubmitting) "提交中" else "确认本批次拣选",
@@ -110,9 +108,8 @@ fun PickingScanScreen(
             onDismiss = viewModel::dismissConfirmDrawer,
             closeRequest = uiState.submitSucceeded,
             onClosed = {
-                uiState.submittedOrder?.let { order ->
+                if (uiState.submitSucceeded) {
                     viewModel.completeSubmit()
-                    flowViewModel.confirmPicked(order)
                     onSubmittedClick()
                 }
             }
@@ -188,11 +185,11 @@ fun PickingScanContent(
                     ScanControlButtons(
                         isScanning = uiState.isScanning,
                         onScanClick = onRfidScanClick,
-                        scanEnabled = !uiState.isLoading,
+                        scanEnabled = uiState.tools.isNotEmpty(),
                         secondButton = ScanControlButton(
                             "人工拣选",
                             onClick = onManualClick,
-                            enabled = !uiState.isLoading
+                            enabled = uiState.tools.isNotEmpty()
                         ),
                         thirdButton = ScanControlButton(
                             "确认",

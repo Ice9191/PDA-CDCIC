@@ -1,10 +1,10 @@
 package com.hxb.myandroidapp_1021.feature.picking.presentation.scan
 
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 
 /**
- * 单件器具的本次读签状态，独立于后端明细状态。
+ * 单件器具的本次读签状态，独立于后端明细状态
  */
 data class MPickingToolScanItem(
     val lineNo: Int = 0,             // 拣选单行号
@@ -41,7 +41,7 @@ data class MPickingScanUiState(
     val tools: List<MPickingToolScanItem> = emptyList(),    // 本次作业器具
     val showConfirmDrawer: Boolean = false,                 // 是否显示确认抽屉
     val isSubmitting: Boolean = false,                      // 是否正在提交
-    val submittedOrder: MPickingOrder? = null,              // 提交成功后待回写的单据
+    val submittedOrder: MPickingOrder? = null,              // 提交成功后返回的单据
     val submitError: String? = null,                        // 提交错误提示
     val isScanning: Boolean = false,                        // 是否正在盘存
     val notificationMessage: String? = null,                // 提示消息

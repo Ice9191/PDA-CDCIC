@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.otherpicking.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,19 +36,19 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.components.FormFilter
-import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButton
-import com.hxb.myandroidapp_1021.core.ui.components.ScanControlButtons
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.rememberScanFeedback
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.ToolsInfoList
-import com.hxb.myandroidapp_1021.core.ui.components.ToolsScanList
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
-import com.hxb.myandroidapp_1021.core.ui.components.TopInfo
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.ScanTab
-import com.hxb.myandroidapp_1021.core.ui.common.ToolInfoRow
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
+import com.hxb.myandroidapp_1021.core.ui.common.model.ScanControlButton
+import com.hxb.myandroidapp_1021.core.ui.components.button.ScanControlButtons
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.common.rememberScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.list.ToolsInfoList
+import com.hxb.myandroidapp_1021.core.ui.components.list.ToolsScanList
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.info.TopInfo
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.enums.ScanTab
+import com.hxb.myandroidapp_1021.core.ui.common.model.ToolInfoRow
 
 /**
  * 其他拣选扫描页；RFID 扫描、人工拣选与确认抽屉都在本页完成，提交成功后返回列表。
@@ -108,7 +110,7 @@ fun OtherPickingScanScreen(
     }
 
     if (uiState.showConfirmDrawer) {
-        FormFilter(
+        FilterDrawer(
             error = uiState.submitError,
             title = "本批次拣选共 ${uiState.readList.size} 件",
             confirmText = if (uiState.isSubmitting) "提交中" else "确认本批次拣选",
@@ -279,5 +281,17 @@ fun OtherPickingScanContent(
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OtherPickingScanContentPreview() {
+    ToolSystemPdaProjectTheme {
+        OtherPickingScanContent(
+            uiState = OtherPickingScanUiState(),
+            onRfidScanClick = {},
+            onManualClick = {}
+        )
     }
 }

@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.putaway.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -41,13 +43,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
-import com.hxb.myandroidapp_1021.core.ui.components.InputFieldOne
-import com.hxb.myandroidapp_1021.core.ui.components.PagedOrderList
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
+import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
 
@@ -113,7 +115,7 @@ fun PutawayListContent(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    InputFieldOne(
+                    OutlinedInputField(
                         value = uiState.searchQuery,
                         onValueChange = onSearchQueryChange,
                         placeholder = "上架单号 / 入库单号",
@@ -356,5 +358,17 @@ private fun PutawayOrderCard(
         }
 
         HorizontalDivider(thickness = 8.dp, color = pageBg)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PutawayListContentPreview() {
+    ToolSystemPdaProjectTheme {
+        PutawayListContent(
+            uiState = PutawayListUiState(),
+            onSearchQueryChange = {},
+            onRefresh = {}
+        )
     }
 }

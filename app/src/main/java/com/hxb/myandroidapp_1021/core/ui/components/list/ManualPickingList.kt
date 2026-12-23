@@ -20,17 +20,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.hxb.myandroidapp_1021.core.ui.common.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.components.BottomButton
-import com.hxb.myandroidapp_1021.core.ui.components.ConfirmDialog
-import com.hxb.myandroidapp_1021.core.ui.components.ManualScanCard
-import com.hxb.myandroidapp_1021.core.ui.components.OrderList
-import com.hxb.myandroidapp_1021.core.ui.components.ScanTabs
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
+import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
+import com.hxb.myandroidapp_1021.core.ui.components.card.ManualScanCard
+import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
- * 人工拣选列表，按读签状态切换并批量确认选择。
+ * 人工拣选列表，按读签状态切换并批量确认选择
  */
 @Composable
 fun <T> ManualPickingList(
@@ -44,7 +43,7 @@ fun <T> ManualPickingList(
     onConfirmToggleRead: (Set<Int>) -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    // 默认显示未拣选器具。
+    // 默认显示未拣选器具
     var selectedTab by remember { mutableIntStateOf(1) }
     var selectedIds by remember(selectedTab) { mutableStateOf(emptySet<Int>()) }
     var showConfirmDialog by remember { mutableStateOf(false) }

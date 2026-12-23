@@ -24,7 +24,7 @@ data object PutawayConfirm
 data object PickingList
 
 @Serializable
-data object PickingScan
+data class PickingScan(val orderNo: String)
 
 @Serializable
 data object ReturnList

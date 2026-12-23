@@ -37,72 +37,44 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
     @Binds
-    abstract fun bindRfidScanner(
-        scanner: RfidScannerImpl
-    ): RfidScanner
+    abstract fun bindRfidScanner(scanner: RfidScannerImpl): RfidScanner
 
     @Binds
-    abstract fun bindDashboardRepository(
-        repository: DashboardRepositoryImpl
-    ): DashboardRepository
+    abstract fun bindDashboardRepository(repository: DashboardRepositoryImpl): DashboardRepository
 
     @Binds
-    abstract fun bindLoginRepository(
-        repository: LoginRepositoryImpl
-    ): LoginRepository
+    abstract fun bindLoginRepository(repository: LoginRepositoryImpl): LoginRepository
 
     @Binds
-    abstract fun bindOtherPickingRepository(
-        repository: MockOtherPickingRepository
-    ): OtherPickingRepository
+    abstract fun bindOtherPickingRepository(repository: MockOtherPickingRepository): OtherPickingRepository
 
     @Binds
-    abstract fun bindOtherPutawayRepository(
-        repository: MockOtherPutawayRepository
-    ): OtherPutawayRepository
+    abstract fun bindOtherPutawayRepository(repository: MockOtherPutawayRepository): OtherPutawayRepository
 
     @Binds
-    abstract fun bindOverdueAlertRepository(
-        repository: OverdueAlertRepositoryImpl
-    ): OverdueAlertRepository
+    abstract fun bindOverdueAlertRepository(repository: OverdueAlertRepositoryImpl): OverdueAlertRepository
 
     @Binds
-    abstract fun bindPickingRepository(
-        repository: PickingRepositoryImpl
-    ): PickingRepository
+    abstract fun bindPickingRepository(repository: PickingRepositoryImpl): PickingRepository
 
     @Binds
-    abstract fun bindPutawayRepository(
-        repository: PutawayRepositoryImpl
-    ): PutawayRepository
+    abstract fun bindPutawayRepository(repository: PutawayRepositoryImpl): PutawayRepository
 
     @Binds
-    abstract fun bindReturnRepository(
-        repository: MockReturnRepository
-    ): ReturnRepository
+    abstract fun bindReturnRepository(repository: MockReturnRepository): ReturnRepository
 
     @Binds
-    abstract fun bindScanConfigRepository(
-        repository: ScanConfigRepositoryImpl
-    ): ScanConfigRepository
+    abstract fun bindScanConfigRepository(repository: ScanConfigRepositoryImpl): ScanConfigRepository
 
     @Binds
-    abstract fun bindServerConfigRepository(
-        repository: ServerConfigRepositoryImpl
-    ): ServerConfigRepository
+    abstract fun bindServerConfigRepository(repository: ServerConfigRepositoryImpl): ServerConfigRepository
 
     @Binds
-    abstract fun bindStockDetailRepository(
-        repository: StockDetailRepositoryImpl
-    ): StockDetailRepository
+    abstract fun bindStockDetailRepository(repository: StockDetailRepositoryImpl): StockDetailRepository
 
     @Binds
-    abstract fun bindTempBorrowRepository(
-        repository: MockTempBorrowRepository
-    ): TempBorrowRepository
+    abstract fun bindTempBorrowRepository(repository: MockTempBorrowRepository): TempBorrowRepository
 
     @Binds
-    abstract fun bindTempReturnRepository(
-        repository: MockTempReturnRepository
-    ): TempReturnRepository
+    abstract fun bindTempReturnRepository(repository: MockTempReturnRepository): TempReturnRepository
 }

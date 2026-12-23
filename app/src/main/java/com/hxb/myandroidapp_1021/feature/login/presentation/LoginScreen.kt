@@ -1,5 +1,7 @@
 package com.hxb.myandroidapp_1021.feature.login.presentation
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import android.text.InputType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -58,9 +60,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.R
 import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
-import com.hxb.myandroidapp_1021.core.ui.components.TextFieldRemain
-import com.hxb.myandroidapp_1021.core.ui.components.ToastNotification
-import com.hxb.myandroidapp_1021.core.ui.components.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.input.KeyboardPreservingTextField
+import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -194,7 +196,7 @@ fun LoginContent(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 24.dp)
                         ) {
-                            TextFieldRemain(
+                            KeyboardPreservingTextField(
                                 value = uiState.username,
                                 onValueChange = onUsernameChange,
                                 modifier = Modifier.fillMaxWidth(),
@@ -229,7 +231,7 @@ fun LoginContent(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            TextFieldRemain(
+                            KeyboardPreservingTextField(
                                 value = uiState.password,
                                 onValueChange = onPasswordChange,
                                 modifier = Modifier.fillMaxWidth(),
@@ -352,6 +354,22 @@ private fun LoginBackground(modifier: Modifier = Modifier) {
             start = Offset(0f, leftY),
             end = Offset(w, rightY),
             strokeWidth = 1.dp.toPx()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LoginContentPreview() {
+    ToolSystemPdaProjectTheme {
+        LoginContent(
+            uiState = LoginUiState(),
+            onUsernameChange = {},
+            onPasswordChange = {},
+            onTogglePasswordVisible = {},
+            onNotificationDismiss = {},
+            onLoginClick = {},
+            onSettingsClick = {}
         )
     }
 }
