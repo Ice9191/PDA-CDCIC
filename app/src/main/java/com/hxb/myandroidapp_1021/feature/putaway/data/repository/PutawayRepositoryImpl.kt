@@ -3,26 +3,27 @@ package com.hxb.myandroidapp_1021.feature.putaway.data.repository
 import com.hxb.myandroidapp_1021.core.network.HttpClient
 import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
-import com.hxb.myandroidapp_1021.feature.dashboard.data.remote.DashboardApi
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MDPutawayConfirmResult
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MDPutawayDetail
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MDPutawayOrder
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MRPutawayConfirm
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MRPutawayConfirmItem
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MRPutawayDetailQuery
+import com.hxb.myandroidapp_1021.feature.putaway.data.model.MRPutawayQuery
 import com.hxb.myandroidapp_1021.feature.putaway.data.remote.PutawayApi
-import com.hxb.myandroidapp_1021.feature.putaway.data.remote.PutawayDetailDto
-import com.hxb.myandroidapp_1021.feature.putaway.data.remote.PutawayDetailQueryRequest
-import com.hxb.myandroidapp_1021.feature.putaway.data.remote.PutawayOrderDto
-import com.hxb.myandroidapp_1021.feature.putaway.data.remote.PutawayQueryRequest
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetail
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetailStatus
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayLocation
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderPage
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrderStatus
-import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayRequest
+import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayDetailStatus
+import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayOrderStatus
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayConfirmResult
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayDetail
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayOrder
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayOrderPage
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
 import javax.inject.Inject
 
 private const val DETAIL_PAGE_SIZE = 100
 
 /**
- * 上架单网络数据源：列表与明细查询接正式接口，操作人复用用户信息接口，其余未定稿接口待后端确认后接入。
+ * 上架单列表、明细查询与批量确认
  */
 class PutawayRepositoryImpl @Inject constructor(
     private val httpClient: HttpClient
@@ -31,9 +32,9 @@ class PutawayRepositoryImpl @Inject constructor(
         pageNo: Int,
         pageSize: Int,
         keyword: String,
-        status: PutawayOrderStatus?
-    ): PutawayOrderPage {
-        val request = PutawayQueryRequest(
+        status: EPutawayOrderStatus?
+    ): MPutawayOrderPage {
+        val request = MRPutawayQuery(
             keyword = keyword.trim().takeIf { it.isNotEmpty() },
             status = status?.label,
             pageNo = pageNo,
@@ -42,7 +43,7 @@ class PutawayRepositoryImpl @Inject constructor(
         val api = httpClient.retrofit.create(PutawayApi::class.java)
         val res = httpClient.request(api.queryOrders(request), expectedStatus = 200)
             ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        return PutawayOrderPage(
+        return MPutawayOrderPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,
             pageSize = res.pageSize,
@@ -50,12 +51,12 @@ class PutawayRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun loadOrderDetails(orderNo: String): List<PutawayDetail> {
+    override suspend fun loadOrderDetails(orderNo: String): List<MPutawayDetail> {
         val api = httpClient.retrofit.create(PutawayApi::class.java)
-        val collected = mutableListOf<PutawayDetail>()
+        val collected = mutableListOf<MPutawayDetail>()
         var pageNo = 1
         while (true) {
-            val request = PutawayDetailQueryRequest(
+            val request = MRPutawayDetailQuery(
                 orderNo = orderNo,
                 pageNo = pageNo,
                 pageSize = DETAIL_PAGE_SIZE
@@ -70,23 +71,38 @@ class PutawayRepositoryImpl @Inject constructor(
         return collected
     }
 
-    override suspend fun loadOperator(): String {
-        val api = httpClient.retrofit.create(DashboardApi::class.java)
-        val res = httpClient.request(api.getUserInfo(), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        return res.userName
+    override suspend fun confirmPutaway(
+        orderNo: String,
+        location: String,
+        details: List<MPutawayDetail>
+    ): List<MPutawayConfirmResult> {
+        val request = MRPutawayConfirm(
+            orderNo = orderNo,
+            location = location,
+            items = details.map { MRPutawayConfirmItem(lineNo = it.lineNo, rfid = it.rfid) }
+        )
+        val api = httpClient.retrofit.create(PutawayApi::class.java)
+        val lineNos = details.map { it.lineNo }.toSet()
+        val res = httpClient.request(api.confirmPutaway(request), expectedStatus = 200) { data ->
+            // 先核对完整批次，防止错单、重复行或漏行导致误删已读明细
+            if (data == null || data.orderNo != orderNo ||
+                data.results.size != lineNos.size ||
+                data.results.map { it.lineNo }.toSet() != lineNos ||
+                data.results.any { !it.success && it.message.isNullOrBlank() }
+            ) {
+                throw NetworkException(NetworkError.INVALID_RESPONSE)
+            }
+        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        return res.results.map { it.toDomain() }
     }
 
-    // TODO: 字段未确定：货位校验、EPC 映射及上架确认提交接口待与后端定稿后接入真实请求。
-    override suspend fun validateLocation(code: String): PutawayLocation? = null
+    private fun MDPutawayConfirmResult.toDomain() = MPutawayConfirmResult(
+        lineNo = lineNo,
+        success = success,
+        message = message
+    )
 
-    override suspend fun findRfidByEpc(epc: String): String? = null
-
-    override suspend fun confirmPutaway(request: PutawayRequest): Boolean {
-        throw IllegalStateException("上架确认提交接口尚未接入")
-    }
-
-    private fun PutawayOrderDto.toDomain(): PutawayOrder = PutawayOrder(
+    private fun MDPutawayOrder.toDomain(): MPutawayOrder = MPutawayOrder(
         inboundOrderNo = inboundOrderNo,
         orderNo = orderNo,
         status = status.toOrderStatus(),
@@ -97,7 +113,7 @@ class PutawayRepositoryImpl @Inject constructor(
         totalCount = totalCount
     )
 
-    private fun PutawayDetailDto.toDomain(): PutawayDetail = PutawayDetail(
+    private fun MDPutawayDetail.toDomain(): MPutawayDetail = MPutawayDetail(
         orderNo = orderNo,
         inboundLineNo = inboundLineNo,
         lineNo = lineNo,
@@ -110,11 +126,11 @@ class PutawayRepositoryImpl @Inject constructor(
         warehouse = warehouse
     )
 
-    private fun String.toOrderStatus(): PutawayOrderStatus =
-        PutawayOrderStatus.entries.firstOrNull { it.label == this }
+    private fun String.toOrderStatus(): EPutawayOrderStatus =
+        EPutawayOrderStatus.entries.firstOrNull { it.label == this }
             ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
 
-    private fun String.toDetailStatus(): PutawayDetailStatus =
-        PutawayDetailStatus.entries.firstOrNull { it.label == this }
+    private fun String.toDetailStatus(): EPutawayDetailStatus =
+        EPutawayDetailStatus.entries.firstOrNull { it.label == this }
             ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
 }

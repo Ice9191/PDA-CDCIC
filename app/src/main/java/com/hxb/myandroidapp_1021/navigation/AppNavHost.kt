@@ -49,9 +49,9 @@ import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListSc
 import com.hxb.myandroidapp_1021.feature.picking.presentation.list.PickingListViewModel
 import com.hxb.myandroidapp_1021.feature.picking.presentation.scan.PickingScanScreen
 import com.hxb.myandroidapp_1021.feature.picking.presentation.scan.PickingScanViewModel
-import com.hxb.myandroidapp_1021.feature.putaway.presentation.PutawayConfirmScreen
-import com.hxb.myandroidapp_1021.feature.putaway.presentation.PutawayListScreen
-import com.hxb.myandroidapp_1021.feature.putaway.presentation.PutawayListViewModel
+import com.hxb.myandroidapp_1021.feature.putaway.presentation.confirm.PutawayConfirmScreen
+import com.hxb.myandroidapp_1021.feature.putaway.presentation.list.PutawayListScreen
+import com.hxb.myandroidapp_1021.feature.putaway.presentation.list.PutawayListViewModel
 import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnListScreen
 import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnListViewModel
 import com.hxb.myandroidapp_1021.feature.returns.presentation.ReturnScanScreen
@@ -246,13 +246,18 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
         }
         // 上架
         composable<PutawayList> { entry ->
-            val flowViewModel = hiltViewModel<PutawayListViewModel>(entry)
+            val viewModel = hiltViewModel<PutawayListViewModel>(entry)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (entry.savedStateHandle.remove<Boolean>("putawaySubmitted") == true) {
+                    viewModel.onPutawaySubmitted()
+                }
+            }
             PutawayListScreen(
-                flowViewModel = flowViewModel,
+                viewModel = viewModel,
                 onBackClick = safeBack(entry),
-                onStartPutawayClick = {
+                onStartPutawayClick = { orderNo ->
                     navController.runFrom(entry) {
-                        navController.navigate(PutawayConfirm) { launchSingleTop = true }
+                        navController.navigate(PutawayConfirm(orderNo)) { launchSingleTop = true }
                     }
                 }
             )
@@ -260,7 +265,9 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
         composable<PutawayConfirm> { entry ->
             val listEntry = remember(entry) { navController.getBackStackEntry<PutawayList>() }
             PutawayConfirmScreen(
-                flowViewModel = hiltViewModel<PutawayListViewModel>(listEntry),
+                onSubmitted = {
+                    listEntry.savedStateHandle["putawaySubmitted"] = true
+                },
                 onBackClick = safeBack(entry),
                 onHomeClick = backToDashboard(entry),
                 onScanConfigClick = openScanConfig(entry)
