@@ -76,7 +76,9 @@ private fun PutawayListContent(
             )
         }
     ) { paddingValues ->
-        Box(Modifier.fillMaxSize().padding(paddingValues)) {
+        Box(Modifier
+            .fillMaxSize()
+            .padding(paddingValues)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 OutlinedInputField(
                     value = uiState.searchQuery,
@@ -85,7 +87,6 @@ private fun PutawayListContent(
                     showClearButton = true,
                     onClear = onClearSearchQuery
                 )
-
 
                 OrderFilterRow(
                     filterOptions = EPutawayFilter.entries.map { it.label },
@@ -105,7 +106,9 @@ private fun PutawayListContent(
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,
-                    modifier = Modifier.fillMaxWidth().weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
                 ) { order ->
                     OrderCard(
                         title = order.orderNo,
@@ -116,7 +119,11 @@ private fun PutawayListContent(
                             DisplayField("上架人", order.operator.ifBlank { "-" }),
                             DisplayField("上架时间", order.putawayTime.ifBlank { "-" })
                         ),
-                        progress = OrderProgress("上架进度", order.completedCount, order.totalCount),
+                        progress = OrderProgress(
+                            "上架进度",
+                            order.completedCount,
+                            order.totalCount
+                        ),
                         actionText = "开始上架",
                         onAction = {
                             clearFocus()
