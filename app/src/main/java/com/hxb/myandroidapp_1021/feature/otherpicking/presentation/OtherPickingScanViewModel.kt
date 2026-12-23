@@ -9,6 +9,7 @@ import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.OtherPickingC
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.OtherPickingOrder
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.PickingDetailStatus
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.repository.OtherPickingRepository
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,8 @@ import javax.inject.Inject
 class OtherPickingScanViewModel @Inject constructor(
     private val otherPickingRepository: OtherPickingRepository,
     rfidScanner: RfidScanner,
-    rfidScanSound: RfidScanSound
+    rfidScanSound: RfidScanSound,
+    scanConfigRepository: ScanConfigRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OtherPickingScanUiState())
@@ -38,6 +40,7 @@ class OtherPickingScanViewModel @Inject constructor(
         scope = viewModelScope,
         rfidScanner = rfidScanner,
         rfidScanSound = rfidScanSound,
+        scanConfigRepository = scanConfigRepository,
         findRfidByEpc = otherPickingRepository::findRfidByEpc,
         onRfidMatched = ::markScannedRfid,
         canStartRfidScan = {
@@ -103,7 +106,13 @@ class OtherPickingScanViewModel @Inject constructor(
         stopRfidScan()
         val state = _uiState.value
         if (state.isSubmitting || state.submitSucceeded || state.readList.isEmpty()) return
-        _uiState.update { it.copy(showConfirmDrawer = true, submitSucceeded = false, submitError = null) }
+        _uiState.update {
+            it.copy(
+                showConfirmDrawer = true,
+                submitSucceeded = false,
+                submitError = null
+            )
+        }
     }
 
     fun dismissConfirmDrawer() {

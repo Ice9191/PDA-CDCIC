@@ -27,6 +27,11 @@ data class MScanConfig(
     val epcPattern: String,              // 十六进制匹配内容
     val epcLength: Int?                  // EPC字符数，空表示不限
 ) {
+    // 当前配置是否使用按住读取模式
+    val isHoldMode: Boolean
+        get() = readMode == EScanConfigReadMode.CONTINUOUS &&
+                trigger == EScanConfigTriggerMode.HOLD
+
     companion object {
         val DEFAULT = MScanConfig(
             power = 22,

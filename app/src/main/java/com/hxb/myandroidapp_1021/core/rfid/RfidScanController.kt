@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
 import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -18,6 +19,7 @@ class RfidScanController(
     private val scope: CoroutineScope,
     private val rfidScanner: RfidScanner,
     private val rfidScanSound: RfidScanSound,
+    private val scanConfigRepository: ScanConfigRepository,
     private val findRfidByEpc: suspend (String) -> String?,
     private val onRfidMatched: (String) -> Boolean,
     private val canStartRfidScan: () -> Boolean,
@@ -88,23 +90,46 @@ class RfidScanController(
     }
 
     /**
-     * 监听东集实体扫描键；默认按 RFID 键切换盘存，业务方可按页面状态自定义按键分流
+     * 根据读取配置处理 RFID 实体按键，条码按键由业务页面处理
      */
     fun startScanKeyListener(
-        onInput: (ScanInput) -> Unit = { input ->
-            if (input == ScanInput.RFID) toggleRfidScan()
-        }
+        onBarcodeKey: () -> Unit = {}
     ) {
         val previousListener = keyListenerJob
         if (previousListener?.isActive == true) return
         keyListenerJob = scope.launch {
             previousListener?.join()
+            var holdScanJob: Job? = null
             try {
-                rfidScanner.scanKeyInput().collect { input -> onInput(input) }
+                val config = scanConfigRepository.loadConfig()
+                rfidScanner.scanKeyInput().collect { input ->
+                    when (input) {
+                        ScanInput.RFID -> {
+                            if (config.isHoldMode) {
+                                if (holdScanJob?.isActive != true) {
+                                    holdScanJob = startRfidScan()
+                                }
+                            } else {
+                                toggleRfidScan()
+                            }
+                        }
+
+                        ScanInput.RFID_UP -> {
+                            holdScanJob?.cancelAndJoin()
+                            holdScanJob = null
+                        }
+
+                        ScanInput.BARCODE -> {
+                            onBarcodeKey()
+                        }
+                    }
+                }
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {
                 onError(failure.message ?: "无法连接实体扫描键")
+            } finally {
+                holdScanJob?.cancel()
             }
         }
     }
@@ -131,9 +156,9 @@ class RfidScanController(
     /**
      * 启动盘存：外部前置条件不满足或上一笔盘存/光学扫码尚未清理完成时不启动
      */
-    private fun startRfidScan() {
-        if (!canStartRfidScan()) return
-        if (isRfidScanBusy || isBarcodeScanBusy) return
+    private fun startRfidScan(): Job? {
+        if (!canStartRfidScan()) return null
+        if (isRfidScanBusy || isBarcodeScanBusy) return null
         onScanningChanged(true)
         // UNDISPATCHED：任务创建后立即进入 try，即使马上被取消也一定会执行 finally 清理
         rfidScanJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -148,6 +173,7 @@ class RfidScanController(
                 onScanningChanged(false)
             }
         }
+        return rfidScanJob
     }
 
     // 即使任务已取消也要等待读头释放，清理完成后才能恢复空闲状态

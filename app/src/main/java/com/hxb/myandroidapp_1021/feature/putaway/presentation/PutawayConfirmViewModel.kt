@@ -12,6 +12,7 @@ import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayDetail
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayOrder
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.PutawayRequest
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -31,7 +32,8 @@ class PutawayConfirmViewModel @Inject constructor(
     private val putawayRepository: PutawayRepository,
     private val rfidScanner: RfidScanner,
     private val barcodeScanner: BarcodeScanner,
-    private val rfidScanSound: RfidScanSound
+    private val rfidScanSound: RfidScanSound,
+    private val scanConfigRepository: ScanConfigRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PutawayConfirmUiState())
     val uiState: StateFlow<PutawayConfirmUiState> = _uiState.asStateFlow()
@@ -151,23 +153,46 @@ class PutawayConfirmViewModel @Inject constructor(
                 }
             }
             try {
+                val config = scanConfigRepository.loadConfig()
                 var activeInput: ScanInput? = null
                 rfidScanner.scanKeyInput().collect { input ->
                     val previousScan = scanJob
-                    // 启动中的任务也算一次盘存。第二次按键先取消并等待读头停止。
-                    val stopInventory =
-                        input == ScanInput.RFID && activeInput == input && previousScan?.isActive == true
-                    previousScan?.cancelAndJoin()
-                    if (stopInventory) {
-                        scanJob = null
-                        activeInput = null
-                        return@collect
-                    }
-                    activeInput = input
-                    scanJob = this@launch.launch {
-                        when (input) {
-                            ScanInput.RFID -> scanInventory { soundRequests.trySend(Unit) }
-                            ScanInput.BARCODE -> scanLocation(onPutawayConfirmed)
+                    when (input) {
+                        ScanInput.RFID -> {
+                            val isInventoryActive =
+                                activeInput == ScanInput.RFID && previousScan?.isActive == true
+                            // 按住读取期间忽略重复的按下事件
+                            if (config.isHoldMode && isInventoryActive) {
+                                return@collect
+                            }
+                            previousScan?.cancelAndJoin()
+                            // 按键切换模式下再次按下时停止盘存
+                            if (isInventoryActive) {
+                                scanJob = null
+                                activeInput = null
+                                return@collect
+                            }
+                            activeInput = input
+                            scanJob = this@launch.launch {
+                                scanInventory { soundRequests.trySend(Unit) }
+                            }
+                        }
+
+                        ScanInput.RFID_UP -> {
+                            if (!config.isHoldMode || activeInput != ScanInput.RFID) {
+                                return@collect
+                            }
+                            previousScan?.cancelAndJoin()
+                            scanJob = null
+                            activeInput = null
+                        }
+
+                        ScanInput.BARCODE -> {
+                            previousScan?.cancelAndJoin()
+                            activeInput = input
+                            scanJob = this@launch.launch {
+                                scanLocation(onPutawayConfirmed)
+                            }
                         }
                     }
                 }

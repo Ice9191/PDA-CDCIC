@@ -16,6 +16,7 @@ import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
 import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.MatchPickingRfidUseCase
 import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.SubmitPickingUseCase
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.hxb.myandroidapp_1021.navigation.PickingScan
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,8 @@ class PickingScanViewModel @Inject constructor(
     private val pickingRepository: PickingRepository,
     private val submitPickingUseCase: SubmitPickingUseCase,
     private val rfidScanner: RfidScanner,
-    private val rfidScanSound: RfidScanSound
+    private val rfidScanSound: RfidScanSound,
+    scanConfigRepository: ScanConfigRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MPickingScanUiState(isLoading = true))
     val uiState: StateFlow<MPickingScanUiState> = _uiState.asStateFlow()
@@ -44,6 +46,7 @@ class PickingScanViewModel @Inject constructor(
         scope = viewModelScope,
         rfidScanner = rfidScanner,
         rfidScanSound = rfidScanSound,
+        scanConfigRepository = scanConfigRepository,
         findRfidByEpc = pickingRepository::findRfidByEpc,
         onRfidMatched = ::markScannedRfid,
         canStartRfidScan = {

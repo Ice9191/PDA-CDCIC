@@ -5,13 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
-import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayBatchConfirmRequest
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayConfirmRequest
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.OtherPutawayOrder
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.PutawayDetailStatus
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.repository.OtherPutawayRepository
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +32,8 @@ class OtherPutawayScanViewModel @Inject constructor(
     private val otherPutawayRepository: OtherPutawayRepository,
     rfidScanner: RfidScanner,
     private val barcodeScanner: BarcodeScanner,
-    rfidScanSound: RfidScanSound
+    rfidScanSound: RfidScanSound,
+    scanConfigRepository: ScanConfigRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OtherPutawayScanUiState())
@@ -43,6 +44,7 @@ class OtherPutawayScanViewModel @Inject constructor(
         scope = viewModelScope,
         rfidScanner = rfidScanner,
         rfidScanSound = rfidScanSound,
+        scanConfigRepository = scanConfigRepository,
         findRfidByEpc = otherPutawayRepository::findRfidByEpc,
         onRfidMatched = ::markScannedRfid,
         canStartRfidScan = {
@@ -299,13 +301,9 @@ class OtherPutawayScanViewModel @Inject constructor(
      * 监听东集实体扫描键，按当前抽屉/弹窗状态分流 RFID 与条码输入。
      */
     fun startScanKeyListener() {
-        rfidScanController.startScanKeyListener { input ->
-            if (_uiState.value.isLocationConfirmOpen) {
-                if (input == ScanInput.BARCODE) startDraftLocationScan()
-            } else if (input == ScanInput.RFID) {
-                rfidScanController.toggleRfidScan()
-            }
-        }
+        rfidScanController.startScanKeyListener(
+            onBarcodeKey = ::startDraftLocationScan
+        )
     }
 
     /**

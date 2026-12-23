@@ -38,7 +38,10 @@ object RfidScanKeyListener {
                 keyCode: Int
             ) {
                 synchronized(heldKeys) {
-                    heldKeys.remove(keyCode)
+                    if (!heldKeys.remove(keyCode)) return
+                    if (keyCode == RFID_KEY_CODE || keyCode == TRIGGER_KEY_CODE) {
+                        trySend(ScanInput.RFID_UP)
+                    }
                 }
             }
         }
