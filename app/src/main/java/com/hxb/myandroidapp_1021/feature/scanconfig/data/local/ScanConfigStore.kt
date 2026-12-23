@@ -7,18 +7,18 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.EpcMatch
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.EpcPolicy
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanConfigModel
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.TriggerMode
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigEpcMatch
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigEpcPolicy
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigReadMode
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigSession
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigTarget
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigTriggerMode
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.MScanConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.first
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 // RFID 读取设置
 private val POWER = intPreferencesKey("power")
@@ -54,7 +54,7 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
         File(context.noBackupFilesDir, "scan_config.preferences_pb")
     }
 
-    suspend fun save(config: ScanConfigModel) {
+    suspend fun save(config: MScanConfig) {
         dataStore.edit { prefs ->
             // RFID 读取设置
             prefs[POWER] = config.power
@@ -96,23 +96,23 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
         }
     }
 
-    suspend fun read(): ScanConfigModel {
+    suspend fun read(): MScanConfig {
         val prefs = dataStore.data.first()
-        val defaults = ScanConfigModel()
+        val defaults = MScanConfig.DEFAULT
 
-        return ScanConfigModel(
+        return MScanConfig(
             power = prefs[POWER] ?: defaults.power,
-            session = ScanSession.entries.firstOrNull {
+            session = EScanConfigSession.entries.firstOrNull {
                 it.name == prefs[SESSION]
             } ?: defaults.session,
-            target = ScanTarget.entries.firstOrNull {
+            target = EScanConfigTarget.entries.firstOrNull {
                 it.name == prefs[TARGET]
             } ?: defaults.target,
-            readMode = ReadMode.entries.firstOrNull {
+            readMode = EScanConfigReadMode.entries.firstOrNull {
                 it.name == prefs[READ_MODE]
             } ?: defaults.readMode,
             singleReadTimeoutMs = prefs[SINGLE_READ_TIMEOUT_MS] ?: defaults.singleReadTimeoutMs,
-            trigger = TriggerMode.entries.firstOrNull {
+            trigger = EScanConfigTriggerMode.entries.firstOrNull {
                 it.name == prefs[TRIGGER]
             } ?: defaults.trigger,
             durationMs = prefs[DURATION_MS],
@@ -123,10 +123,10 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
             minCount = prefs[MIN_COUNT] ?: defaults.minCount,
             countWindowMs = prefs[COUNT_WINDOW_MS] ?: defaults.countWindowMs,
             epcEnabled = prefs[EPC_ENABLED] ?: defaults.epcEnabled,
-            epcPolicy = EpcPolicy.entries.firstOrNull {
+            epcPolicy = EScanConfigEpcPolicy.entries.firstOrNull {
                 it.name == prefs[EPC_POLICY]
             } ?: defaults.epcPolicy,
-            epcMatch = EpcMatch.entries.firstOrNull {
+            epcMatch = EScanConfigEpcMatch.entries.firstOrNull {
                 it.name == prefs[EPC_MATCH]
             } ?: defaults.epcMatch,
             epcPattern = prefs[EPC_PATTERN] ?: defaults.epcPattern,

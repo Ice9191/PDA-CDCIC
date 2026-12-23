@@ -2,10 +2,10 @@ package com.hxb.myandroidapp_1021.core.rfid
 
 import android.util.Log
 import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ReadMode
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanConfigModel
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanSession
-import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.ScanTarget
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigReadMode
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.MScanConfig
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigSession
+import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.seuic.uhf.UHFService
 import kotlinx.coroutines.CancellationException
@@ -62,15 +62,15 @@ class RfidScannerImpl @Inject constructor(
             val config = scanConfigRepository.loadConfig()
 
             when (config.readMode) {
-                ReadMode.SINGLE -> scanSingle(config, onMatch, onInventoryChanged)
-                ReadMode.CONTINUOUS -> scanContinuously(config, onMatch, onInventoryChanged)
+                EScanConfigReadMode.SINGLE -> scanSingle(config, onMatch, onInventoryChanged)
+                EScanConfigReadMode.CONTINUOUS -> scanContinuously(config, onMatch, onInventoryChanged)
             }
         }
     }
 
     // 单次扫描只在业务匹配成功后提前结束，未匹配的标签不影响计时
     private suspend fun scanSingle(
-        config: ScanConfigModel,
+        config: MScanConfig,
         onMatch: suspend (String) -> Boolean,
         onInventoryChanged: (Boolean) -> Unit
     ): Unit = coroutineScope {
@@ -96,7 +96,7 @@ class RfidScannerImpl @Inject constructor(
 
     // 限时结束时只取消盘存子任务，调用方正常返回
     private suspend fun scanContinuously(
-        config: ScanConfigModel,
+        config: MScanConfig,
         onMatch: suspend (String) -> Boolean,
         onInventoryChanged: (Boolean) -> Unit
     ): Unit = coroutineScope {
@@ -119,7 +119,7 @@ class RfidScannerImpl @Inject constructor(
     }
 
     private fun inventoryEpcs(
-        config: ScanConfigModel,
+        config: MScanConfig,
         onInventoryChanged: (Boolean) -> Unit
     ): Flow<String> = flow {
         val reader = openReader()
@@ -161,7 +161,7 @@ class RfidScannerImpl @Inject constructor(
 
     private fun configureReader(
         reader: UHFService,
-        config: ScanConfigModel
+        config: MScanConfig
     ) {
         configurePower(reader, config.power)
         configureInventoryParameters(reader, config.session, config.target)
@@ -183,21 +183,21 @@ class RfidScannerImpl @Inject constructor(
 
     private fun configureInventoryParameters(
         reader: UHFService,
-        session: ScanSession,
-        target: ScanTarget
+        session: EScanConfigSession,
+        target: EScanConfigTarget
     ) {
         val sessionValue = when (session) {
-            ScanSession.S0 -> 0
-            ScanSession.S1 -> 1
-            ScanSession.S2 -> 2
-            ScanSession.S3 -> 3
+            EScanConfigSession.S0 -> 0
+            EScanConfigSession.S1 -> 1
+            EScanConfigSession.S2 -> 2
+            EScanConfigSession.S3 -> 3
         }
         check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION, sessionValue)) {
             "无法设置 RFID 会话机制为 ${session.name}"
         }
         val targetValue = when (target) {
-            ScanTarget.A -> 0
-            ScanTarget.B -> 1
+            EScanConfigTarget.A -> 0
+            EScanConfigTarget.B -> 1
         }
         check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION_TARGET, targetValue)) {
             "无法设置 RFID 翻转状态为 ${target.name}"
