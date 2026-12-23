@@ -129,19 +129,24 @@ private fun ScanConfigContent(
         },
         bottomBar = {
             Row(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 BottomButton(
                     text = "恢复默认设置",
                     onClick = onRestoreDefaults,
                     enabled = uiState.canSave,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    horizontalPadding = 0.dp
                 )
                 BottomButton(
                     text = "保存配置",
                     onClick = onSaveClick,
                     enabled = uiState.canSave,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    horizontalPadding = 0.dp
                 )
             }
         }

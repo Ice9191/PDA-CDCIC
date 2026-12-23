@@ -23,14 +23,25 @@ object RfidScanKeyListener {
             throw IllegalStateException("当前设备不支持东集实体扫描键", failure)
         }
         val heldKeys = mutableSetOf<Int>()
+
+        // 判断是否仍有 RFID 实体按键处于按下状态
+        fun isRfidKeyHeld(): Boolean {
+            return RFID_KEY_CODE in heldKeys || TRIGGER_KEY_CODE in heldKeys
+        }
+
         val callback = object : IKeyEventCallback.Stub() {
             override fun onKeyDown(
                 keyCode: Int
             ) {
                 if (keyCode !in SCAN_KEY_CODES) return
                 synchronized(heldKeys) {
+                    val wasRfidHeld = isRfidKeyHeld()
                     if (!heldKeys.add(keyCode)) return
-                    trySend(if (keyCode == BARCODE_KEY_CODE) ScanInput.BARCODE else ScanInput.RFID)
+                    if (keyCode == BARCODE_KEY_CODE) {
+                        trySend(ScanInput.BARCODE)
+                    } else if (!wasRfidHeld) {
+                        trySend(ScanInput.RFID)
+                    }
                 }
             }
 
@@ -39,7 +50,7 @@ object RfidScanKeyListener {
             ) {
                 synchronized(heldKeys) {
                     if (!heldKeys.remove(keyCode)) return
-                    if (keyCode == RFID_KEY_CODE || keyCode == TRIGGER_KEY_CODE) {
+                    if (keyCode != BARCODE_KEY_CODE && !isRfidKeyHeld()) {
                         trySend(ScanInput.RFID_UP)
                     }
                 }
