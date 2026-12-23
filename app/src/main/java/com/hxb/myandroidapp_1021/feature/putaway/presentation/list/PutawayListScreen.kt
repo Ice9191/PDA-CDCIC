@@ -76,9 +76,11 @@ private fun PutawayListContent(
             )
         }
     ) { paddingValues ->
-        Box(Modifier
-            .fillMaxSize()
-            .padding(paddingValues)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 OutlinedInputField(
                     value = uiState.searchQuery,
