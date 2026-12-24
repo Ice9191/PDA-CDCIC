@@ -57,7 +57,6 @@ fun AppNavHost(loginState: Flow<LoginState>, onInputLockChanged: (Boolean) -> Un
     var pendingLoginMessage by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(navController, isSignedIn, state.message) {
         if (isSignedIn) {
-            // 登录成功回到首页并清空登录页，返回键不会回到登录。
             if (navController.currentDestination?.hasRoute<Login>() == true) {
                 navController.navigate(Dashboard) {
                     popUpTo<Login> { inclusive = true }
