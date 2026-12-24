@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
-import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
+import com.hxb.myandroidapp_1021.core.ui.components.input.InputFocusDismissal
+import com.hxb.myandroidapp_1021.core.ui.components.window.OverlayWindow
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
@@ -47,66 +47,66 @@ fun ConfirmDialog(
     dialogPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable () -> Unit
 ) {
-    if (LocalNavigationInputLocked.current) return
-
-    BasicAlertDialog(
-        onDismissRequest = { if (dismissEnabled) onDismiss() },
-        modifier = modifier.wrapContentHeight()
-    ) {
-        InputFocusDismissal {
-            Surface(
-                shape = RectangleShape,
-                color = Color.White,
-                tonalElevation = 0.dp
-            ) {
-                Column(modifier = Modifier.padding(dialogPadding)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
-                    ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
-                        CompositionLocalProvider(
-                            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
-                        ) {
-                            Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                                content()
+    OverlayWindow {
+        BasicAlertDialog(
+            onDismissRequest = { if (dismissEnabled) onDismiss() },
+            modifier = modifier.wrapContentHeight()
+        ) {
+            InputFocusDismissal {
+                Surface(
+                    shape = RectangleShape,
+                    color = Color.White,
+                    tonalElevation = 0.dp
+                ) {
+                    Column(modifier = Modifier.padding(dialogPadding)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                        ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
+                            CompositionLocalProvider(
+                                LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
+                            ) {
+                                Box(modifier = Modifier.padding(bottom = 16.dp)) {
+                                    content()
+                                }
                             }
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(
-                            shape = RoundedCornerShape(4.dp),
-                            onClick = onDismiss,
-                            enabled = dismissEnabled
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                dismissText,
-                                color = if (dismissEnabled) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    Color.Unspecified
-                                }
-                            )
-                        }
-                        TextButton(
-                            shape = RoundedCornerShape(4.dp),
-                            onClick = onConfirm,
-                            enabled = confirmEnabled
-                        ) {
-                            Text(
-                                confirmText,
-                                color = if (confirmEnabled) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.Unspecified
-                                }
-                            )
+                            TextButton(
+                                shape = RoundedCornerShape(4.dp),
+                                onClick = onDismiss,
+                                enabled = dismissEnabled
+                            ) {
+                                Text(
+                                    dismissText,
+                                    color = if (dismissEnabled) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        Color.Unspecified
+                                    }
+                                )
+                            }
+                            TextButton(
+                                shape = RoundedCornerShape(4.dp),
+                                onClick = onConfirm,
+                                enabled = confirmEnabled
+                            ) {
+                                Text(
+                                    confirmText,
+                                    color = if (confirmEnabled) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color.Unspecified
+                                    }
+                                )
+                            }
                         }
                     }
                 }

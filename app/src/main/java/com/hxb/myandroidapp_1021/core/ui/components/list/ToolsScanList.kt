@@ -32,8 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.ScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.components.animation.ScanFeedback
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 

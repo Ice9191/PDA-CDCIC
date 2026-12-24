@@ -16,8 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.ui.common.InputFocusDismissal
-import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
+import com.hxb.myandroidapp_1021.core.ui.components.input.InputFocusDismissal
+import com.hxb.myandroidapp_1021.core.ui.components.window.LocalNavigationInputLocked
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.navigation.AppNavHost
 import dagger.hilt.android.AndroidEntryPoint

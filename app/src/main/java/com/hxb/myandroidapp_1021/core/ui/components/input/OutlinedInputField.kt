@@ -55,8 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.common.inputFocusDismissal
-import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
+import com.hxb.myandroidapp_1021.core.ui.components.button.rememberThrottledClick
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
@@ -307,6 +306,11 @@ private fun BoxScope.ScanningBorder(
 @Composable
 private fun OutlinedInputFieldPreview() {
     ToolSystemPdaProjectTheme {
-        OutlinedInputField(value = "扳手", onValueChange = {}, placeholder = "搜索工器具", showClearButton = true)
+        OutlinedInputField(
+            value = "扳手",
+            onValueChange = {},
+            placeholder = "搜索工器具",
+            showClearButton = true
+        )
     }
 }

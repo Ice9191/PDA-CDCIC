@@ -39,10 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.enums.ScanTab
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.model.ScanControlButton
-import com.hxb.myandroidapp_1021.core.ui.common.rememberScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.enums.ScanTab
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.model.ScanControlButton
+import com.hxb.myandroidapp_1021.core.ui.components.animation.rememberScanFeedback
 import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.button.ScanControlButtons
 import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog

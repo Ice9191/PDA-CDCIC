@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.paging.PagedListController
 import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
-import com.hxb.myandroidapp_1021.core.validation.filterDateError
+import com.hxb.myandroidapp_1021.core.utils.dateRangeError
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailQualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.MStockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
@@ -112,7 +112,7 @@ class StockDetailListViewModel @Inject constructor(
     fun applyFilters() {
         var applied = false
         _localState.update { state ->
-            val error = filterDateError(state.draftFilter.startDate, state.draftFilter.endDate)
+            val error = dateRangeError(state.draftFilter.startDate, state.draftFilter.endDate)
             if (error != null) {
                 state.copy(filterError = error)
             } else {

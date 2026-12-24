@@ -134,6 +134,13 @@ RepositoryImpl 的网络调用顺序为接收领域参数、构建请求、发�
 
 ## 8. 页面导航
 
+每个 `feature/<业务包>/` 在 `navigation/graph/` 下对应且仅对应一个 `<业务名>Graph.kt`，单页面业务也遵守此规则。文件通过同名小驼峰的 `NavGraphBuilder` 扩展函数注册本业务的全部页面，配置页面回调和 ViewModel 作用域。例如 `feature/returns/` 对应 `ReturnsGraph.kt` 和 `returnsGraph()`。新增业务时同步创建文件并在 `AppNavHost.kt` 中调用注册函数。
+
+- `AppNavHost.kt` 管理登录会话与返回栈、起始页面、全局转场和各业务的注册条件。
+- `Routes.kt` 集中声明类型安全路由。
+- `NavigationActions.kt` 提供安全跳转、返回、异步完成回调和提交结果的共享处理逻辑。各业务在自己的 Graph 中决定结果接收页、刷新动作和返回时机。
+- `NavigationInputLock.kt` 负责转场期间的输入控制。
+
 **导航** 使用 Navigation Compose 类型安全路由。禁止通过路由或页面入口传递复杂业务对象或集合。
 
 - **独立页面** 可通过路由携带单号、主键 ID 等轻量唯一标识，支持扫码直达。目标页使用自己的 ViewModel，通过 `SavedStateHandle` 读取标识并从 Repository 获取数据。页面出栈后释放该页面的状态。

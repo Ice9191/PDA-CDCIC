@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common
+package com.hxb.myandroidapp_1021.core.ui.components.animation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween

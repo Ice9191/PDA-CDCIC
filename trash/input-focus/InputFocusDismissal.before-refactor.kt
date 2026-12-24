@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common
+package com.hxb.myandroidapp_1021.core.ui.components.input
 
 import android.view.View
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,6 +18,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.tooling.preview.Preview
+import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
  * 一个布局节点的最新坐标；输入框和失焦宿主共用，滚动或键盘顶起后按点击时的布局换算。
@@ -154,4 +156,14 @@ fun Modifier.inputFocusDismissal(nativeEditor: View?): Modifier {
         }
     }
     return this.onGloballyPositioned { field.coordinates = it }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InputFocusDismissalPreview() {
+    ToolSystemPdaProjectTheme {
+        InputFocusDismissal {
+            OutlinedInputField(value = "扳手", onValueChange = {}, placeholder = "搜索工器具")
+        }
+    }
 }

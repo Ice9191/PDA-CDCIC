@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common.model
+package com.hxb.myandroidapp_1021.core.ui.model
 
 import androidx.compose.ui.graphics.Color
 

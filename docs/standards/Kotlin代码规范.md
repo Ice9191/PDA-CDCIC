@@ -10,6 +10,12 @@
 - 泛型参数禁止显式使用 `Any` 或 `Any?` 作上界，包括 `where T : Any`。无需其他上界时直接写 `<T>`。
 - 函数命名优先准确表达实际功能，让读者仅凭函数名就能判断它做什么。
 
+## Core 工具函数
+
+`core/utils/` 只存放跨业务复用的通用 Kotlin 顶层函数。按具体用途命名文件，例如日期区间校验 `dateRangeError()` 放在 `DateUtils.kt`。无需用 `object` 包装，避免使用 `CommonUtils.kt`、`AppUtils.kt` 等宽泛名称。仅供单个文件使用的辅助函数留在原文件中并声明为 `private`。
+
+工具函数不依赖 ViewModel、Repository、Compose 或具体业务模型。业务规则、设备操作、网络请求和 UI 组件保留在各自的职责目录。
+
 ## Core 数据模型
 
 `core/` 按实际职责命名。`core/` 下仅供一个 Kotlin 文件使用的数据模型，直接定义在使用它的文件中，必须使用 `private` 修饰，无需在 `model/` 目录下单独建文件。例如 `HttpClient.kt` 中的 `private data class ErrorBody`。

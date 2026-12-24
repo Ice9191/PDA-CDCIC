@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.hxb.myandroidapp_1021.core.ui.common.ScanFeedback
-import com.hxb.myandroidapp_1021.core.ui.common.enums.ScanTab
+import com.hxb.myandroidapp_1021.core.ui.components.animation.ScanFeedback
+import com.hxb.myandroidapp_1021.core.ui.enums.ScanTab
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**

@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
+import com.hxb.myandroidapp_1021.core.ui.components.window.OverlayWindow
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -120,62 +120,64 @@ private fun DateFilterButton(
             modifier = Modifier.size(20.dp)
         )
     }
-    if (showPicker && !LocalNavigationInputLocked.current) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = parseFilterDate(value))
-        DatePickerDialog(
-            onDismissRequest = { showPicker = false },
-            confirmButton = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = DatePickerDefaults.colors().dividerColor)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = placeholder,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        // 置空：清掉当前正在编辑的开始或结束日期，仍按取消关闭本次日历
-                        TextButton(
-                            shape = RoundedCornerShape(4.dp),
-                            onClick = {
-                                onSelect("")
-                                showPicker = false
+    if (showPicker) {
+        OverlayWindow {
+            val state = rememberDatePickerState(initialSelectedDateMillis = parseFilterDate(value))
+            DatePickerDialog(
+                onDismissRequest = { showPicker = false },
+                confirmButton = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = DatePickerDefaults.colors().dividerColor)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = placeholder,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 18.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            // 置空：清掉当前正在编辑的开始或结束日期，仍按取消关闭本次日历
+                            TextButton(
+                                shape = RoundedCornerShape(4.dp),
+                                onClick = {
+                                    onSelect("")
+                                    showPicker = false
+                                }
+                            ) {
+                                Text("置空", color = MaterialTheme.colorScheme.error)
                             }
-                        ) {
-                            Text("置空", color = MaterialTheme.colorScheme.error)
-                        }
-                        TextButton(
-                            shape = RoundedCornerShape(4.dp),
-                            onClick = { showPicker = false }
-                        ) {
-                            Text("取消")
-                        }
-                        TextButton(
-                            shape = RoundedCornerShape(4.dp),
-                            enabled = state.selectedDateMillis != null,
-                            onClick = {
-                                state.selectedDateMillis?.let { onSelect(formatFilterDate(it)) }
-                                showPicker = false
+                            TextButton(
+                                shape = RoundedCornerShape(4.dp),
+                                onClick = { showPicker = false }
+                            ) {
+                                Text("取消")
                             }
-                        ) {
-                            Text("确定")
+                            TextButton(
+                                shape = RoundedCornerShape(4.dp),
+                                enabled = state.selectedDateMillis != null,
+                                onClick = {
+                                    state.selectedDateMillis?.let { onSelect(formatFilterDate(it)) }
+                                    showPicker = false
+                                }
+                            ) {
+                                Text("确定")
+                            }
                         }
                     }
                 }
+            ) {
+                DatePicker(
+                    state = state,
+                    colors = DatePickerDefaults.colors(dividerColor = Color.Transparent),
+                    title = null,
+                    headline = null,
+                    showModeToggle = false
+                )
             }
-        ) {
-            DatePicker(
-                state = state,
-                colors = DatePickerDefaults.colors(dividerColor = Color.Transparent),
-                title = null,
-                headline = null,
-                showModeToggle = false
-            )
         }
     }
 }

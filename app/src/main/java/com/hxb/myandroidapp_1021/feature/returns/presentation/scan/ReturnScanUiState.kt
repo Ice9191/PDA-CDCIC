@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.returns.presentation.scan
 
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
 import com.hxb.myandroidapp_1021.feature.returns.domain.enums.EReturnDetailStatus
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.MReturnOrder
 

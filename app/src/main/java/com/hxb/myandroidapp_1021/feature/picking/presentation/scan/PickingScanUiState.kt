@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.picking.presentation.scan
 
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 
 /**

@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.components.button.BottomButton
 import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.card.ManualScanCard

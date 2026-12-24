@@ -1,6 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.otherputaway.presentation.scan
 
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.enums.EOtherPutawayDetailStatus
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutawayOrder
 

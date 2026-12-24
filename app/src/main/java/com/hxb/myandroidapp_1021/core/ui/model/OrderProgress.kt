@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common.model
+package com.hxb.myandroidapp_1021.core.ui.model
 
 data class OrderProgress(
     val label: String,    // 进度名称

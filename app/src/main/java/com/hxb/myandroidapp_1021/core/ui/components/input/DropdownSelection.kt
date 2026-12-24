@@ -27,7 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
+import com.hxb.myandroidapp_1021.core.ui.components.window.OverlayWindow
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
@@ -74,53 +74,54 @@ fun <T> DropdownSelection(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (LocalNavigationInputLocked.current) return@Box
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.heightIn(max = 220.dp)
-        ) {
-            if (allLabel != null) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = allLabel,
-                            fontSize = 14.sp,
-                            color = if (selected == null) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
-                        )
-                    },
-                    onClick = {
-                        onSelect(null)
-                        expanded = false
-                    }
-                )
-            }
-            options.forEachIndexed { index, option ->
-                if (index > 0 || allLabel != null) {
-                    HorizontalDivider()
+        OverlayWindow {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                containerColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.heightIn(max = 220.dp)
+            ) {
+                if (allLabel != null) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = allLabel,
+                                fontSize = 14.sp,
+                                color = if (selected == null) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        },
+                        onClick = {
+                            onSelect(null)
+                            expanded = false
+                        }
+                    )
                 }
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = label(option),
-                            fontSize = 14.sp,
-                            color = if (option == selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
-                        )
-                    },
-                    onClick = {
-                        onSelect(option)
-                        expanded = false
+                options.forEachIndexed { index, option ->
+                    if (index > 0 || allLabel != null) {
+                        HorizontalDivider()
                     }
-                )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label(option),
+                                fontSize = 14.sp,
+                                color = if (option == selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        },
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }

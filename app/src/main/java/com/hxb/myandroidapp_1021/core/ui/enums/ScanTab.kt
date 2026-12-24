@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common.enums
+package com.hxb.myandroidapp_1021.core.ui.enums
 
 enum class ScanTab {
     All,      // 全部

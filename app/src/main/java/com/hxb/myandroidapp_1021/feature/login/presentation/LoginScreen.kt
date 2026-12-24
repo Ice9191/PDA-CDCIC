@@ -54,9 +54,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.R
-import com.hxb.myandroidapp_1021.core.ui.common.rememberThrottledClick
 import com.hxb.myandroidapp_1021.core.ui.components.background.LoginBackground
 import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
+import com.hxb.myandroidapp_1021.core.ui.components.button.rememberThrottledClick
 import com.hxb.myandroidapp_1021.core.ui.components.input.KeyboardPreservingTextField
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme

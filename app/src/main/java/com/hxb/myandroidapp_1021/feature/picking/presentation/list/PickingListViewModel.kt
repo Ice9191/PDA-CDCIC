@@ -6,7 +6,7 @@ import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.paging.PagedListController
 import com.hxb.myandroidapp_1021.core.paging.model.PagedListState
 import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
-import com.hxb.myandroidapp_1021.core.validation.filterDateError
+import com.hxb.myandroidapp_1021.core.utils.dateRangeError
 import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -177,7 +177,7 @@ class PickingListViewModel @Inject constructor(
      */
     fun applyFilters() {
         val draft = localState.value.draftFilter
-        val error = filterDateError(draft.startDate, draft.endDate)
+        val error = dateRangeError(draft.startDate, draft.endDate)
         if (error != null) {
             localState.update { it.copy(filterError = error) }
             return

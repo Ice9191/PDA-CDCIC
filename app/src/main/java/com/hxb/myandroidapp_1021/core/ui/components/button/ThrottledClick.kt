@@ -1,4 +1,4 @@
-package com.hxb.myandroidapp_1021.core.ui.common
+package com.hxb.myandroidapp_1021.core.ui.components.button
 
 import android.os.SystemClock
 import androidx.compose.runtime.Composable

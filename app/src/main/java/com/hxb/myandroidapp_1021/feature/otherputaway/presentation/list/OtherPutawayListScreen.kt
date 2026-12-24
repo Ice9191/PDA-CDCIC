@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
-import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
+import com.hxb.myandroidapp_1021.core.ui.model.DisplayField
+import com.hxb.myandroidapp_1021.core.ui.model.OrderProgress
 import com.hxb.myandroidapp_1021.core.ui.components.bar.FilterCountBar
 import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.card.OrderCard
