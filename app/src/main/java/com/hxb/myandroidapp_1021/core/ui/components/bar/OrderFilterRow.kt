@@ -22,9 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.hxb.myandroidapp_1021.core.ui.common.LocalNavigationInputLocked
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
@@ -72,6 +74,13 @@ fun OrderFilterRow(
             DropdownMenu(
                 expanded = isDropdownExpanded,
                 onDismissRequest = { isDropdownExpanded = false },
+                modifier = Modifier.layout { measurable, constraints ->
+                    val padding = 8.dp.roundToPx()
+                    val menu = measurable.measure(constraints.offset(vertical = padding * 2))
+                    layout(menu.width, menu.height - padding * 2) {
+                        menu.placeRelative(0, -padding)
+                    }
+                },
                 containerColor = MaterialTheme.colorScheme.surface
             ) {
                 filterOptions.forEachIndexed { index, label ->

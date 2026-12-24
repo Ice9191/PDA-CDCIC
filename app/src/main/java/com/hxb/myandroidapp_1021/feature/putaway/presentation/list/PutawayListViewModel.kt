@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /**
- * 上架单列表：委托 [PagedListController] 管理增量分页与防抖重查，自身维护关键字与状态筛选
+ * 上架单列表
  */
 @HiltViewModel
 class PutawayListViewModel @Inject constructor(

@@ -159,7 +159,10 @@ private fun PutawayConfirmContent(
                 )
                 val visibleDetails = uiState.visibleDetails
                 when {
-                    uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    uiState.isLoading -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
 
