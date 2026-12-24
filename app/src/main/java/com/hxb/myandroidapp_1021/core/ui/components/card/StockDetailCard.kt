@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.ui.components.card
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ fun StockDetailCard(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -102,7 +104,6 @@ fun StockDetailCard(
                 valueColor = qualityColor
             )
         }
-        HorizontalDivider(thickness = 8.dp, color = MaterialTheme.colorScheme.background)
     }
 }
 

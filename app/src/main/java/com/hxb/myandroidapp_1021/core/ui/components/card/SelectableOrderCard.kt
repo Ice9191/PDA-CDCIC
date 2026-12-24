@@ -58,7 +58,7 @@ fun SelectableOrderCard(
                     onValueChange = { onSelect() }
                 ),
             color = colors.surface,
-            border = if (selected) BorderStroke(2.dp, colors.primary) else null,
+            border = if (selected) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
             shadowElevation = lift * 2
         ) {
             Column {
@@ -93,7 +93,6 @@ fun SelectableOrderCard(
                 }
             }
         }
-        HorizontalDivider(thickness = 8.dp, color = colors.background)
     }
 }
 

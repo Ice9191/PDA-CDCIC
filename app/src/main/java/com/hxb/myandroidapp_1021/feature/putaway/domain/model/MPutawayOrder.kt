@@ -11,4 +11,7 @@ data class MPutawayOrder(
     val warehouse: String,           // 仓库
     val completedCount: Int,         // 已上架数量
     val totalCount: Int              // 明细总数
-)
+) {
+    // 待上架数量
+    val pendingCount: Int get() = (totalCount - completedCount).coerceAtLeast(0)
+}

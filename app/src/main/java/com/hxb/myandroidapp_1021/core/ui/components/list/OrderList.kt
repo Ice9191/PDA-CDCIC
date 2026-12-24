@@ -30,7 +30,7 @@ fun <T> OrderList(
     emptyText: String,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
     key: ((T) -> Any)? = null,
     filterOptions: List<String> = emptyList(),
     selectedFilterIndex: Int = 0,
@@ -40,7 +40,7 @@ fun <T> OrderList(
     itemContent: @Composable LazyItemScope.(T) -> Unit
 ) {
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.padding(horizontal = 12.dp),
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = verticalArrangement

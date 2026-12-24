@@ -255,20 +255,18 @@ private fun TempBorrowListContent(
                         onRetryLoadMore = onRetryLoadMore,
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     ) { order ->
-                        Box(Modifier.padding(bottom = 8.dp)) {
-                            OrderCard(
-                                title = order.orderNo,
-                                status = order.status.label,
-                                fields = listOf(
-                                    DisplayField("工单号", order.workOrderNo.ifBlank { "-" }),
-                                    DisplayField("借用人", order.borrower.ifBlank { "-" }),
-                                    DisplayField("借出时间", order.borrowTime.ifBlank { "-" })
-                                ),
-                                progress = OrderProgress("借出进度", order.borrowedCount, order.totalCount),
-                                actionText = "查看单据",
-                                onAction = { onSelectOrder(order.orderNo) }
-                            )
-                        }
+                        OrderCard(
+                            title = order.orderNo,
+                            status = order.status.label,
+                            fields = listOf(
+                                DisplayField("工单号", order.workOrderNo.ifBlank { "-" }),
+                                DisplayField("借用人", order.borrower.ifBlank { "-" }),
+                                DisplayField("借出时间", order.borrowTime.ifBlank { "-" })
+                            ),
+                            progress = OrderProgress("借出进度", order.borrowedCount, order.totalCount),
+                            actionText = "查看单据",
+                            onAction = { onSelectOrder(order.orderNo) }
+                        )
                     }
                 }
             }

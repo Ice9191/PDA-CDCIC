@@ -56,8 +56,8 @@ fun OverdueAlertCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp)
             .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier

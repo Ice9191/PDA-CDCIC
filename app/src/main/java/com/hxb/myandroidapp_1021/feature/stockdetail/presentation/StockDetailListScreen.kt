@@ -36,7 +36,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.card.StockDetailCard
 import com.hxb.myandroidapp_1021.core.ui.components.dialog.ConfirmDialog
 import com.hxb.myandroidapp_1021.core.ui.components.drawer.FilterDrawer
-import com.hxb.myandroidapp_1021.core.ui.components.drawer.StockDetailBottomDrawer
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.DetailBottomDrawer
 import com.hxb.myandroidapp_1021.core.ui.components.input.CalendarSelection
 import com.hxb.myandroidapp_1021.core.ui.components.input.DropdownSelection
 import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
@@ -75,10 +75,13 @@ fun StockDetailListScreen(
         onBackClick = onBackClick
     )
     uiState.selectedRecord?.let { record ->
-        StockDetailBottomDrawer(
+        DetailBottomDrawer(
             title = record.materialDesc,
             status = record.stockStatus,
-            qualityColor = qualityColor(record.qualityStatus),
+            heading = "库存详情",
+            fieldColor = { field ->
+                if (field.label == "好坏件状态") qualityColor(record.qualityStatus) else Color.Unspecified
+            },
             fields = listOf(
                 DisplayField("RFID编码", record.rfidCode),
                 DisplayField("物资编码", record.materialCode),

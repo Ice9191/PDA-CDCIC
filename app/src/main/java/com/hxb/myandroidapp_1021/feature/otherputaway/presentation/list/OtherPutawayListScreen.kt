@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
@@ -112,21 +111,19 @@ private fun OtherPutawayListContent(
                     onRetryLoadMore = onRetryLoadMore,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 ) { order ->
-                    Box(Modifier.padding(bottom = 8.dp)) {
-                        OrderCard(
-                            title = order.putawayOrderNo,
-                            status = order.status.label,
-                            fields = listOf(
-                                DisplayField("上游类型", order.upstreamType.label.ifBlank { "-" }),
-                                DisplayField("上游单号", order.upstreamNo.ifBlank { "-" }),
-                                DisplayField("创建时间", order.createdAt.ifBlank { "-" })
-                            ),
-                            progress = OrderProgress("上架进度", order.completedCount, order.totalCount),
-                            actionText = "开始上架",
-                            enabled = !order.closed && order.pendingCount > 0,
-                            onAction = { onSelectOrder(order.putawayOrderNo) }
-                        )
-                    }
+                    OrderCard(
+                        title = order.putawayOrderNo,
+                        status = order.status.label,
+                        fields = listOf(
+                            DisplayField("上游类型", order.upstreamType.label.ifBlank { "-" }),
+                            DisplayField("上游单号", order.upstreamNo.ifBlank { "-" }),
+                            DisplayField("创建时间", order.createdAt.ifBlank { "-" })
+                        ),
+                        progress = OrderProgress("上架进度", order.completedCount, order.totalCount),
+                        actionText = "开始上架",
+                        enabled = !order.closed && order.pendingCount > 0,
+                        onAction = { onSelectOrder(order.putawayOrderNo) }
+                    )
                 }
             }
             ToastNotification(

@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
@@ -112,23 +111,21 @@ private fun OtherPickingListContent(
                     onRetryLoadMore = onRetryLoadMore,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 ) { order ->
-                    Box(Modifier.padding(bottom = 8.dp)) {
-                        OrderCard(
-                            title = order.pickingOrderNo,
-                            status = order.status.label,
-                            fields = listOf(
-                                DisplayField("上游类型", order.upstreamType.label.ifBlank { "-" }),
-                                DisplayField("上游单号", order.upstreamNo.ifBlank { "-" }),
-                                DisplayField("车间 / 工班", listOf(order.workshop, order.workGroup)
-                                    .filter { it.isNotBlank() }.joinToString(" / ").ifBlank { "-" }),
-                                DisplayField("计划日期", order.plannedDate.ifBlank { "-" })
-                            ),
-                            progress = OrderProgress("拣选进度", order.completedCount, order.totalCount),
-                            actionText = "开始拣选",
-                            enabled = !order.closed && order.pendingCount > 0,
-                            onAction = { onSelectOrder(order.pickingOrderNo) }
-                        )
-                    }
+                    OrderCard(
+                        title = order.pickingOrderNo,
+                        status = order.status.label,
+                        fields = listOf(
+                            DisplayField("上游类型", order.upstreamType.label.ifBlank { "-" }),
+                            DisplayField("上游单号", order.upstreamNo.ifBlank { "-" }),
+                            DisplayField("车间 / 工班", listOf(order.workshop, order.workGroup)
+                                .filter { it.isNotBlank() }.joinToString(" / ").ifBlank { "-" }),
+                            DisplayField("计划日期", order.plannedDate.ifBlank { "-" })
+                        ),
+                        progress = OrderProgress("拣选进度", order.completedCount, order.totalCount),
+                        actionText = "开始拣选",
+                        enabled = !order.closed && order.pendingCount > 0,
+                        onAction = { onSelectOrder(order.pickingOrderNo) }
+                    )
                 }
             }
             ToastNotification(

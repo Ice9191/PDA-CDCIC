@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -19,12 +21,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,6 +41,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.refresh.PullToRefresh
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * 通用上拉加载更多列表容器：支持下拉刷新、接近底部自动加载、底部状态提示与回到顶部按钮
@@ -51,14 +57,29 @@ fun <T> PagedOrderList(
     onRetryLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
     autoLoadMore: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(bottom = 88.dp),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     itemContent: @Composable LazyItemScope.(T) -> Unit
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val showScrollToTopButton by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 2 }
+    val directionThreshold = with(LocalDensity.current) { 4.dp.roundToPx() }
+    var showScrollToTopButton by remember { mutableStateOf(false) }
+
+    LaunchedEffect(listState, directionThreshold) {
+        var previousIndex = listState.firstVisibleItemIndex
+        var previousOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                if (index != previousIndex || abs(offset - previousOffset) >= directionThreshold) {
+                    val scrollingUp =
+                        index < previousIndex || (index == previousIndex && offset < previousOffset)
+                    showScrollToTopButton = index > 3 && scrollingUp
+                    previousIndex = index
+                    previousOffset = offset
+                }
+            }
     }
+
     val isNearListEnd by remember {
         derivedStateOf {
             val layoutInfo = listState.layoutInfo
@@ -105,6 +126,7 @@ fun <T> PagedOrderList(
                 emptyText = if (showEmpty) emptyText else "",
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = contentPadding,
+                verticalArrangement = Arrangement.Top,
                 key = key,
                 header = refreshHeader,
                 footer = if (showFooter) {
@@ -119,7 +141,10 @@ fun <T> PagedOrderList(
                 } else {
                     null
                 },
-                itemContent = itemContent
+                itemContent = { order ->
+                    itemContent(order)
+                    Spacer(Modifier.height(8.dp))
+                }
             )
         }
 
@@ -137,7 +162,7 @@ fun <T> PagedOrderList(
             onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 32.dp)
+                .padding(end = 16.dp, bottom = 16.dp)
         )
     }
 }
@@ -196,11 +221,11 @@ private fun LoadMoreFooter(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 14.dp),
+                    .padding(top = 4.dp, bottom = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "没有更多了",
+                    text = "没有更多了...",
                     fontSize = 13.sp,
                     color = textColor
                 )

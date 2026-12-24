@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
@@ -76,24 +75,22 @@ private fun TempReturnListContent(
                     onRetryLoadMore = onRetryLoadMore,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 ) { order ->
-                    Box(Modifier.padding(bottom = 8.dp)) {
-                        OrderCard(
-                            title = order.orderNo,
-                            status = order.status.label,
-                            fields = listOf(
-                                DisplayField("来源借出单号", order.borrowOrderNo.ifBlank { "-" }),
-                                DisplayField("工单号", order.workOrderNo.ifBlank { "-" }),
-                                DisplayField("车间", order.workshop.ifBlank { "-" }),
-                                DisplayField("工班", order.workGroup.ifBlank { "-" }),
-                                DisplayField("借用人", order.borrower.ifBlank { "-" }),
-                                DisplayField("归还人", order.returner.ifBlank { "-" }),
-                                DisplayField("归还时间", order.returnTime.ifBlank { "-" })
-                            ),
-                            progress = OrderProgress("归还进度", order.returnedCount, order.totalCount),
-                            actionText = "查看单据",
-                            onAction = { onSelectOrder(order.orderNo) }
-                        )
-                    }
+                    OrderCard(
+                        title = order.orderNo,
+                        status = order.status.label,
+                        fields = listOf(
+                            DisplayField("来源借出单号", order.borrowOrderNo.ifBlank { "-" }),
+                            DisplayField("工单号", order.workOrderNo.ifBlank { "-" }),
+                            DisplayField("车间", order.workshop.ifBlank { "-" }),
+                            DisplayField("工班", order.workGroup.ifBlank { "-" }),
+                            DisplayField("借用人", order.borrower.ifBlank { "-" }),
+                            DisplayField("归还人", order.returner.ifBlank { "-" }),
+                            DisplayField("归还时间", order.returnTime.ifBlank { "-" })
+                        ),
+                        progress = OrderProgress("归还进度", order.returnedCount, order.totalCount),
+                        actionText = "查看单据",
+                        onAction = { onSelectOrder(order.orderNo) }
+                    )
                 }
             }
             ToastNotification(

@@ -1,6 +1,8 @@
 package com.hxb.myandroidapp_1021.core.ui.components.card
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,7 +28,6 @@ import com.hxb.myandroidapp_1021.core.ui.components.button.OrderActionButton
 import com.hxb.myandroidapp_1021.core.ui.components.progress.OrderProgressBar
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
-// 操作按钮和进度条按单据展示需求独立显示
 @Composable
 fun OrderCard(
     title: String,
@@ -35,9 +37,12 @@ fun OrderCard(
     actionText: String? = null,
     enabled: Boolean = true,
     statusMaxLines: Int = 1,
+    statusColor: Color = MaterialTheme.colorScheme.primary,
+    statusBackground: Color? = null,
+    outlinedAction: Boolean = false,
+    onClick: (() -> Unit)? = null,
     onAction: () -> Unit = {}
 ) {
-    val themeBlue = MaterialTheme.colorScheme.primary
     val textDark = MaterialTheme.colorScheme.onSurface
     val textGray = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -45,11 +50,13 @@ fun OrderCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 1.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 1.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -69,14 +76,20 @@ fun OrderCard(
                 Text(
                     text = status,
                     fontSize = 13.sp,
-                    color = themeBlue,
+                    color = statusColor,
+                    modifier = if (statusBackground == null) Modifier else Modifier
+                        .background(statusBackground)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                     maxLines = statusMaxLines
                 )
                 if (actionText != null) {
                     OrderActionButton(
                         text = actionText,
                         enabled = enabled,
-                        modifier = Modifier.height(30.dp).wrapContentWidth(),
+                        outlined = outlinedAction,
+                        modifier = Modifier
+                            .height(30.dp)
+                            .wrapContentWidth(),
                         onClick = onAction
                     )
                 }
@@ -86,7 +99,7 @@ fun OrderCard(
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 1.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             fields.forEach { field ->

@@ -10,6 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -20,11 +23,37 @@ import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
 import com.hxb.myandroidapp_1021.core.ui.components.bar.OrderFilterRow
 import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.components.card.OrderCard
+import com.hxb.myandroidapp_1021.core.ui.components.drawer.DetailBottomDrawer
 import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
 import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
+import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayFilter
+import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayOrderStatus
+import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayOrder
+
+private val EPutawayOrderStatus.colors
+    get() = when (this) {
+        EPutawayOrderStatus.PENDING -> AppColors.PrimaryContainer to AppColors.Primary
+        EPutawayOrderStatus.PARTIALLY -> AppColors.InspectionBackground to AppColors.InspectionText
+        EPutawayOrderStatus.COMPLETED -> AppColors.ReadBackground to AppColors.ReadText
+    }
+
+private val EPutawayOrderStatus.actionText: String
+    get() = when (this) {
+        EPutawayOrderStatus.PENDING -> "开始上架"
+        EPutawayOrderStatus.PARTIALLY -> "继续上架"
+        EPutawayOrderStatus.COMPLETED -> "查看"
+    }
+
+private val MPutawayOrder.displayFields: List<DisplayField>
+    get() = listOf(
+        DisplayField("入库单号", inboundOrderNo.ifBlank { "-" }),
+        DisplayField("仓库", warehouse.ifBlank { "-" }),
+        DisplayField("上架人", operator.ifBlank { "-" }),
+        DisplayField("上架时间", putawayTime.ifBlank { "-" })
+    )
 
 @Composable
 fun PutawayListScreen(
@@ -34,8 +63,13 @@ fun PutawayListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    var detailOrderNo by remember(uiState.searchQuery, uiState.selectedFilter) {
+        mutableStateOf<String?>(null)
+    }
+
     PutawayListContent(
         uiState = uiState,
+        onViewDetails = { detailOrderNo = it },
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onClearSearchQuery = viewModel::clearSearchQuery,
         onFilterChange = viewModel::onFilterChange,
@@ -46,6 +80,31 @@ fun PutawayListScreen(
         onBackClick = onBackClick,
         onStartPutawayClick = onStartPutawayClick
     )
+
+    uiState.pager.items.firstOrNull { it.orderNo == detailOrderNo }?.let { order ->
+        val completed = order.status == EPutawayOrderStatus.COMPLETED
+        val (background, textColor) = order.status.colors
+        DetailBottomDrawer(
+            statusBackground = background,
+            statusColor = textColor,
+            outlinedAction = completed,
+            progress = OrderProgress("上架进度", order.completedCount, order.totalCount),
+            heading = "上架单详情",
+            title = order.orderNo,
+            status = order.status.label,
+            fields = order.displayFields + listOf(
+                DisplayField("已完成数量", "${order.completedCount} 件"),
+                DisplayField("待上架数量", "${order.pendingCount} 件"),
+                DisplayField("总数量", "${order.totalCount} 件")
+            ),
+            actionText = if (completed) "关闭" else order.status.actionText,
+            onAction = {
+                detailOrderNo = null
+                if (!completed) onStartPutawayClick(order.orderNo)
+            },
+            onDismiss = { detailOrderNo = null }
+        )
+    }
 }
 
 @Composable
@@ -59,6 +118,7 @@ private fun PutawayListContent(
     onDismissToast: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onStartPutawayClick: (String) -> Unit = {},
+    onViewDetails: (String) -> Unit = {},
     onFilterChange: (EPutawayFilter) -> Unit = {}
 ) {
     val pageBg = MaterialTheme.colorScheme.background
@@ -112,24 +172,30 @@ private fun PutawayListContent(
                         .fillMaxWidth()
                         .weight(1f)
                 ) { order ->
+                    val (background, textColor) = order.status.colors
+                    val completed = order.status == EPutawayOrderStatus.COMPLETED
                     OrderCard(
                         title = order.orderNo,
                         status = order.status.label,
-                        fields = listOf(
-                            DisplayField("入库单号", order.inboundOrderNo),
-                            DisplayField("仓库", order.warehouse.ifBlank { "-" }),
-                            DisplayField("上架人", order.operator.ifBlank { "-" }),
-                            DisplayField("上架时间", order.putawayTime.ifBlank { "-" })
-                        ),
+                        statusColor = textColor,
+                        statusBackground = background,
+                        fields = order.displayFields,
                         progress = OrderProgress(
                             "上架进度",
                             order.completedCount,
                             order.totalCount
                         ),
-                        actionText = "开始上架",
+                        actionText = order.status.actionText,
+                        outlinedAction = completed,
+                        onClick = {
+                            clearFocus()
+                            onViewDetails(order.orderNo)
+                        },
                         onAction = {
                             clearFocus()
-                            onStartPutawayClick(order.orderNo)
+                            if (completed) onViewDetails(order.orderNo) else onStartPutawayClick(
+                                order.orderNo
+                            )
                         }
                     )
                 }

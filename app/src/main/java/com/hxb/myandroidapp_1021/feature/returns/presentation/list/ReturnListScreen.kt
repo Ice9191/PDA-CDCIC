@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hxb.myandroidapp_1021.core.ui.common.model.DisplayField
 import com.hxb.myandroidapp_1021.core.ui.common.model.OrderProgress
@@ -82,24 +81,22 @@ private fun ReturnListContent(
                     onRetryLoadMore = onRetryLoadMore,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 ) { order ->
-                    Box(Modifier.padding(bottom = 8.dp)) {
-                        OrderCard(
-                            title = order.orderNo,
-                            status = order.status.label,
-                            fields = listOf(
-                                DisplayField("归还单号", order.returnOrderNo.ifBlank { "-" }),
-                                DisplayField("工单号", order.workOrderNo.ifBlank { "-" }),
-                                DisplayField("单据状态", order.status.label.ifBlank { "-" }),
-                                DisplayField("上架人", order.putawayBy.ifBlank { "-" }),
-                                DisplayField("上架时间", order.putawayAt.ifBlank { "-" }),
-                                DisplayField("货位", order.location.ifBlank { "-" })
-                            ),
-                            progress = OrderProgress("上架进度", order.putawayCount, order.totalCount),
-                            actionText = "开始上架",
-                            enabled = order.pendingCount > 0,
-                            onAction = { onSelectOrder(order.orderNo) }
-                        )
-                    }
+                    OrderCard(
+                        title = order.orderNo,
+                        status = order.status.label,
+                        fields = listOf(
+                            DisplayField("归还单号", order.returnOrderNo.ifBlank { "-" }),
+                            DisplayField("工单号", order.workOrderNo.ifBlank { "-" }),
+                            DisplayField("单据状态", order.status.label.ifBlank { "-" }),
+                            DisplayField("上架人", order.putawayBy.ifBlank { "-" }),
+                            DisplayField("上架时间", order.putawayAt.ifBlank { "-" }),
+                            DisplayField("货位", order.location.ifBlank { "-" })
+                        ),
+                        progress = OrderProgress("上架进度", order.putawayCount, order.totalCount),
+                        actionText = "开始上架",
+                        enabled = order.pendingCount > 0,
+                        onAction = { onSelectOrder(order.orderNo) }
+                    )
                 }
             }
             ToastNotification(

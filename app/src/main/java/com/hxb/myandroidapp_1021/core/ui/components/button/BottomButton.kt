@@ -1,6 +1,7 @@
 package com.hxb.myandroidapp_1021.core.ui.components.button
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,7 +26,8 @@ fun BottomButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 16.dp
+    horizontalPadding: Dp = 16.dp,
+    outlined: Boolean = false
 ) {
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         Button(
@@ -37,7 +39,12 @@ fun BottomButton(
                 .padding(horizontal = horizontalPadding, vertical = 12.dp)
                 .height(44.dp),
             shape = RoundedCornerShape(4.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            border = if (outlined) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+            colors = if (outlined) {
+                ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            }
         ) {
             Text(text)
         }
