@@ -1,0 +1,67 @@
+@Composable
+private fun ScanIcon(location: Boolean, color: Color, phase: () -> Float) {
+    if (location) {
+        LocationScanIcon(color)
+        return
+    }
+    Canvas(
+        Modifier
+            .size(20.dp)
+            .semantics {
+                contentDescription = "Scanning RFID"
+            }) {
+        val unit = size.width / 24
+        val t = phase()
+        val origin = Offset(5 * unit, center.y)
+        drawCircle(color, 1.6f * unit, origin)
+        repeat(3) { i ->
+            val radius = (5 + 5 * i) * unit
+            drawArc(
+                color, -40f, 80f, false,
+                origin - Offset(radius, radius), Size(radius * 2, radius * 2),
+                alpha = 1f - abs(t - 0.25f * (i + 1)).coerceAtMost(0.4f) * 2,
+                style = Stroke(2 * unit, cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LocationScanIcon(color: Color) {
+    val frame = remember {
+        PathParser().parsePathString(
+            "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3" +
+                    "M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"
+        ).toPath()
+    }
+    val sweep = rememberInfiniteTransition(label = "locationLaser").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(475, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)),
+            RepeatMode.Reverse
+        ),
+        label = "laserPosition"
+    )
+    Canvas(Modifier
+        .size(19.dp)
+        .semantics { contentDescription = "Scanning location" }) {
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            drawPath(frame, color, style = Stroke(1.8f, cap = StrokeCap.Round))
+            drawRect(color, Offset(7.5f, 8f), Size(1.2f, 8f), alpha = 0.3f)
+            drawRect(color, Offset(10.2f, 8f), Size(2f, 8f), alpha = 0.3f)
+            drawRect(color, Offset(13.5f, 8f), Size(1.1f, 8f), alpha = 0.3f)
+            drawRect(color, Offset(15.7f, 8f), Size(1.2f, 8f), alpha = 0.3f)
+            val y = 6.5f + 11f * sweep.value
+            drawLine(
+                color,
+                Offset(5f, y),
+                Offset(19f, y),
+                2f,
+                StrokeCap.Round,
+                alpha = 0.9f + 0.1f * sweep.value
+            )
+        }
+    }
+}
+

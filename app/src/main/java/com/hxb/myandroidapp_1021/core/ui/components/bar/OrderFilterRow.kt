@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,14 +41,20 @@ fun OrderFilterRow(
     selectedFilterIndex: Int,
     onFilterChange: (Int) -> Unit,
     countText: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    optionCounts: List<Int>? = null
 ) {
     var isDropdownExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(
+                if (optionCounts == null) PaddingValues(16.dp, 8.dp) else PaddingValues(
+                    12.dp,
+                    6.dp
+                )
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -94,6 +101,9 @@ fun OrderFilterRow(
                                 fontSize = 14.sp,
                                 color = if (index == selectedFilterIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
+                        },
+                        trailingIcon = optionCounts?.let { counts ->
+                            { Text(counts[index].toString(), fontSize = 12.sp) }
                         },
                         onClick = {
                             onFilterChange(index)

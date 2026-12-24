@@ -57,6 +57,7 @@ fun FilterDrawer(
     heightFraction: Float? = null,
     closeRequest: Boolean = false,
     onClosed: () -> Unit = {},
+    actionPadding: PaddingValues? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -101,7 +102,7 @@ fun FilterDrawer(
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                if (heightFraction == null) {
+                if (heightFraction == null && actionPadding == null) {
                     Column(
                         Modifier
                             .verticalScroll(rememberScrollState())
@@ -122,7 +123,7 @@ fun FilterDrawer(
                 } else {
                     Column(
                         Modifier
-                            .weight(1f)
+                            .weight(1f, fill = heightFraction != null)
                             .verticalScroll(rememberScrollState())
                             .padding(contentPadding),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -137,7 +138,7 @@ fun FilterDrawer(
                         resetText = resetText,
                         confirmText = confirmText,
                         confirmEnabled = confirmEnabled,
-                        modifier = Modifier.padding(contentPadding)
+                        modifier = Modifier.padding(actionPadding ?: contentPadding)
                     )
                 }
             }

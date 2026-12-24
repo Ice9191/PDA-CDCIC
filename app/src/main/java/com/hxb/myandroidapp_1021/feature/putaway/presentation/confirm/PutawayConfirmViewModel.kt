@@ -10,6 +10,8 @@ import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanner
 import com.hxb.myandroidapp_1021.core.scanner.BarcodeScanner
+import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayDetailStatus
+import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayScanStatus
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
 import com.hxb.myandroidapp_1021.feature.putaway.domain.usecase.MatchPutawayRfidUseCase
 import com.hxb.myandroidapp_1021.feature.putaway.domain.usecase.SubmitPutawayUseCase
@@ -48,9 +50,9 @@ class PutawayConfirmViewModel @Inject constructor(
         canStartRfidScan = {
             val state = _uiState.value
             state.canScan && state.retryLocation == null &&
-                state.visibleDetails.any { it.rfid !in state.scannedRfids }
+                    state.visibleDetails.any { !it.isCompleted && it.rfid !in state.scannedRfids }
         },
-        onScanningChanged = { active -> _uiState.update { it.copy(isScanning = active) } },
+        onScanningChanged = { active -> _uiState.update { it.copy(readingRfid = active) } },
         onError = ::showNotification
     )
 
@@ -66,7 +68,7 @@ class PutawayConfirmViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true, loadError = null) }
         viewModelScope.launch {
             try {
-                val details = putawayRepository.loadOrderDetails(orderNo).filterNot { it.isCompleted }
+                val details = putawayRepository.loadOrderDetails(orderNo)
                 _uiState.update { it.copy(isLoading = false, details = details) }
             } catch (failure: CancellationException) {
                 throw failure
@@ -82,6 +84,12 @@ class PutawayConfirmViewModel @Inject constructor(
         if (_uiState.value.isSubmitting) return
         scanner.stopScan()
         _uiState.update { it.copy(scanQuery = value) }
+    }
+
+    fun onFilterChange(filter: EPutawayScanStatus?) {
+        if (_uiState.value.isSubmitting) return
+        scanner.stopScan()
+        _uiState.update { it.copy(filter = filter) }
     }
 
     fun startScanKeyListener() {
@@ -113,14 +121,14 @@ class PutawayConfirmViewModel @Inject constructor(
 
     private suspend fun scanLocation() {
         val location = try {
-            barcodeScanner.scan { _uiState.update { it.copy(isScanning = true) } }
+            barcodeScanner.scan { _uiState.update { it.copy(readingLocation = true) } }
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
             showNotification(failure.message ?: "货位码扫描失败")
             return
         } finally {
-            _uiState.update { it.copy(isScanning = false) }
+            _uiState.update { it.copy(readingLocation = false) }
         }
         if (location.isNullOrBlank()) {
             showNotification("未读到货位码")
@@ -137,12 +145,14 @@ class PutawayConfirmViewModel @Inject constructor(
                 val results = submitPutaway(orderNo, location, state.details, state.scannedRfids)
                 val confirmed = results.filter { it.success }.map { it.lineNo }.toSet()
                 val failed = results.filterNot { it.success }
-                val remaining = state.details.filterNot { it.lineNo in confirmed }
+                val updated = state.details.map { detail ->
+                    if (detail.lineNo in confirmed) detail.copy(status = EPutawayDetailStatus.COMPLETED) else detail
+                }
+                val pendingRfids = updated.filterNot { it.isCompleted }.map { it.rfid }.toSet()
                 _uiState.update { current ->
                     current.copy(
-                        details = remaining,
-                        scannedRfids = state.scannedRfids.intersect(remaining.map { it.rfid }.toSet()),
-                        selectedLineNo = current.selectedLineNo?.takeUnless { it in confirmed },
+                        details = updated,
+                        scannedRfids = state.scannedRfids.intersect(pendingRfids),
                         hasSubmitted = current.hasSubmitted || confirmed.isNotEmpty(),
                         retryLocation = null
                     )
