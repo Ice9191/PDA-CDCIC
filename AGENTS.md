@@ -21,6 +21,7 @@
 - 不要增加未要求的功能、抽象、依赖或配置。
 - 只改任务涉及的内容，保留用户已有修改，不顺手重构或格式化无关文件。
 - 将确认无用的死代码移到项目根目录的 `trash/` 中，包括原有的死代码和本次修改产生的死代码。
+- 注释中禁止使用 `[]`（含 KDoc 引用链接），提及类型或成员时直接写名称。
 
 ### 业务依据
 
@@ -55,8 +56,8 @@
 | `feature/`                     | 各业务的 Data、Domain 和 Presentation 分层                                                          |
 | `core/network`、`core/session` | 通用网络、登录会话和可选的 Token 加密存储                                                           |
 | `core/rfid`、`core/scanner`    | 超高频 RFID、二维码和条形码设备抽象与实现                                                           |
-| `core/ui`                      | `theme/` 管理主题，`components/` 存放组件，`model/` 和 `enums/` 存放共享展示模型和枚举 |
-| `core/utils`                   | 跨业务复用的通用工具函数，按用途组织，例如 `DateUtils.kt` 中的日期区间校验 |
+| `core/ui`                      | `theme/` 管理主题，`components/` 存放组件，`model/` 和 `enums/` 存放共享展示模型和枚举              |
+| `core/utils`                   | 跨业务复用的通用工具函数，按用途组织，例如 `DateUtils.kt` 中的日期区间校验                          |
 | `di/RepositoryModule.kt`       | 集中配置 Hilt。用 `@Binds` 绑定接口与实现，用 `@Provides` 提供手动创建或按环境切换的依赖            |
 | `navigation/`                  | 类型安全路由、导航图、起始页面、跳转与返回                                                          |
 | 仓库根目录                     | `docs/` 存放项目文档，`imgs/` 可存放提取的文档图片、截图和静态图片，`trash/` 暂存可能恢复的备选代码 |

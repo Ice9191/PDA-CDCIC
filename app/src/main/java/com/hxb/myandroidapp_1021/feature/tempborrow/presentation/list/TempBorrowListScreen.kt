@@ -35,6 +35,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotificati
 import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.enums.ETempBorrowQueryField
+import com.hxb.myandroidapp_1021.feedback.business.tempborrow.TempBorrowListFeedback
 
 @Composable
 fun TempBorrowListScreen(
@@ -138,7 +139,7 @@ private fun TempBorrowListContent(
                     OrderList(
                         orders = state.selectedTools,
                         listState = formListState,
-                        emptyText = "暂无已添加的工器具",
+                        emptyText = TempBorrowListFeedback.EMPTY_SELECTED_TOOLS,
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         key = { it.rfid },
@@ -249,7 +250,9 @@ private fun TempBorrowListContent(
                         state = state.pager,
                         items = state.pager.items,
                         key = { it.orderNo },
-                        emptyText = "暂无单据",
+                        emptyText = TempBorrowListFeedback.EMPTY_ORDER,
+                        loadMoreFailedText = TempBorrowListFeedback.LOAD_MORE_FAILED,
+                        noMoreDataText = TempBorrowListFeedback.NO_MORE_DATA,
                         onRefresh = onRefresh,
                         onLoadMore = onLoadMore,
                         onRetryLoadMore = onRetryLoadMore,

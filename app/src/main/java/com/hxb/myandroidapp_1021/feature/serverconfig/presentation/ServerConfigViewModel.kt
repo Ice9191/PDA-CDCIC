@@ -6,8 +6,10 @@ import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.enums.EServerConfigConnectionStatus
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.MServerConfig
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
+import com.hxb.myandroidapp_1021.feedback.business.serverconfig.ServerConfigFeedback
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,14 +105,23 @@ class ServerConfigViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 if (!serverConfigRepository.saveConfig(config)) {
-                    _uiState.update { it.copy(saveErrorMessage = "请输入有效的 IP 地址和端口号") }
+                    _uiState.update { it.copy(saveErrorMessage = ServerConfigFeedback.INVALID_ADDRESS) }
                     return@launch
                 }
                 _uiState.update { it.copy(savedConfig = config) }
                 onSaveSuccess()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 _uiState.update {
                     it.copy(notificationMessage = error.userMessage, notificationId = it.notificationId + 1)
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        notificationMessage = ServerConfigFeedback.SAVE_FAILED,
+                        notificationId = it.notificationId + 1
+                    )
                 }
             } finally {
                 _uiState.update { it.copy(isSaving = false) }

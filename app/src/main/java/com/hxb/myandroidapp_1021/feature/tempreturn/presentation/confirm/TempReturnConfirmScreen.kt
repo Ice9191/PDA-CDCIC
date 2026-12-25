@@ -30,6 +30,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.enums.ETempReturnDetailStatus
+import com.hxb.myandroidapp_1021.feedback.business.tempreturn.TempReturnConfirmFeedback
 
 @Composable
 fun TempReturnConfirmScreen(
@@ -100,7 +101,7 @@ private fun TempReturnConfirmContent(
                     CircularProgressIndicator(Modifier.padding(16.dp))
                 } else if (order == null) {
                     Text(
-                        "临时归还单加载失败",
+                        TempReturnConfirmFeedback.LOAD_FAILED,
                         Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -108,7 +109,7 @@ private fun TempReturnConfirmContent(
                     OrderList(
                         orders = order.details,
                         listState = listState,
-                        emptyText = "暂无器具明细",
+                        emptyText = TempReturnConfirmFeedback.EMPTY_TOOL_DETAIL,
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         key = { it.lineNo },

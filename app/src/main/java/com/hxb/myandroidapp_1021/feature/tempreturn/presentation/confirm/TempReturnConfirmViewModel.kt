@@ -8,9 +8,11 @@ import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.enums.ETempReturnDetailStatus
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.model.MTempReturnConfirmRequest
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.repository.TempReturnRepository
+import com.hxb.myandroidapp_1021.feedback.business.tempreturn.TempReturnConfirmFeedback
 import com.hxb.myandroidapp_1021.navigation.TempReturnConfirm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -39,8 +41,12 @@ class TempReturnConfirmViewModel @Inject constructor(
                         remark = order.remark
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 notify(error.userMessage)
+            } catch (_: Exception) {
+                notify(TempReturnConfirmFeedback.LOAD_FAILED)
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -80,8 +86,8 @@ class TempReturnConfirmViewModel @Inject constructor(
     fun confirmInfo() {
         val state = _uiState.value
         val error = when {
-            state.draftReturner.isBlank() -> "请填写归还人"
-            state.draftReturnLocation.isBlank() -> "请填写归还库位"
+            state.draftReturner.isBlank() -> TempReturnConfirmFeedback.RETURNER_REQUIRED
+            state.draftReturnLocation.isBlank() -> TempReturnConfirmFeedback.RETURN_LOCATION_REQUIRED
             else -> null
         }
         if (error != null) {
@@ -109,7 +115,7 @@ class TempReturnConfirmViewModel @Inject constructor(
         if (state.isSubmitting) return
         val order = state.order ?: return
         if (state.returner.isBlank() || state.returnLocation.isBlank()) {
-            notify("请先登记归还信息")
+            notify(TempReturnConfirmFeedback.REGISTER_INFO_REQUIRED)
             return
         }
         val line = order.details.firstOrNull {
@@ -129,9 +135,15 @@ class TempReturnConfirmViewModel @Inject constructor(
                         remark = state.remark
                     )
                 )
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(isSubmitting = false) }
                 notify(error.userMessage)
+                return@launch
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isSubmitting = false) }
+                notify(TempReturnConfirmFeedback.SUBMIT_FAILED)
                 return@launch
             }
             _uiState.update {
@@ -142,7 +154,7 @@ class TempReturnConfirmViewModel @Inject constructor(
                     returnLocation = updated.returnLocation,
                     remark = updated.remark,
                     isSubmitting = false,
-                    notificationMessage = "已确认归还，器具待上架",
+                    notificationMessage = TempReturnConfirmFeedback.CONFIRMED_PENDING_PUTAWAY,
                     notificationId = it.notificationId + 1
                 )
             }

@@ -26,7 +26,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 
 /**
- * 原生 EditText 与 Compose 状态之间的同步载体，仅供 [NativeTextEditor] 内部使用
+ * 原生 EditText 与 Compose 状态之间的同步载体，仅供 NativeTextEditor 内部使用
  */
 private class NativeEditorState {
     var value: String = ""

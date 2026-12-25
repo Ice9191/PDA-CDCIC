@@ -51,6 +51,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.row.SwitchRow
 import com.hxb.myandroidapp_1021.core.ui.components.section.SettingsSection
 import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.business.scanconfig.ScanConfigFeedback
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigEpcMatch
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigEpcPolicy
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigReadMode
@@ -91,7 +92,7 @@ fun ScanConfigScreen(
             confirmText = "确认恢复",
             confirmEnabled = uiState.canSave
         ) {
-            Text("确定要将所有读取参数和标签过滤设置恢复为默认值吗？")
+            Text(ScanConfigFeedback.RESTORE_DEFAULTS_CONFIRM)
         }
     }
 }

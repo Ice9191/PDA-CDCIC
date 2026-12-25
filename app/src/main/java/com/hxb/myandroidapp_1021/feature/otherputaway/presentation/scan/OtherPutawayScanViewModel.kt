@@ -21,6 +21,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hxb.myandroidapp_1021.feedback.business.otherputaway.OtherPutawayScanFeedback
 import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -67,10 +68,15 @@ class OtherPutawayScanViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val order = otherPutawayRepository.loadOrder(orderNo)
-                val tools = order.details.filter { it.status == EOtherPutawayDetailStatus.PENDING }.map { it.toScanItem() }
+                val tools = order.details.filter { it.status == EOtherPutawayDetailStatus.PENDING }
+                    .map { it.toScanItem() }
                 _uiState.update { it.copy(order = order, tools = tools) }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 showNotification(error.userMessage)
+            } catch (_: Exception) {
+                showNotification(OtherPutawayScanFeedback.LOAD_FAILED)
             }
         }
     }
@@ -150,19 +156,19 @@ class OtherPutawayScanViewModel @Inject constructor(
         val tool = state.selectedTool ?: return
         if (state.isSubmitting) return
         if (!tool.isRead) {
-            _uiState.update { it.copy(submitError = "请先完成该器具的 RFID 核对") }
+            _uiState.update { it.copy(submitError = OtherPutawayScanFeedback.RFID_CHECK_REQUIRED) }
             return
         }
         val location = state.draftLocation.trim()
         if (location.isEmpty()) {
-            _uiState.update { it.copy(submitError = "请扫描或输入实际货位码") }
+            _uiState.update { it.copy(submitError = OtherPutawayScanFeedback.LOCATION_REQUIRED) }
             return
         }
         submitPutawayLines(
             order = order,
             lineNos = setOf(tool.lineNo),
             location = location,
-            successMessage = "上架成功",
+            successMessage = OtherPutawayScanFeedback.SUCCESS,
             onSuccess = onSuccess
         )
     }
@@ -174,7 +180,7 @@ class OtherPutawayScanViewModel @Inject constructor(
         if (state.isSubmitting || targets.isEmpty()) return
         val location = state.draftLocation.trim()
         if (location.isEmpty()) {
-            _uiState.update { it.copy(submitError = "请扫描或输入实际货位码") }
+            _uiState.update { it.copy(submitError = OtherPutawayScanFeedback.LOCATION_REQUIRED) }
             return
         }
         val lineNos = targets.map { it.lineNo }
@@ -182,7 +188,7 @@ class OtherPutawayScanViewModel @Inject constructor(
             order = order,
             lineNos = lineNos.toSet(),
             location = location,
-            successMessage = "已上架 ${targets.size} 件工具",
+            successMessage = OtherPutawayScanFeedback.batchSuccess(count = targets.size),
             onSuccess = onSuccess
         )
     }
@@ -199,11 +205,21 @@ class OtherPutawayScanViewModel @Inject constructor(
         viewModelScope.launch {
             val updatedOrder = try {
                 submit(order, lineNos, location)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: ServiceException) {
                 _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
                 return@launch
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
+                return@launch
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        submitError = OtherPutawayScanFeedback.SUBMIT_FAILED
+                    )
+                }
                 return@launch
             }
             // 仅保留行号与 RFID 均未变化的待上架行的本次读签状态
@@ -211,13 +227,15 @@ class OtherPutawayScanViewModel @Inject constructor(
                 val previousByLine = current.tools.associateBy { it.lineNo }
                 current.copy(
                     order = updatedOrder,
-                    tools = updatedOrder.details.filter { it.status == EOtherPutawayDetailStatus.PENDING }.map { detail ->
-                        val previous = previousByLine[detail.lineNo]?.takeIf { it.rfid == detail.rfid }
-                        detail.toScanItem().copy(
-                            isRead = previous?.isRead == true,
-                            readDate = previous?.readDate.orEmpty()
-                        )
-                    },
+                    tools = updatedOrder.details.filter { it.status == EOtherPutawayDetailStatus.PENDING }
+                        .map { detail ->
+                            val previous =
+                                previousByLine[detail.lineNo]?.takeIf { it.rfid == detail.rfid }
+                            detail.toScanItem().copy(
+                                isRead = previous?.isRead == true,
+                                readDate = previous?.readDate.orEmpty()
+                            )
+                        },
                     selectedLineNo = null,
                     showConfirmDrawer = false,
                     showBatchPutawayDialog = false,
@@ -291,15 +309,15 @@ class OtherPutawayScanViewModel @Inject constructor(
                     barcodeScanner.scan {}
                 } catch (failure: CancellationException) {
                     throw failure
-                } catch (failure: Exception) {
+                } catch (_: Exception) {
                     if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
-                        showNotification(failure.message ?: "货位码扫描失败")
+                        showNotification(OtherPutawayScanFeedback.LOCATION_SCAN_FAILED)
                     }
                     return@launchBarcodeScan
                 }
                 if (!isLocationScanTargetShown(isDrawerTarget, lineNo)) return@launchBarcodeScan
                 if (code == null) {
-                    showNotification("未读到货位码")
+                    showNotification(OtherPutawayScanFeedback.LOCATION_NOT_READ)
                     return@launchBarcodeScan
                 }
                 onDraftLocationChange(code)
@@ -323,7 +341,8 @@ class OtherPutawayScanViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isLocationConfirmOpen || state.isSubmitting) return false
         val order = state.order ?: return false
-        val lineNo = matchRfid(order, rfid, state.readList.map { it.lineNo }.toSet()) ?: return false
+        val lineNo =
+            matchRfid(order, rfid, state.readList.map { it.lineNo }.toSet()) ?: return false
         val readDate = now()
         _uiState.update { current ->
             current.copy(

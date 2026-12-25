@@ -94,7 +94,12 @@ class PutawayListViewModel @Inject constructor(
 
     fun onFilterChange(value: EPutawayFilter) {
         if (_localState.value.selectedFilter == value) return
-        _localState.update { it.copy(selectedFilter = value, appliedKeyword = it.searchQuery.trim()) }
+        _localState.update {
+            it.copy(
+                selectedFilter = value,
+                appliedKeyword = it.searchQuery.trim()
+            )
+        }
         pager.reloadFromFirstPage()
     }
 }

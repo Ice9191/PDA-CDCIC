@@ -26,6 +26,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.enums.ETempBorrowDetailStatus
+import com.hxb.myandroidapp_1021.feedback.business.tempborrow.TempBorrowConfirmFeedback
 
 @Composable
 fun TempBorrowConfirmScreen(
@@ -79,7 +80,7 @@ private fun TempBorrowConfirmContent(
                     CircularProgressIndicator(Modifier.padding(16.dp))
                 } else if (order == null) {
                     Text(
-                        "临时借出单加载失败",
+                        TempBorrowConfirmFeedback.LOAD_FAILED,
                         Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -87,7 +88,7 @@ private fun TempBorrowConfirmContent(
                     OrderList(
                         orders = order.details,
                         listState = listState,
-                        emptyText = "暂无器具明细",
+                        emptyText = TempBorrowConfirmFeedback.EMPTY_TOOL_DETAIL,
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         key = { it.lineNo },

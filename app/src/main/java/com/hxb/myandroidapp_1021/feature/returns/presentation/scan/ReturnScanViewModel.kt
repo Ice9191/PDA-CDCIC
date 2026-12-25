@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hxb.myandroidapp_1021.feedback.business.returns.ReturnScanFeedback
 import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -67,8 +68,12 @@ class ReturnScanViewModel @Inject constructor(
                 val order = returnRepository.loadOrder(orderNo)
                 val tools = order.details.filter { !it.isPutaway }.map { it.toScanItem() }
                 _uiState.update { it.copy(order = order, tools = tools) }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 showNotification(error.userMessage)
+            } catch (_: Exception) {
+                showNotification(ReturnScanFeedback.LOAD_FAILED)
             }
         }
     }
@@ -157,14 +162,14 @@ class ReturnScanViewModel @Inject constructor(
         val location = state.draftLocation.trim()
         if (state.isSubmitting || !tool.canPutaway || location.isBlank()) return
         if (!tool.isRead) {
-            _uiState.update { it.copy(submitError = "请先完成该器具的 RFID 核对") }
+            _uiState.update { it.copy(submitError = ReturnScanFeedback.RFID_CHECK_REQUIRED) }
             return
         }
         submitPutawayLines(
             order = order,
             lineNos = setOf(tool.lineNo),
             location = location,
-            successMessage = "上架成功",
+            successMessage = ReturnScanFeedback.SUCCESS,
             onSuccess = onSuccess
         )
     }
@@ -180,7 +185,7 @@ class ReturnScanViewModel @Inject constructor(
             order = order,
             lineNos = lineNos.toSet(),
             location = location,
-            successMessage = "已上架 ${targets.size} 件工具",
+            successMessage = ReturnScanFeedback.batchSuccess(count = targets.size),
             onSuccess = onSuccess
         )
     }
@@ -197,11 +202,16 @@ class ReturnScanViewModel @Inject constructor(
         viewModelScope.launch {
             val updatedOrder = try {
                 submit(order, lineNos, location)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: ServiceException) {
                 _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
                 return@launch
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
+                return@launch
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isSubmitting = false, submitError = ReturnScanFeedback.SUBMIT_FAILED) }
                 return@launch
             }
             // 仅保留行号与 RFID 均未变化的待上架行的本次读签状态
@@ -301,15 +311,15 @@ class ReturnScanViewModel @Inject constructor(
                     barcodeScanner.scan {}
                 } catch (failure: CancellationException) {
                     throw failure
-                } catch (failure: Exception) {
+                } catch (_: Exception) {
                     if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
-                        showNotification(failure.message ?: "货位码扫描失败")
+                        showNotification(ReturnScanFeedback.LOCATION_SCAN_FAILED)
                     }
                     return@launchBarcodeScan
                 }
                 if (!isLocationScanTargetShown(isDrawerTarget, lineNo)) return@launchBarcodeScan
                 if (code == null) {
-                    showNotification("未读到货位码")
+                    showNotification(ReturnScanFeedback.LOCATION_NOT_READ)
                     return@launchBarcodeScan
                 }
                 onDraftLocationChange(code)

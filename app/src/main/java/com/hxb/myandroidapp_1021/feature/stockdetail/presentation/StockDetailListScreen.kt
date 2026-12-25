@@ -45,6 +45,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotificati
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailQualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailStatus
+import com.hxb.myandroidapp_1021.feedback.business.stockdetail.StockDetailListFeedback
 
 @Composable
 fun StockDetailListScreen(
@@ -275,7 +276,9 @@ private fun StockDetailListContent(
                     state = pager,
                     items = displayItems,
                     key = { it.rfidCode },
-                    emptyText = "暂无库存明细",
+                    emptyText = StockDetailListFeedback.EMPTY_STOCK_DETAIL,
+                    loadMoreFailedText = StockDetailListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = StockDetailListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.repository.DashboardRepository
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
+import com.hxb.myandroidapp_1021.feedback.business.dashboard.DashboardFeedback
 import com.hxb.myandroidapp_1021.feedback.error.NetworkError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -41,6 +42,8 @@ class DashboardViewModel @Inject constructor(
                         serverConnected = true
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 _uiState.update {
                     it.copy(
@@ -48,6 +51,13 @@ class DashboardViewModel @Inject constructor(
                                 error is NetworkException.Business ||
                                 error.type == NetworkError.INVALID_RESPONSE,
                         errorMessage = error.userMessage
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        serverConnected = false,
+                        errorMessage = DashboardFeedback.LOAD_FAILED
                     )
                 }
             } finally {
@@ -67,7 +77,7 @@ class DashboardViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _uiState.update { it.copy(errorMessage = "退出失败，无法清除本地登录会话") }
+                _uiState.update { it.copy(errorMessage = DashboardFeedback.LOGOUT_FAILED) }
             } finally {
                 _uiState.update { it.copy(isLoggingOut = false) }
             }

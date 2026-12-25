@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
+import com.hxb.myandroidapp_1021.feedback.business.login.LoginFeedback
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -71,7 +72,7 @@ class LoginViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false, user = null) }
                 showNotification(
                     if (error is NetworkException) error.userMessage
-                    else "登录失败，请检查网络或稍后重试"
+                    else LoginFeedback.LOGIN_FAILED
                 )
                 return@launch
             }

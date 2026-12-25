@@ -16,8 +16,10 @@ import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingReposi
 import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.MatchPickingRfidUseCase
 import com.hxb.myandroidapp_1021.feature.picking.domain.usecase.SubmitPickingUseCase
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
+import com.hxb.myandroidapp_1021.feedback.business.picking.PickingScanFeedback
 import com.hxb.myandroidapp_1021.navigation.PickingScan
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,9 +68,14 @@ class PickingScanViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(isLoading = false, order = order, tools = order.unpickedTools())
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(isLoading = false) }
                 showNotification(error.userMessage)
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isLoading = false) }
+                showNotification(PickingScanFeedback.LOAD_FAILED)
             }
         }
     }
@@ -139,11 +146,20 @@ class PickingScanViewModel @Inject constructor(
                         submittedOrder = res
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: NetworkException) {
                 _uiState.update {
                     it.copy(
                         isSubmitting = false,
                         submitError = e.userMessage
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        submitError = PickingScanFeedback.SUBMIT_FAILED
                     )
                 }
             }
@@ -210,7 +226,7 @@ class PickingScanViewModel @Inject constructor(
     }
 
     /**
-     * 监听东集实体 UHF 侧边键和扳机：每次按下 RFID 键都复用屏幕按钮的 [toggleRfidScan]
+     * 监听东集实体 UHF 侧边键和扳机：每次按下 RFID 键都复用屏幕按钮的 toggleRfidScan
      */
     fun startScanKeyListener() {
         rfidScanController.startScanKeyListener()

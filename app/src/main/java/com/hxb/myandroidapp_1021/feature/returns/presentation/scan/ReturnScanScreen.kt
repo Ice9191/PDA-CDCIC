@@ -57,6 +57,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.returns.domain.enums.EReturnDetailStatus
+import com.hxb.myandroidapp_1021.feedback.business.returns.ReturnScanFeedback
 
 @Composable
 fun ReturnScanScreen(
@@ -121,7 +122,7 @@ fun ReturnScanScreen(
     if (uiState.showConfirmDrawer && selectedTool != null) {
         FilterDrawer(
             error = uiState.submitError,
-            title = "上架确认",
+            title = ReturnScanFeedback.CONFIRM_PUTAWAY,
             resetText = "取消",
             onReset = viewModel::dismissConfirmDrawer,
             confirmText = if (uiState.isSubmitting) "提交中" else "确认上架",
@@ -184,7 +185,7 @@ fun ReturnScanScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "将已读取的 ${uiState.readPutawayTools.size} 件工器具上架至目标货位",
+                    text = ReturnScanFeedback.batchPutawayConfirm(count = uiState.readPutawayTools.size),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )

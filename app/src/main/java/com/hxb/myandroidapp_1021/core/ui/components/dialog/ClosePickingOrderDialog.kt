@@ -11,7 +11,7 @@ import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
  */
 @Composable
 fun ClosePickingOrderDialog(
-    remaining: Int,
+    message: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -21,7 +21,7 @@ fun ClosePickingOrderDialog(
         onConfirm = onConfirm,
         onDismiss = onDismiss
     ) {
-        Text("剩余${remaining}条未拣选明细将无法继续拣选，是否确认关闭？")
+        Text(message)
     }
 }
 
@@ -29,6 +29,10 @@ fun ClosePickingOrderDialog(
 @Composable
 private fun ClosePickingOrderDialogPreview() {
     ToolSystemPdaProjectTheme {
-        ClosePickingOrderDialog(remaining = 3, onConfirm = {}, onDismiss = {})
+        ClosePickingOrderDialog(
+            message = "剩余3条未拣选明细将无法继续拣选，是否确认关闭？",
+            onConfirm = {},
+            onDismiss = {}
+        )
     }
 }

@@ -50,6 +50,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.list.ToolsScanList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.business.otherpicking.OtherPickingScanFeedback
 
 @Composable
 fun OtherPickingScanScreen(
@@ -112,8 +113,8 @@ fun OtherPickingScanScreen(
     if (uiState.showConfirmDrawer) {
         FilterDrawer(
             error = uiState.submitError,
-            title = "本批次拣选共 ${uiState.readList.size} 件",
-            confirmText = if (uiState.isSubmitting) "提交中" else "确认本批次拣选",
+            title = OtherPickingScanFeedback.batchSummary(count = uiState.readList.size),
+            confirmText = if (uiState.isSubmitting) "提交中" else OtherPickingScanFeedback.CONFIRM_BATCH,
             confirmEnabled = !uiState.isSubmitting &&
                     !uiState.submitSucceeded &&
                     uiState.readList.isNotEmpty(),

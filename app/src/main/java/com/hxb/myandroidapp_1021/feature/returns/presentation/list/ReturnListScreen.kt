@@ -21,6 +21,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.returns.domain.enums.EReturnFilter
+import com.hxb.myandroidapp_1021.feedback.business.returns.ReturnListFeedback
 
 @Composable
 fun ReturnListScreen(
@@ -75,7 +76,9 @@ private fun ReturnListContent(
                     state = state.pager,
                     items = state.pager.items,
                     key = { it.orderNo },
-                    emptyText = "暂无单据",
+                    emptyText = ReturnListFeedback.EMPTY_ORDER,
+                    loadMoreFailedText = ReturnListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = ReturnListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

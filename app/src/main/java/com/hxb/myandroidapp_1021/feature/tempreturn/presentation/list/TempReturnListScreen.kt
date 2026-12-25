@@ -20,6 +20,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.business.tempreturn.TempReturnListFeedback
 
 @Composable
 fun TempReturnListScreen(
@@ -69,7 +70,9 @@ private fun TempReturnListContent(
                     state = state.pager,
                     items = state.pager.items,
                     key = { it.orderNo },
-                    emptyText = "暂无单据",
+                    emptyText = TempReturnListFeedback.EMPTY_ORDER,
+                    loadMoreFailedText = TempReturnListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = TempReturnListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

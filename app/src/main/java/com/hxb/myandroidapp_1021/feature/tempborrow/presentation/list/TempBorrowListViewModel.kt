@@ -9,8 +9,10 @@ import com.hxb.myandroidapp_1021.feature.tempborrow.domain.enums.ETempBorrowQuer
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.enums.ETempBorrowStatus
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.model.MTempBorrowCreateRequest
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.repository.TempBorrowRepository
+import com.hxb.myandroidapp_1021.feedback.business.tempborrow.TempBorrowListFeedback
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -139,8 +141,12 @@ class TempBorrowListViewModel @Inject constructor(
                         remark = ""
                     )
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 pager.showToast(error.userMessage)
+            } catch (_: Exception) {
+                pager.showToast(TempBorrowListFeedback.OPTIONS_LOAD_FAILED)
             } finally {
                 _uiState.update { it.copy(isSubmitting = false) }
             }
@@ -173,8 +179,8 @@ class TempBorrowListViewModel @Inject constructor(
         if (state.isSubmitting) return
         val selectedRfids = state.selectedRfids
         val error = when {
-            state.borrower.isBlank() -> "请填写借用人"
-            state.inventory.none { it.rfid in selectedRfids } -> "请至少添加一件器具"
+            state.borrower.isBlank() -> TempBorrowListFeedback.BORROWER_REQUIRED
+            state.inventory.none { it.rfid in selectedRfids } -> TempBorrowListFeedback.TOOL_REQUIRED
             else -> null
         }
         if (error != null) {
@@ -198,8 +204,12 @@ class TempBorrowListViewModel @Inject constructor(
                     it.copy(editing = false, query = "", selectedTab = 0, selectedRfids = emptySet())
                 }
                 reload()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 pager.showToast(error.userMessage)
+            } catch (_: Exception) {
+                pager.showToast(TempBorrowListFeedback.SAVE_FAILED)
             } finally {
                 _uiState.update { it.copy(isSubmitting = false) }
             }

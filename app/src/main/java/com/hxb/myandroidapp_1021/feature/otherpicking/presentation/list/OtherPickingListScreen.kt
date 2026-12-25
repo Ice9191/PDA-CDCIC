@@ -26,6 +26,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotificati
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.enums.EOtherPickingSourceType
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.enums.EOtherPickingStatus
+import com.hxb.myandroidapp_1021.feedback.business.otherpicking.OtherPickingListFeedback
 
 @Composable
 fun OtherPickingListScreen(
@@ -105,7 +106,9 @@ private fun OtherPickingListContent(
                     state = state.pager,
                     items = state.pager.items,
                     key = { it.pickingOrderNo },
-                    emptyText = "暂无单据",
+                    emptyText = OtherPickingListFeedback.EMPTY_ORDER,
+                    loadMoreFailedText = OtherPickingListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = OtherPickingListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

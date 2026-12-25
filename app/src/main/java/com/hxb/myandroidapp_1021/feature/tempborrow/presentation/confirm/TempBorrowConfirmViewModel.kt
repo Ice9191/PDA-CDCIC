@@ -9,9 +9,11 @@ import com.hxb.myandroidapp_1021.feature.tempborrow.domain.enums.ETempBorrowDeta
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.enums.ETempBorrowStatus
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.model.MTempBorrowConfirmRequest
 import com.hxb.myandroidapp_1021.feature.tempborrow.domain.repository.TempBorrowRepository
+import com.hxb.myandroidapp_1021.feedback.business.tempborrow.TempBorrowConfirmFeedback
 import com.hxb.myandroidapp_1021.navigation.TempBorrowConfirm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -34,8 +36,12 @@ class TempBorrowConfirmViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(order = order)
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 notify(error.userMessage)
+            } catch (_: Exception) {
+                notify(TempBorrowConfirmFeedback.LOAD_FAILED)
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -55,9 +61,15 @@ class TempBorrowConfirmViewModel @Inject constructor(
                 repository.confirm(
                     MTempBorrowConfirmRequest(orderNo = order.orderNo, lineNo = line.lineNo, rfid = line.rfid)
                 )
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(isSubmitting = false) }
                 notify(error.userMessage)
+                return@launch
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isSubmitting = false) }
+                notify(TempBorrowConfirmFeedback.SUBMIT_FAILED)
                 return@launch
             }
             _uiState.update {
@@ -65,9 +77,9 @@ class TempBorrowConfirmViewModel @Inject constructor(
                     order = updated,
                     isSubmitting = false,
                     notificationMessage = if (updated.status == ETempBorrowStatus.BORROWED) {
-                        "已确认借出，已自动生成临时归还单"
+                        TempBorrowConfirmFeedback.CONFIRMED_WITH_RETURN_ORDER
                     } else {
-                        "已确认借出"
+                        TempBorrowConfirmFeedback.CONFIRMED
                     },
                     notificationId = it.notificationId + 1
                 )

@@ -20,6 +20,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
 import com.hxb.myandroidapp_1021.core.ui.components.list.OrderList
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.tempborrow.presentation.list.TempBorrowListViewModel
+import com.hxb.myandroidapp_1021.feedback.business.tempborrow.TempBorrowSearchToolsFeedback
 
 @Composable
 fun TempBorrowSearchToolsScreen(
@@ -74,7 +75,7 @@ private fun TempBorrowSearchToolsContent(
             OrderList(
                 orders = state.visibleInventory,
                 listState = listState,
-                emptyText = if (state.toolQuery.isBlank()) "" else "暂无匹配的在库器具",
+                emptyText = if (state.toolQuery.isBlank()) "" else TempBorrowSearchToolsFeedback.NO_MATCHING_INVENTORY,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 key = { it.rfid }

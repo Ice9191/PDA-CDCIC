@@ -55,6 +55,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotificati
 import com.hxb.myandroidapp_1021.core.ui.components.row.DrawerFieldRow
 import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.business.otherputaway.OtherPutawayScanFeedback
 
 @Composable
 fun OtherPutawayScanScreen(
@@ -120,7 +121,7 @@ fun OtherPutawayScanScreen(
     if (uiState.showConfirmDrawer && selectedTool != null) {
         FilterDrawer(
             error = uiState.submitError,
-            title = "上架确认",
+            title = OtherPutawayScanFeedback.CONFIRM_PUTAWAY,
             resetText = "取消",
             onReset = viewModel::dismissConfirmDrawer,
             confirmText = if (uiState.isSubmitting) "提交中" else "确认上架",
@@ -180,7 +181,7 @@ fun OtherPutawayScanScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "将已读取的 ${uiState.readList.size} 件工器具上架至以下货位",
+                    text = OtherPutawayScanFeedback.batchPutawayConfirm(count = uiState.readList.size),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )

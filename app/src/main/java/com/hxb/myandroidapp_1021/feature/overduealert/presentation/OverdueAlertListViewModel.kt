@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /**
- * 超期告警列表：委托 [PagedListController] 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与卡片展开状态
+ * 超期告警列表：委托 PagedListController 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与卡片展开状态
  * 告警由系统定时任务生成，PDA 不提供处理入口
  */
 @HiltViewModel

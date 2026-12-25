@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigEpcMatch
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
+import com.hxb.myandroidapp_1021.feedback.business.scanconfig.ScanConfigFeedback
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
@@ -26,7 +27,7 @@ class ScanConfigViewModel @Inject constructor(
                 val form = MScanConfigForm(scanConfigRepository.loadConfig())
                 _uiState.update { it.copy(form = form, isLoaded = true) }
             } catch (_: IOException) {
-                notify("读取配置失败，请重新进入页面")
+                notify(ScanConfigFeedback.LOAD_FAILED)
             }
         }
     }
@@ -63,7 +64,7 @@ class ScanConfigViewModel @Inject constructor(
                 scanConfigRepository.saveConfig(form.toConfig())
                 onSaveSuccess()
             } catch (_: IOException) {
-                notify("保存配置失败，请重试")
+                notify(ScanConfigFeedback.SAVE_FAILED)
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }
@@ -78,19 +79,19 @@ class ScanConfigViewModel @Inject constructor(
     private fun validateFilters(form: MScanConfigForm): String? {
         val config = form.config
         if (form.continuous && config.countEnabled && (form.minCount.toIntOrNull() ?: 0) < 2) {
-            return "最低读取次数请填写大于等于 2 的整数"
+            return ScanConfigFeedback.MIN_COUNT_INVALID
         }
         if (!config.epcEnabled) return null
         if (!config.epcPattern.matches(Regex("[0-9A-Fa-f]+"))) {
-            return "匹配内容请填写十六进制字符 0–9、A–F"
+            return ScanConfigFeedback.EPC_PATTERN_INVALID
         }
         if (form.epcLength.isEmpty()) return null
         val length = form.epcLength.toIntOrNull()
-        if (length == null || length < 1) return "EPC 长度请填写正整数，留空表示不限"
+        if (length == null || length < 1) return ScanConfigFeedback.EPC_LENGTH_INVALID
         if (length < config.epcPattern.length ||
             (config.epcMatch == EScanConfigEpcMatch.EXACT && length != config.epcPattern.length)
         ) {
-            return "EPC 长度与匹配内容不相符"
+            return ScanConfigFeedback.EPC_LENGTH_MISMATCH
         }
         return null
     }

@@ -33,6 +33,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.list.PagedOrderList
 import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotification
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.enums.EOverdueAlertHandleStatus
+import com.hxb.myandroidapp_1021.feedback.business.overduealert.OverdueAlertListFeedback
 
 @Composable
 fun OverdueAlertListScreen(
@@ -129,7 +130,9 @@ private fun OverdueAlertListContent(
                     state = pager,
                     items = displayItems,
                     key = { it.alarmId },
-                    emptyText = "暂无超期告警",
+                    emptyText = OverdueAlertListFeedback.EMPTY_OVERDUE_ALERT,
+                    loadMoreFailedText = OverdueAlertListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = OverdueAlertListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

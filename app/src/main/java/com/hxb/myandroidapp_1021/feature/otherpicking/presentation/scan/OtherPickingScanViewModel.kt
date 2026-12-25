@@ -19,8 +19,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hxb.myandroidapp_1021.feedback.business.otherpicking.OtherPickingScanFeedback
 import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,8 +67,12 @@ class OtherPickingScanViewModel @Inject constructor(
                 val order = otherPickingRepository.loadOrder(orderNo)
                 val tools = order.details.filter { it.status == EOtherPickingDetailStatus.UNPICKED }.map { it.toScanItem() }
                 _uiState.update { it.copy(order = order, tools = tools) }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 showNotification(error.userMessage)
+            } catch (_: Exception) {
+                showNotification(OtherPickingScanFeedback.LOAD_FAILED)
             }
         }
     }
@@ -132,10 +138,14 @@ class OtherPickingScanViewModel @Inject constructor(
             try {
                 val updated = submit(order, lineNos)
                 _uiState.update { it.copy(order = updated, submitSucceeded = true) }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: ServiceException) {
                 _uiState.update { it.copy(submitError = error.userMessage) }
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(submitError = error.userMessage) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(submitError = OtherPickingScanFeedback.SUBMIT_FAILED) }
             } finally {
                 _uiState.update { it.copy(isSubmitting = false) }
             }

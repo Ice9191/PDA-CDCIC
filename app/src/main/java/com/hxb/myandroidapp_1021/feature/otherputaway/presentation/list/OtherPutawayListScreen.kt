@@ -26,6 +26,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotificati
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.enums.EOtherPutawaySourceType
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.enums.EOtherPutawayStatus
+import com.hxb.myandroidapp_1021.feedback.business.otherputaway.OtherPutawayListFeedback
 
 @Composable
 fun OtherPutawayListScreen(
@@ -92,7 +93,9 @@ private fun OtherPutawayListContent(
     Scaffold(
         topBar = { TopAppBar(title = "其他上架", onBackClick = onBackClick) }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier
+            .fillMaxSize()
+            .padding(padding)) {
             Column(Modifier.fillMaxSize()) {
                 OutlinedInputField(
                     value = state.searchQuery,
@@ -105,11 +108,15 @@ private fun OtherPutawayListContent(
                     state = state.pager,
                     items = state.pager.items,
                     key = { it.putawayOrderNo },
-                    emptyText = "暂无单据",
+                    emptyText = OtherPutawayListFeedback.EMPTY_ORDER,
+                    loadMoreFailedText = OtherPutawayListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = OtherPutawayListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,
-                    modifier = Modifier.fillMaxWidth().weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
                 ) { order ->
                     OrderCard(
                         title = order.putawayOrderNo,
@@ -119,7 +126,11 @@ private fun OtherPutawayListContent(
                             DisplayField("上游单号", order.upstreamNo.ifBlank { "-" }),
                             DisplayField("创建时间", order.createdAt.ifBlank { "-" })
                         ),
-                        progress = OrderProgress("上架进度", order.completedCount, order.totalCount),
+                        progress = OrderProgress(
+                            "上架进度",
+                            order.completedCount,
+                            order.totalCount
+                        ),
                         actionText = "开始上架",
                         enabled = !order.closed && order.pendingCount > 0,
                         onAction = { onSelectOrder(order.putawayOrderNo) }

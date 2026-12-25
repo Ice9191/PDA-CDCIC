@@ -9,8 +9,10 @@ import com.hxb.myandroidapp_1021.core.utils.dateRangeError
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailQualityStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.MStockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
+import com.hxb.myandroidapp_1021.feedback.business.stockdetail.StockDetailListFeedback
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 库存明细列表：委托 [PagedListController] 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与弹窗状态
+ * 库存明细列表：委托 PagedListController 管理分页与防闪屏缓存，自身维护页内搜索、筛选草稿与弹窗状态
  */
 @HiltViewModel
 class StockDetailListViewModel @Inject constructor(
@@ -163,9 +165,13 @@ class StockDetailListViewModel @Inject constructor(
                     items.map { if (it.rfidCode == rfid) updated else it }
                 }
                 dismissConditionChange()
-                pager.showToast("好坏件变更成功")
+                pager.showToast(StockDetailListFeedback.QUALITY_UPDATE_SUCCESS)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 pager.showToast(error.userMessage)
+            } catch (_: Exception) {
+                pager.showToast(StockDetailListFeedback.QUALITY_UPDATE_FAILED)
             } finally {
                 _localState.update { it.copy(isUpdatingQuality = false) }
             }

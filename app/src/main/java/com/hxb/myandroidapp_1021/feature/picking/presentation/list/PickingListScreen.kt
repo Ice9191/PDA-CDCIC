@@ -32,6 +32,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.notification.ToastNotificati
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
+import com.hxb.myandroidapp_1021.feedback.business.picking.PickingListFeedback
 
 @Composable
 fun PickingListScreen(
@@ -86,7 +87,7 @@ fun PickingListScreen(
     val closingOrder = uiState.pager.items.firstOrNull { it.orderNo == uiState.closingOrderNo }
     if (closingOrder != null) {
         ClosePickingOrderDialog(
-            remaining = closingOrder.pendingCount,
+            message = PickingListFeedback.closeOrderConfirm(remaining = closingOrder.pendingCount),
             onConfirm = viewModel::confirmCloseOrder,
             onDismiss = viewModel::dismissCloseOrder
         )
@@ -146,6 +147,8 @@ private fun PickingListContent(
                     items = pager.items,
                     key = { it.orderNo },
                     emptyText = "",
+                    loadMoreFailedText = PickingListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = PickingListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

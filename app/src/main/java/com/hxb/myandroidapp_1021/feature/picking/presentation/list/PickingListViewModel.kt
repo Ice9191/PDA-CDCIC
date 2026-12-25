@@ -9,7 +9,9 @@ import com.hxb.myandroidapp_1021.core.paging.model.PagedResult
 import com.hxb.myandroidapp_1021.core.utils.dateRangeError
 import com.hxb.myandroidapp_1021.feature.picking.domain.enums.EPickingStatus
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
+import com.hxb.myandroidapp_1021.feedback.business.picking.PickingListFeedback
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -141,12 +143,22 @@ class PickingListViewModel @Inject constructor(
                     localState.update { it.copy(workGroupQueryOptions = names.distinct()) }
                     pageNo++
                 } while (page.records.isNotEmpty() && names.size < page.total)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 ensureActive()
                 localState.update {
                     it.copy(
                         showWorkGroupQuery = false,
                         filterError = error.userMessage
+                    )
+                }
+            } catch (_: Exception) {
+                ensureActive()
+                localState.update {
+                    it.copy(
+                        showWorkGroupQuery = false,
+                        filterError = PickingListFeedback.WORK_GROUP_LOAD_FAILED
                     )
                 }
             }
@@ -227,8 +239,12 @@ class PickingListViewModel @Inject constructor(
             try {
                 pickingRepository.closeOrder(orderNo)
                 reload()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: NetworkException) {
                 pager.showToast(error.userMessage)
+            } catch (_: Exception) {
+                pager.showToast(PickingListFeedback.CLOSE_ORDER_FAILED)
             } finally {
                 localState.update { it.copy(isClosing = false) }
             }
@@ -237,6 +253,6 @@ class PickingListViewModel @Inject constructor(
 
     fun onPickingSubmitted() {
         reload()
-        pager.showToast("拣选成功")
+        pager.showToast(PickingListFeedback.PICKING_SUCCESS)
     }
 }
