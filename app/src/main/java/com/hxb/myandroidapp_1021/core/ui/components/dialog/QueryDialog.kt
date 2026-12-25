@@ -32,6 +32,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.input.InputFocusDismissal
 import com.hxb.myandroidapp_1021.core.ui.components.input.OutlinedInputField
 import com.hxb.myandroidapp_1021.core.ui.components.window.OverlayWindow
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.shared.ListMessage
 
 /**
  * 通用查询弹窗：顶部输入框按关键字过滤候选列表，列表可滚动，点击条目回传选中值
@@ -49,7 +50,7 @@ fun QueryDialog(
     modifier: Modifier = Modifier,
     dialogPadding: PaddingValues = PaddingValues(16.dp),
     searchPlaceholder: String = "输入关键字搜索",
-    emptyText: String = "无匹配数据"
+    emptyText: String = ListMessage.NO_MATCHING_DATA
 ) {
     OverlayWindow {
         BasicAlertDialog(

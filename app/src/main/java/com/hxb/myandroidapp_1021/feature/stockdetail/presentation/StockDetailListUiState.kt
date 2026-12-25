@@ -5,7 +5,7 @@ import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailQu
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailStatus
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.MStockDetail
 
-// TODO: 字段未确定，IF-002 仅接收库存状态和仓库名称这两项筛选条件
+// IF-002 仅接收库存状态和仓库名称这两项筛选条件
 data class MStockDetailListFilter(
     val stockStatus: EStockDetailStatus? = null,          // 库存状态
     val qualityStatus: EStockDetailQualityStatus? = null, // 好坏件状态

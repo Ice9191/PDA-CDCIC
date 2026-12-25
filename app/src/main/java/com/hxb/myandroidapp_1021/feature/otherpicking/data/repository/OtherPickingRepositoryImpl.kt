@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.otherpicking.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.otherpicking.data.model.MDOtherPickingDetail
 import com.hxb.myandroidapp_1021.feature.otherpicking.data.model.MDOtherPickingOrder
@@ -18,6 +17,7 @@ import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.MOtherPicking
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.MOtherPickingOrder
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.MOtherPickingPage
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.repository.OtherPickingRepository
+import com.hxb.myandroidapp_1021.feedback.business.otherpicking.OtherPickingApiError
 import javax.inject.Inject
 
 class OtherPickingRepositoryImpl @Inject constructor(
@@ -39,7 +39,7 @@ class OtherPickingRepositoryImpl @Inject constructor(
         )
         val api = httpClient.retrofit.create(OtherPickingApi::class.java)
         val res = httpClient.request(api.query(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPickingApiError.ORDER_LIST_DATA_NULL)
         return MOtherPickingPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,
@@ -52,8 +52,8 @@ class OtherPickingRepositoryImpl @Inject constructor(
         val request = MROtherPickingOrder(orderNo = orderNo)
         val api = httpClient.retrofit.create(OtherPickingApi::class.java)
         val res = httpClient.request(api.detail(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        if (res.pickingOrderNo != orderNo) throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPickingApiError.ORDER_DETAIL_DATA_NULL)
+        if (res.pickingOrderNo != orderNo) throw NetworkException(OtherPickingApiError.ORDER_NO_MISMATCH)
         return res.toDomain()
     }
 
@@ -67,12 +67,14 @@ class OtherPickingRepositoryImpl @Inject constructor(
     override suspend fun confirm(request: MOtherPickingConfirmRequest): MOtherPickingOrder {
         val api = httpClient.retrofit.create(OtherPickingApi::class.java)
         val res = httpClient.request(api.confirm(request.toRequest()), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPickingApiError.CONFIRM_DATA_NULL)
         // 仅接受服务端已确认本批全部明细的完整单据
         val confirmed = request.rfids.all { rfid ->
             res.details.any { it.rfid == rfid && it.status == EOtherPickingDetailStatus.PICKED.name }
         }
-        if (res.pickingOrderNo != request.orderNo || !confirmed) throw NetworkException(NetworkError.INVALID_RESPONSE)
+        if (res.pickingOrderNo != request.orderNo || !confirmed) throw NetworkException(
+            OtherPickingApiError.INVALID_CONFIRM_RESULT
+        )
         return res.toDomain()
     }
 
@@ -81,12 +83,12 @@ class OtherPickingRepositoryImpl @Inject constructor(
             details.distinctBy { it.lineNo }.size != details.size ||
             details.distinctBy { it.rfid }.size != details.size
         ) {
-            throw NetworkException(NetworkError.INVALID_RESPONSE)
+            throw NetworkException(OtherPickingApiError.INVALID_ORDER_DETAILS)
         }
         return MOtherPickingOrder(
             pickingOrderNo = pickingOrderNo,
             upstreamType = EOtherPickingSourceType.entries.firstOrNull { it.name == upstreamType }
-                ?: throw NetworkException(NetworkError.INVALID_RESPONSE),
+                ?: throw NetworkException(OtherPickingApiError.INVALID_SOURCE_TYPE),
             upstreamNo = upstreamNo,
             workshop = workshop,
             workGroup = workGroup,
@@ -106,7 +108,7 @@ class OtherPickingRepositoryImpl @Inject constructor(
         warehouse = warehouse,
         location = location,
         status = EOtherPickingDetailStatus.entries.firstOrNull { it.name == status }
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPickingApiError.INVALID_DETAIL_STATUS)
     )
 
     private fun MOtherPickingConfirmRequest.toRequest() = MROtherPickingConfirm(

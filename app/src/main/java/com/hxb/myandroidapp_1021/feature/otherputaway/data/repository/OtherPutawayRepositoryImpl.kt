@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.otherputaway.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.otherputaway.data.model.MDOtherPutawayDetail
 import com.hxb.myandroidapp_1021.feature.otherputaway.data.model.MDOtherPutawayOrder
@@ -20,6 +19,7 @@ import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutaway
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutawayOrder
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutawayPage
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.repository.OtherPutawayRepository
+import com.hxb.myandroidapp_1021.feedback.business.otherputaway.OtherPutawayApiError
 import javax.inject.Inject
 
 class OtherPutawayRepositoryImpl @Inject constructor(
@@ -41,7 +41,7 @@ class OtherPutawayRepositoryImpl @Inject constructor(
         )
         val api = httpClient.retrofit.create(OtherPutawayApi::class.java)
         val res = httpClient.request(api.query(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPutawayApiError.ORDER_LIST_DATA_NULL)
         return MOtherPutawayPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,
@@ -54,8 +54,8 @@ class OtherPutawayRepositoryImpl @Inject constructor(
         val request = MROtherPutawayOrder(orderNo = orderNo)
         val api = httpClient.retrofit.create(OtherPutawayApi::class.java)
         val res = httpClient.request(api.detail(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        if (res.putawayOrderNo != orderNo) throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPutawayApiError.ORDER_DETAIL_DATA_NULL)
+        if (res.putawayOrderNo != orderNo) throw NetworkException(OtherPutawayApiError.ORDER_NO_MISMATCH)
         return res.toDomain()
     }
 
@@ -69,7 +69,7 @@ class OtherPutawayRepositoryImpl @Inject constructor(
     override suspend fun confirm(request: MOtherPutawayConfirmRequest): MOtherPutawayOrder {
         val api = httpClient.retrofit.create(OtherPutawayApi::class.java)
         val res = httpClient.request(api.confirm(request.toRequest()), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPutawayApiError.CONFIRM_DATA_NULL)
         // 仅接受服务端已确认本批全部明细的完整单据
         val confirmed = request.items.all { item ->
             res.details.any {
@@ -77,7 +77,7 @@ class OtherPutawayRepositoryImpl @Inject constructor(
                     it.status == EOtherPutawayDetailStatus.COMPLETED.name && it.actualLocation == request.locationCode
             }
         }
-        if (res.putawayOrderNo != request.orderNo || !confirmed) throw NetworkException(NetworkError.INVALID_RESPONSE)
+        if (res.putawayOrderNo != request.orderNo || !confirmed) throw NetworkException(OtherPutawayApiError.INVALID_CONFIRM_RESULT)
         return res.toDomain()
     }
 
@@ -86,12 +86,12 @@ class OtherPutawayRepositoryImpl @Inject constructor(
             details.distinctBy { it.lineNo }.size != details.size ||
             details.distinctBy { it.rfid }.size != details.size
         ) {
-            throw NetworkException(NetworkError.INVALID_RESPONSE)
+            throw NetworkException(OtherPutawayApiError.INVALID_ORDER_DETAILS)
         }
         return MOtherPutawayOrder(
             putawayOrderNo = putawayOrderNo,
             upstreamType = EOtherPutawaySourceType.entries.firstOrNull { it.name == upstreamType }
-                ?: throw NetworkException(NetworkError.INVALID_RESPONSE),
+                ?: throw NetworkException(OtherPutawayApiError.INVALID_SOURCE_TYPE),
             upstreamNo = upstreamNo,
             createdAt = createdAt,
             closed = closed,
@@ -108,7 +108,7 @@ class OtherPutawayRepositoryImpl @Inject constructor(
         location = location,
         actualLocation = actualLocation,
         status = EOtherPutawayDetailStatus.entries.firstOrNull { it.name == status }
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OtherPutawayApiError.INVALID_DETAIL_STATUS)
     )
 
     private fun MOtherPutawayLine.toRequest() = MROtherPutawayLine(

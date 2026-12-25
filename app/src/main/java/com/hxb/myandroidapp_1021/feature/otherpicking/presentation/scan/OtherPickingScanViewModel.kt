@@ -19,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -131,6 +132,8 @@ class OtherPickingScanViewModel @Inject constructor(
             try {
                 val updated = submit(order, lineNos)
                 _uiState.update { it.copy(order = updated, submitSucceeded = true) }
+            } catch (error: ServiceException) {
+                _uiState.update { it.copy(submitError = error.userMessage) }
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(submitError = error.userMessage) }
             } finally {

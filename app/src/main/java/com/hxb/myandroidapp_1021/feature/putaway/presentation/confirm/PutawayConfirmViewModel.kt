@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
@@ -16,6 +15,9 @@ import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayReposi
 import com.hxb.myandroidapp_1021.feature.putaway.domain.usecase.MatchPutawayRfidUseCase
 import com.hxb.myandroidapp_1021.feature.putaway.domain.usecase.SubmitPutawayUseCase
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
+import com.hxb.myandroidapp_1021.feedback.business.putaway.PutawayConfirmFeedback
+import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import com.hxb.myandroidapp_1021.navigation.PutawayConfirm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -73,7 +75,8 @@ class PutawayConfirmViewModel @Inject constructor(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {
-                val message = failure.message ?: "上架明细加载失败，请重试"
+                val message = if (failure is NetworkException) failure.userMessage
+                else PutawayConfirmFeedback.LOAD_FAILED
                 _uiState.update { it.copy(isLoading = false, loadError = message) }
                 showNotification(message)
             }
@@ -124,19 +127,19 @@ class PutawayConfirmViewModel @Inject constructor(
             barcodeScanner.scan { _uiState.update { it.copy(readingLocation = true) } }
         } catch (failure: CancellationException) {
             throw failure
-        } catch (failure: Exception) {
-            showNotification(failure.message ?: "货位码扫描失败")
+        } catch (_: Exception) {
+            showNotification(PutawayConfirmFeedback.LOCATION_SCAN_FAILED)
             return
         } finally {
             _uiState.update { it.copy(readingLocation = false) }
         }
         if (location.isNullOrBlank()) {
-            showNotification("未读到货位码")
+            showNotification(PutawayConfirmFeedback.LOCATION_NOT_READ)
             return
         }
         val state = _uiState.value
         if (state.retryLocation != null && location != state.retryLocation) {
-            showNotification("请重扫原货位 ${state.retryLocation}，更换货位前请重新进入单据核对明细")
+            showNotification(PutawayConfirmFeedback.locationChanged(location = state.retryLocation))
             return
         }
         _uiState.update { it.copy(isSubmitting = true) }
@@ -158,13 +161,26 @@ class PutawayConfirmViewModel @Inject constructor(
                     )
                 }
                 if (failed.isEmpty()) {
-                    showNotification("上架成功 ${confirmed.size} 件")
+                    showNotification(PutawayConfirmFeedback.success(count = confirmed.size))
                 } else {
-                    val reasons = failed.joinToString("\n") { "行号 ${it.lineNo}：${it.message}" }
-                    showNotification("成功 ${confirmed.size} 件，失败 ${failed.size} 件\n$reasons")
+                    val reasons = failed.joinToString("\n") {
+                        PutawayConfirmFeedback.failureReason(
+                            lineNo = it.lineNo,
+                            reason = it.message
+                        )
+                    }
+                    showNotification(
+                        PutawayConfirmFeedback.partialSuccess(
+                            successCount = confirmed.size,
+                            failedCount = failed.size,
+                            reasons = reasons
+                        )
+                    )
                 }
             } catch (failure: CancellationException) {
                 throw failure
+            } catch (failure: ServiceException) {
+                showNotification(failure.userMessage)
             } catch (failure: NetworkException) {
                 // 响应不确定时保留原批次，只允许重扫相同货位
                 if (failure !is NetworkException.Business && failure.type in setOf(
@@ -173,12 +189,13 @@ class PutawayConfirmViewModel @Inject constructor(
                     )
                 ) {
                     _uiState.update { it.copy(retryLocation = location) }
-                    showNotification("${failure.userMessage}，请重扫原货位 $location")
+                    val hint = PutawayConfirmFeedback.retryLocation(location = location)
+                    showNotification(failure.userMessageWithHint(hint))
                 } else {
                     showNotification(failure.userMessage)
                 }
-            } catch (failure: Exception) {
-                showNotification(failure.message ?: "上架失败，请重试")
+            } catch (_: Exception) {
+                showNotification(PutawayConfirmFeedback.SUBMIT_FAILED)
             } finally {
                 _uiState.update { it.copy(isSubmitting = false) }
             }

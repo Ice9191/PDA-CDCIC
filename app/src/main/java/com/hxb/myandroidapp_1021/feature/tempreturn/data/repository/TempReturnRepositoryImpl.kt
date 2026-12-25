@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.tempreturn.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.tempreturn.data.model.MDTempReturnDetail
 import com.hxb.myandroidapp_1021.feature.tempreturn.data.model.MDTempReturnOrder
@@ -16,6 +15,7 @@ import com.hxb.myandroidapp_1021.feature.tempreturn.domain.model.MTempReturnDeta
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.model.MTempReturnOrder
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.model.MTempReturnPage
 import com.hxb.myandroidapp_1021.feature.tempreturn.domain.repository.TempReturnRepository
+import com.hxb.myandroidapp_1021.feedback.business.tempreturn.TempReturnApiError
 import javax.inject.Inject
 
 class TempReturnRepositoryImpl @Inject constructor(
@@ -35,7 +35,7 @@ class TempReturnRepositoryImpl @Inject constructor(
         )
         val api = httpClient.retrofit.create(TempReturnApi::class.java)
         val res = httpClient.request(api.query(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(TempReturnApiError.ORDER_LIST_DATA_NULL)
         return MTempReturnPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,
@@ -48,21 +48,21 @@ class TempReturnRepositoryImpl @Inject constructor(
         val request = MRTempReturnOrder(orderNo = orderNo)
         val api = httpClient.retrofit.create(TempReturnApi::class.java)
         val res = httpClient.request(api.detail(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        if (res.orderNo != orderNo) throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(TempReturnApiError.ORDER_DETAIL_DATA_NULL)
+        if (res.orderNo != orderNo) throw NetworkException(TempReturnApiError.ORDER_NO_MISMATCH)
         return res.toDomain()
     }
 
     override suspend fun confirm(request: MTempReturnConfirmRequest): MTempReturnOrder {
         val api = httpClient.retrofit.create(TempReturnApi::class.java)
         val res = httpClient.request(api.confirm(request.toRequest()), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(TempReturnApiError.CONFIRM_DATA_NULL)
         // 仅接受服务端已确认本批全部明细的完整单据
         val confirmed = res.details.any {
             it.lineNo == request.lineNo && it.rfid == request.rfid &&
                 it.status == ETempReturnDetailStatus.RETURNED.name
         }
-        if (res.orderNo != request.orderNo || !confirmed) throw NetworkException(NetworkError.INVALID_RESPONSE)
+        if (res.orderNo != request.orderNo || !confirmed) throw NetworkException(TempReturnApiError.INVALID_CONFIRM_RESULT)
         return res.toDomain()
     }
 
@@ -71,13 +71,13 @@ class TempReturnRepositoryImpl @Inject constructor(
             details.distinctBy { it.lineNo }.size != details.size ||
             details.distinctBy { it.rfid }.size != details.size
         ) {
-            throw NetworkException(NetworkError.INVALID_RESPONSE)
+            throw NetworkException(TempReturnApiError.INVALID_ORDER_DETAILS)
         }
         return MTempReturnOrder(
             orderNo = orderNo,
             borrowOrderNo = borrowOrderNo,
             status = ETempReturnStatus.entries.firstOrNull { it.name == status }
-                ?: throw NetworkException(NetworkError.INVALID_RESPONSE),
+                ?: throw NetworkException(TempReturnApiError.INVALID_ORDER_STATUS),
             workOrderNo = workOrderNo,
             workshop = workshop,
             workGroup = workGroup,
@@ -98,7 +98,7 @@ class TempReturnRepositoryImpl @Inject constructor(
         orderNo = orderNo,
         lineNo = lineNo,
         status = ETempReturnDetailStatus.entries.firstOrNull { it.name == status }
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE),
+            ?: throw NetworkException(TempReturnApiError.INVALID_DETAIL_STATUS),
         rfid = rfid,
         itemCode = itemCode,
         description = description,

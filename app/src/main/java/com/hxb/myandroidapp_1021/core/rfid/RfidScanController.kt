@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
+import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import kotlinx.coroutines.CancellationException
@@ -167,7 +168,10 @@ class RfidScanController(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {
-                onError(failure.message ?: "RFID 扫描失败")
+                onError(
+                    if (failure is NetworkException) failure.userMessage else failure.message
+                        ?: "RFID 扫描失败"
+                )
             } finally {
                 releaseReaderSafely()
                 onScanningChanged(false)

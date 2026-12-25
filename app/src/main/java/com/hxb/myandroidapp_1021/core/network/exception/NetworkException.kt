@@ -1,6 +1,8 @@
 package com.hxb.myandroidapp_1021.core.network.exception
 
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
+import com.hxb.myandroidapp_1021.feedback.error.ApiError
+import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.formatNetworkMessage
 
 /**
  * 如何将错误传递给业务层
@@ -8,10 +10,23 @@ import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 open class NetworkException(
     val type: NetworkError,
     serverMessage: String? = null,
-    cause: Throwable? = null
+    cause: Throwable? = null,
+    val apiError: ApiError? = null
 ) : Exception(serverMessage?.takeUnless(String::isBlank) ?: type.userMessage, cause) {
+    constructor(apiError: ApiError) : this(NetworkError.INVALID_RESPONSE, apiError = apiError)
+
+    var apiId: String? = null
+        private set
+
+    fun attachApiId(id: String) {
+        if (apiId == null) apiId = id
+    }
+
     val userMessage: String
-        get() = message ?: type.userMessage
+        get() = formatNetworkMessage(type, apiId, message ?: type.userMessage, apiError)
+
+    fun userMessageWithHint(hint: String): String =
+        formatNetworkMessage(type, apiId, "${message ?: type.userMessage}，$hint", apiError)
 
     class Http(statusCode: Int, serverMessage: String?) :
         NetworkException(NetworkError.fromStatusCode(statusCode), serverMessage)

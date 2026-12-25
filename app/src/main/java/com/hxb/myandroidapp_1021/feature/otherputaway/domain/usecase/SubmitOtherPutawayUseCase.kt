@@ -5,6 +5,8 @@ import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutaway
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutawayLine
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.model.MOtherPutawayOrder
 import com.hxb.myandroidapp_1021.feature.otherputaway.domain.repository.OtherPutawayRepository
+import com.hxb.myandroidapp_1021.feedback.business.otherputaway.OtherPutawayServiceError
+import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 
 class SubmitOtherPutawayUseCase @Inject constructor(
@@ -16,7 +18,9 @@ class SubmitOtherPutawayUseCase @Inject constructor(
         location: String
     ): MOtherPutawayOrder {
         val lines = order.details.filter { it.lineNo in lineNos && it.status == EOtherPutawayDetailStatus.PENDING }
-        require(lines.isNotEmpty() && lines.size == lineNos.size)
+        if (lines.isEmpty() || lines.size != lineNos.size) {
+            throw ServiceException(OtherPutawayServiceError.INVALID_LINES)
+        }
         return repository.confirm(
             MOtherPutawayConfirmRequest(
                 orderNo = order.putawayOrderNo,

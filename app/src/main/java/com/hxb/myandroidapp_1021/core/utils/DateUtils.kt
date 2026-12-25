@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.core.utils
 
+import com.hxb.myandroidapp_1021.feedback.shared.ValidationMessage
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -13,8 +14,8 @@ fun dateRangeError(start: String, end: String): String? {
                 runCatching { format.parse(value) }.isSuccess)
     }
     return when {
-        !allValid -> "日期请按 yyyy-MM-dd 输入有效日期"
-        start.isNotBlank() && end.isNotBlank() && start > end -> "开始日期不能晚于结束日期"
+        !allValid -> ValidationMessage.INVALID_DATE_FORMAT
+        start.isNotBlank() && end.isNotBlank() && start > end -> ValidationMessage.INVALID_DATE_RANGE
         else -> null
     }
 }

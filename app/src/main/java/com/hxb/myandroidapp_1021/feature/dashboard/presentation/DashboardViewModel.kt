@@ -2,10 +2,10 @@ package com.hxb.myandroidapp_1021.feature.dashboard.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.repository.DashboardRepository
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
+import com.hxb.myandroidapp_1021.feedback.error.NetworkError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException

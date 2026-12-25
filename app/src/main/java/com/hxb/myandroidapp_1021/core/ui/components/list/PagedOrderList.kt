@@ -39,6 +39,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.button.ScrollToTopButton
 import com.hxb.myandroidapp_1021.core.ui.components.button.rememberThrottledClick
 import com.hxb.myandroidapp_1021.core.ui.components.refresh.PullToRefresh
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.shared.ListMessage
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -58,6 +59,8 @@ fun <T> PagedOrderList(
     modifier: Modifier = Modifier,
     autoLoadMore: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    loadMoreFailedText: String = ListMessage.LOAD_MORE_FAILED,
+    noMoreDataText: String = ListMessage.NO_MORE_DATA,
     itemContent: @Composable LazyItemScope.(T) -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -135,6 +138,8 @@ fun <T> PagedOrderList(
                             isLoadingMore = state.isLoadingMore,
                             loadMoreFailed = state.loadMoreFailed,
                             hasMore = state.hasMore,
+                            loadMoreFailedText = loadMoreFailedText,
+                            noMoreDataText = noMoreDataText,
                             onRetry = onRetryLoadMore
                         )
                     }
@@ -172,6 +177,8 @@ private fun LoadMoreFooter(
     isLoadingMore: Boolean,
     loadMoreFailed: Boolean,
     hasMore: Boolean,
+    loadMoreFailedText: String,
+    noMoreDataText: String,
     onRetry: () -> Unit
 ) {
     val throttledRetry = rememberThrottledClick(onRetry)
@@ -206,7 +213,7 @@ private fun LoadMoreFooter(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "加载失败，点击重试",
+                    text = loadMoreFailedText,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -225,7 +232,7 @@ private fun LoadMoreFooter(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "没有更多了...",
+                    text = noMoreDataText,
                     fontSize = 13.sp,
                     color = textColor
                 )

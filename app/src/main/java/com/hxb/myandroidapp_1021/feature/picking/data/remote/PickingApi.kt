@@ -1,5 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.picking.data.remote
 
+import com.hxb.myandroidapp_1021.core.network.annotation.ApiId
 import com.hxb.myandroidapp_1021.core.network.model.ApiResponse
 import com.hxb.myandroidapp_1021.core.network.model.PageResponseData
 import com.hxb.myandroidapp_1021.feature.picking.data.model.MDPickingOrder
@@ -21,6 +22,7 @@ interface PickingApi {
     /**
      * 分页查询拣选单
      */
+    @ApiId("API-002")
     @POST("open/picking/order/query")
     @SkipCallbackExecutor
     fun queryOrders(
@@ -30,6 +32,7 @@ interface PickingApi {
     /**
      * 根据拣选单号查询单据详情
      */
+    @ApiId("API-003")
     @POST("open/picking/order/detail/query")
     @SkipCallbackExecutor
     fun queryOrderDetail(
@@ -39,6 +42,7 @@ interface PickingApi {
     /**
      * 提交本批次拣选结果
      */
+    @ApiId("API-004")
     @POST("open/picking/confirm")
     @SkipCallbackExecutor
     fun confirmPicking(
@@ -48,6 +52,7 @@ interface PickingApi {
     /**
      * 关闭指定拣选单
      */
+    @ApiId("API-005")
     @POST("open/picking/order/close")
     @SkipCallbackExecutor
     fun closeOrder(
@@ -57,6 +62,7 @@ interface PickingApi {
     /**
      * 根据 EPC 查询 RFID 编码
      */
+    @ApiId("API-006")
     @POST("open/picking/rfid/query")
     @SkipCallbackExecutor
     fun queryRfidByEpc(
@@ -66,6 +72,7 @@ interface PickingApi {
     /**
      * 分页查询工班列表
      */
+    @ApiId("API-007")
     @POST("open/picking/work-group/query")
     @SkipCallbackExecutor
     fun queryWorkGroups(

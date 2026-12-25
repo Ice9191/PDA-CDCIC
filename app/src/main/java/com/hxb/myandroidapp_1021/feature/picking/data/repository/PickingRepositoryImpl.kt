@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.picking.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.picking.data.model.MDPickingDetail
 import com.hxb.myandroidapp_1021.feature.picking.data.model.MDPickingOrder
@@ -18,6 +17,7 @@ import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingDetail
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingOrder
 import com.hxb.myandroidapp_1021.feature.picking.domain.model.MPickingPage
 import com.hxb.myandroidapp_1021.feature.picking.domain.repository.PickingRepository
+import com.hxb.myandroidapp_1021.feedback.business.picking.PickingApiError
 import javax.inject.Inject
 
 class PickingRepositoryImpl @Inject constructor(
@@ -45,7 +45,7 @@ class PickingRepositoryImpl @Inject constructor(
         val res = httpClient.request(
             api.queryOrders(request),
             expectedStatus = 200
-        ) ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        ) ?: throw NetworkException(PickingApiError.ORDER_LIST_DATA_NULL)
         return MPickingPage(
             records = res.rows.map { order -> order.toDomain() },
             pageNo = res.pageNo,
@@ -64,8 +64,10 @@ class PickingRepositoryImpl @Inject constructor(
         val res = httpClient.request(
             api.queryOrderDetail(request),
             expectedStatus = 200
-        ) ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
-        return res.toDomain()
+        ) ?: throw NetworkException(PickingApiError.ORDER_DETAIL_DATA_NULL)
+        val order = res.toDomain()
+        if (order.orderNo != orderNo) throw NetworkException(PickingApiError.ORDER_NO_MISMATCH)
+        return order
     }
 
     override suspend fun findRfidByEpc(
@@ -93,7 +95,7 @@ class PickingRepositoryImpl @Inject constructor(
         val res = httpClient.request(
             api.confirmPicking(body),
             expectedStatus = 200
-        ) ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        ) ?: throw NetworkException(PickingApiError.SUBMIT_DATA_NULL)
         return res.toDomain()
     }
 
@@ -107,7 +109,7 @@ class PickingRepositoryImpl @Inject constructor(
         val res = httpClient.request(
             api.closeOrder(request),
             expectedStatus = 200
-        ) ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        ) ?: throw NetworkException(PickingApiError.CLOSE_ORDER_DATA_NULL)
         return res.toDomain()
     }
 
@@ -128,7 +130,7 @@ class PickingRepositoryImpl @Inject constructor(
         val res = httpClient.request(
             api.queryWorkGroups(request),
             expectedStatus = 200
-        ) ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        ) ?: throw NetworkException(PickingApiError.WORK_GROUP_DATA_NULL)
         // 转换并返回业务数据
         return MPickingPage(
             records = res.rows.map { workGroup -> workGroup.name },
@@ -145,7 +147,7 @@ class PickingRepositoryImpl @Inject constructor(
     private fun MDPickingOrder.toDomain(): MPickingOrder {
         val orderStatus = EPickingStatus.entries.firstOrNull {
             it.name == status
-        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        } ?: throw NetworkException(PickingApiError.INVALID_ORDER_STATUS)
 
         return MPickingOrder(
             borrowOrderNo = borrowOrderNo,
@@ -169,7 +171,7 @@ class PickingRepositoryImpl @Inject constructor(
     private fun MDPickingDetail.toDomain(): MPickingDetail {
         val detailStatus = EPickingDetailStatus.entries.firstOrNull {
             it.name == status
-        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        } ?: throw NetworkException(PickingApiError.INVALID_DETAIL_STATUS)
 
         return MPickingDetail(
             orderNo = orderNo,

@@ -37,6 +37,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.row.PutawayDetailLine
 import com.hxb.myandroidapp_1021.core.ui.theme.AppColors
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayScanStatus
+import com.hxb.myandroidapp_1021.feedback.business.putaway.PutawayConfirmFeedback
 
 private val EPutawayScanStatus.colors
     get() = when (this) {
@@ -181,7 +182,10 @@ private fun PutawayConfirmContent(
                         Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("暂无匹配明细", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            PutawayConfirmFeedback.EMPTY_DETAIL,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
                     else -> LazyColumn(

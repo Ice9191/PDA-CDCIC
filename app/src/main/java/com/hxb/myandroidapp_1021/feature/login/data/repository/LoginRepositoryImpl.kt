@@ -1,12 +1,12 @@
 package com.hxb.myandroidapp_1021.feature.login.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.login.data.model.MRLoginRequest
 import com.hxb.myandroidapp_1021.feature.login.data.remote.LoginApi
 import com.hxb.myandroidapp_1021.feature.login.domain.model.MLoginUser
 import com.hxb.myandroidapp_1021.feature.login.domain.repository.LoginRepository
+import com.hxb.myandroidapp_1021.feedback.business.login.LoginApiError
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -19,12 +19,12 @@ class LoginRepositoryImpl @Inject constructor(
         val retrofit = httpClient.retrofit
         val loginApi = retrofit.create(LoginApi::class.java)
         val res = httpClient.request(loginApi.login(request), expectedStatus = 200) {
-            if (it == null) throw NetworkException(NetworkError.INVALID_RESPONSE)
+            if (it == null) throw NetworkException(LoginApiError.LOGIN_DATA_NULL)
             val expiresAt = Instant.parseOrNull(it.expiresAt)
             if (it.token.isBlank() || expiresAt == null || expiresAt <= Clock.System.now()) {
-                throw NetworkException(NetworkError.INVALID_RESPONSE)
+                throw NetworkException(LoginApiError.INVALID_CREDENTIALS)
             }
-        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        } ?: throw NetworkException(LoginApiError.LOGIN_RESULT_NULL)
         httpClient.saveSession(retrofit, res.token, res.expiresAt)
         return MLoginUser(userName = res.userName, userRole = res.userRole)
     }

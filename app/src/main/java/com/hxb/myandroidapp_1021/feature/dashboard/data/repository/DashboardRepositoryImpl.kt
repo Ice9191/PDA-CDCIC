@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.dashboard.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.dashboard.data.model.MDDashboardMenuItem
 import com.hxb.myandroidapp_1021.feature.dashboard.data.model.MDDashboardMenuSection
@@ -11,6 +10,7 @@ import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.MDashboardMenuIt
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.MDashboardMenuSection
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.model.MDashboardUser
 import com.hxb.myandroidapp_1021.feature.dashboard.domain.repository.DashboardRepository
+import com.hxb.myandroidapp_1021.feedback.business.dashboard.DashboardApiError
 import javax.inject.Inject
 
 class DashboardRepositoryImpl @Inject constructor(
@@ -19,7 +19,7 @@ class DashboardRepositoryImpl @Inject constructor(
     override suspend fun loadDashboard(): MDashboardUser {
         val api = httpClient.retrofit.create(DashboardApi::class.java)
         val res = httpClient.request(api.getUserInfo(), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(DashboardApiError.USER_DATA_NULL)
         return res.toDomain()
     }
 

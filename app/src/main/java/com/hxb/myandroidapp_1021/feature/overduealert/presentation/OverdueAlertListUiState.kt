@@ -24,7 +24,7 @@ data class MOverdueAlertListUiState(
 ) {
     /**
      * 在当前已加载列表中按告警号、借用人、工单号、借用单号、RFID 和物资描述组合匹配
-     * TODO: 字段未确定：IF-005 告警查询接口无关键字查询参数，当前仅筛选已加载数据
+     * IF-005 告警查询接口无关键字查询参数，当前仅筛选已加载数据
      */
     fun filteredItems(): List<MOverdueAlert> {
         val query = searchQuery.trim()

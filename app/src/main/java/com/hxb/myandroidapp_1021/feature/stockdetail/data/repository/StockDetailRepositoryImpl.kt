@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.stockdetail.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.stockdetail.data.model.MDStockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.data.model.MRStockDetailQualityUpdate
@@ -12,6 +11,7 @@ import com.hxb.myandroidapp_1021.feature.stockdetail.domain.enums.EStockDetailSt
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.MStockDetail
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.model.MStockDetailPage
 import com.hxb.myandroidapp_1021.feature.stockdetail.domain.repository.StockDetailRepository
+import com.hxb.myandroidapp_1021.feedback.business.stockdetail.StockDetailApiError
 import javax.inject.Inject
 
 /**
@@ -34,7 +34,7 @@ class StockDetailRepositoryImpl @Inject constructor(
         )
         val api = httpClient.retrofit.create(StockDetailApi::class.java)
         val res = httpClient.request(api.queryStock(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(StockDetailApiError.STOCK_LIST_DATA_NULL)
         return MStockDetailPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,
@@ -54,9 +54,9 @@ class StockDetailRepositoryImpl @Inject constructor(
         val api = httpClient.retrofit.create(StockDetailApi::class.java)
         val res = httpClient.request(api.updateQuality(request), expectedStatus = 200) {
             if (it == null || it.rfidCode != rfidCode || it.qualityStatus != qualityStatus.label) {
-                throw NetworkException(NetworkError.INVALID_RESPONSE)
+                throw NetworkException(StockDetailApiError.INVALID_QUALITY_RESULT)
             }
-        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        } ?: throw NetworkException(StockDetailApiError.QUALITY_RESULT_NULL)
         return res.toDomain()
     }
 

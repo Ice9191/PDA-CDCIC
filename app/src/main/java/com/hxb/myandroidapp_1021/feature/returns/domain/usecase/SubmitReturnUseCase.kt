@@ -4,6 +4,8 @@ import com.hxb.myandroidapp_1021.feature.returns.domain.model.MReturnConfirmRequ
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.MReturnLine
 import com.hxb.myandroidapp_1021.feature.returns.domain.model.MReturnOrder
 import com.hxb.myandroidapp_1021.feature.returns.domain.repository.ReturnRepository
+import com.hxb.myandroidapp_1021.feedback.business.returns.ReturnServiceError
+import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 
 class SubmitReturnUseCase @Inject constructor(
@@ -15,7 +17,9 @@ class SubmitReturnUseCase @Inject constructor(
         location: String
     ): MReturnOrder {
         val lines = order.details.filter { it.lineNo in lineNos && it.canPutaway }
-        require(lines.isNotEmpty() && lines.size == lineNos.size)
+        if (lines.isEmpty() || lines.size != lineNos.size) {
+            throw ServiceException(ReturnServiceError.INVALID_LINES)
+        }
         return repository.confirm(
             MReturnConfirmRequest(
                 orderNo = order.orderNo,

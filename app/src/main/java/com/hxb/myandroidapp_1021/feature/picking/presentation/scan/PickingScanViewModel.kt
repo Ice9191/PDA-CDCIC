@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanController
 import com.hxb.myandroidapp_1021.core.rfid.RfidScanSound
@@ -64,7 +63,6 @@ class PickingScanViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val order = pickingRepository.loadScanOrder(orderNo)
-                if (order.orderNo != orderNo) throw NetworkException(NetworkError.INVALID_RESPONSE)
                 _uiState.update {
                     it.copy(isLoading = false, order = order, tools = order.unpickedTools())
                 }

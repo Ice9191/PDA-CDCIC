@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.overduealert.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.overduealert.data.model.MDOverdueAlert
 import com.hxb.myandroidapp_1021.feature.overduealert.data.model.MROverdueAlertQuery
@@ -10,6 +9,7 @@ import com.hxb.myandroidapp_1021.feature.overduealert.domain.enums.EOverdueAlert
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.MOverdueAlert
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.model.MOverdueAlertPage
 import com.hxb.myandroidapp_1021.feature.overduealert.domain.repository.OverdueAlertRepository
+import com.hxb.myandroidapp_1021.feedback.business.overduealert.OverdueAlertApiError
 import javax.inject.Inject
 
 private const val OVERDUE_ALARM_TYPE = "超期未还"
@@ -37,7 +37,7 @@ class OverdueAlertRepositoryImpl @Inject constructor(
         )
         val api = httpClient.retrofit.create(OverdueAlertApi::class.java)
         val res = httpClient.request(api.queryAlarms(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(OverdueAlertApiError.ALERT_LIST_DATA_NULL)
         return MOverdueAlertPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,

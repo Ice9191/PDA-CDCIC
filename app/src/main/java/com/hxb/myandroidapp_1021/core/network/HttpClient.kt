@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import com.hxb.myandroidapp_1021.core.network.NetworkSessionManager.Server
 import com.hxb.myandroidapp_1021.core.network.NetworkSessionManager.Session
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
+import com.hxb.myandroidapp_1021.core.network.annotation.ApiId
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.network.model.ApiResponse
 import com.hxb.myandroidapp_1021.core.session.SessionRepository
+import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.formatNetworkMessage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -22,7 +24,9 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.ResponseBody
+import retrofit2.Invocation
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.awaitResponse
@@ -78,7 +82,7 @@ class HttpClient @Inject constructor(
             }
 
             if (currentSession.token == null) {
-                sessions.requireLogin(currentSession)
+                sessions.requireLogin(currentSession, formatNetworkMessage(NetworkError.UNAUTHORIZED, request.apiId()))
                 throw AuthenticationRequiredException()
             }
 
@@ -134,6 +138,9 @@ class HttpClient @Inject constructor(
 
     suspend fun clearToken() = sessions.clearToken()
 
+    private fun Request.apiId(): String? =
+        tag(Invocation::class.java)?.method()?.getAnnotation(ApiId::class.java)?.value
+
     private fun readErrorMessage(
         body: ResponseBody?
     ): String? {
@@ -180,6 +187,11 @@ class HttpClient @Inject constructor(
             val data = validateResponse(received, expectedStatus)
             validateData(data)
             data
+        }.onFailure { error ->
+            if (error is NetworkException) {
+                // 仅在失败时读取原始调用的编号，读取失败时保留原异常
+                runCatching { call.request().apiId() }.getOrNull()?.let(error::attachApiId)
+            }
         }
         if (diagnosticsEnabled) {
             val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
@@ -202,6 +214,7 @@ class HttpClient @Inject constructor(
         if (!response.isSuccessful || (expectedStatus != null && status != expectedStatus)) {
             val error = NetworkException.Http(status, readErrorMessage(response.errorBody()))
             if (status == 401 && server?.requiresToken(rawRequest.url) == true) {
+                rawRequest.apiId()?.let(error::attachApiId)
                 rawRequest.tag(Session::class.java)
                     ?.let { sessions.invalidateSession(it, error.userMessage) }
             }

@@ -1,11 +1,12 @@
 package com.hxb.myandroidapp_1021.feature.serverconfig.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.serverconfig.data.remote.ServerConfigApi
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.MServerConfig
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
+import com.hxb.myandroidapp_1021.feedback.business.serverconfig.ServerConfigApiError
+import com.hxb.myandroidapp_1021.feedback.error.NetworkError
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,7 +39,7 @@ class ServerConfigRepositoryImpl @Inject constructor(
         return try {
             httpClient.request(api.checkHealth(), expectedStatus = 200) { healthy ->
                 when (healthy) {
-                    null -> throw NetworkException(NetworkError.INVALID_RESPONSE)
+                    null -> throw NetworkException(ServerConfigApiError.HEALTH_DATA_NULL)
                     false -> throw NetworkException(NetworkError.BUSINESS, "服务器暂时不可用")
                     true -> Unit
                 }

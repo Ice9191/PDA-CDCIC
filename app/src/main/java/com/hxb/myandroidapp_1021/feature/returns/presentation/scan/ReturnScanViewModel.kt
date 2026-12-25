@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -196,6 +197,9 @@ class ReturnScanViewModel @Inject constructor(
         viewModelScope.launch {
             val updatedOrder = try {
                 submit(order, lineNos, location)
+            } catch (error: ServiceException) {
+                _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
+                return@launch
             } catch (error: NetworkException) {
                 _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
                 return@launch

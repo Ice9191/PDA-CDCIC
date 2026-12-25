@@ -32,6 +32,7 @@ import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
 import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayFilter
 import com.hxb.myandroidapp_1021.feature.putaway.domain.enums.EPutawayOrderStatus
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayOrder
+import com.hxb.myandroidapp_1021.feedback.business.putaway.PutawayListFeedback
 
 private val EPutawayOrderStatus.colors
     get() = when (this) {
@@ -164,7 +165,9 @@ private fun PutawayListContent(
                     state = pager,
                     items = pager.items,
                     key = { it.orderNo },
-                    emptyText = "暂无上架单",
+                    emptyText = PutawayListFeedback.EMPTY_ORDER,
+                    loadMoreFailedText = PutawayListFeedback.LOAD_MORE_FAILED,
+                    noMoreDataText = PutawayListFeedback.NO_MORE_DATA,
                     onRefresh = onRefresh,
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,

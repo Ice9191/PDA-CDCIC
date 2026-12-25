@@ -4,6 +4,8 @@ import com.hxb.myandroidapp_1021.feature.otherpicking.domain.enums.EOtherPicking
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.MOtherPickingConfirmRequest
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.model.MOtherPickingOrder
 import com.hxb.myandroidapp_1021.feature.otherpicking.domain.repository.OtherPickingRepository
+import com.hxb.myandroidapp_1021.feedback.business.otherpicking.OtherPickingServiceError
+import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 
 class SubmitOtherPickingUseCase @Inject constructor(
@@ -14,7 +16,9 @@ class SubmitOtherPickingUseCase @Inject constructor(
         lineNos: Set<Int>
     ): MOtherPickingOrder {
         val lines = order.details.filter { it.lineNo in lineNos && it.status == EOtherPickingDetailStatus.UNPICKED }
-        require(lines.isNotEmpty() && lines.size == lineNos.size)
+        if (lines.isEmpty() || lines.size != lineNos.size) {
+            throw ServiceException(OtherPickingServiceError.INVALID_LINES)
+        }
         return repository.confirm(
             MOtherPickingConfirmRequest(
                 orderNo = order.pickingOrderNo,

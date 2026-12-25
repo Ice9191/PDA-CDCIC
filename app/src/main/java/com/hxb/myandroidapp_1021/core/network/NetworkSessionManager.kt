@@ -1,11 +1,12 @@
 package com.hxb.myandroidapp_1021.core.network
 
 import android.util.Log
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.network.model.LoginState
 import com.hxb.myandroidapp_1021.core.session.SessionRepository
 import com.hxb.myandroidapp_1021.core.session.model.ActiveSession
+import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.formatNetworkMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,7 +74,7 @@ class NetworkSessionManager(
             Session(
                 server = Server(baseUrl),
                 loginRequiredMessage = if (currentSession.token != null) {
-                    NetworkError.SERVER_CHANGED.userMessage
+                    formatNetworkMessage(NetworkError.SERVER_CHANGED)
                 } else {
                     currentSession.loginRequiredMessage
                 }
@@ -164,7 +165,7 @@ class NetworkSessionManager(
 
     fun requireLogin(
         currentSession: Session,
-        message: String = NetworkError.UNAUTHORIZED.userMessage
+        message: String
     ) {
         if (currentSession.loginRequiredMessage == null) {
             session.compareAndSet(

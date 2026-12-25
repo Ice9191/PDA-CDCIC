@@ -27,6 +27,7 @@ import com.hxb.myandroidapp_1021.core.ui.components.card.ManualScanCard
 import com.hxb.myandroidapp_1021.core.ui.components.tab.ScanTabs
 import com.hxb.myandroidapp_1021.core.ui.components.bar.TopAppBar
 import com.hxb.myandroidapp_1021.core.ui.theme.ToolSystemPdaProjectTheme
+import com.hxb.myandroidapp_1021.feedback.shared.ScanMessage
 
 /**
  * 人工拣选列表，按读签状态切换并批量确认选择
@@ -84,7 +85,11 @@ fun <T> ManualPickingList(
             OrderList(
                 orders = visibleTools,
                 listState = listState,
-                emptyText = if (selectedTab == 0) "暂无已${actionLabel}工具" else "暂无未${actionLabel}工具",
+                emptyText = if (selectedTab == 0) {
+                    ScanMessage.emptyReadTools(actionLabel = actionLabel)
+                } else {
+                    ScanMessage.emptyUnreadTools(actionLabel = actionLabel)
+                },
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -1,7 +1,6 @@
 package com.hxb.myandroidapp_1021.feature.putaway.data.repository
 
 import com.hxb.myandroidapp_1021.core.network.HttpClient
-import com.hxb.myandroidapp_1021.core.network.enums.NetworkError
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.feature.putaway.data.model.MDPutawayConfirmResult
 import com.hxb.myandroidapp_1021.feature.putaway.data.model.MDPutawayDetail
@@ -18,6 +17,7 @@ import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayDetail
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayOrder
 import com.hxb.myandroidapp_1021.feature.putaway.domain.model.MPutawayOrderPage
 import com.hxb.myandroidapp_1021.feature.putaway.domain.repository.PutawayRepository
+import com.hxb.myandroidapp_1021.feedback.business.putaway.PutawayApiError
 import javax.inject.Inject
 
 private const val DETAIL_PAGE_SIZE = 100
@@ -42,7 +42,7 @@ class PutawayRepositoryImpl @Inject constructor(
         )
         val api = httpClient.retrofit.create(PutawayApi::class.java)
         val res = httpClient.request(api.queryOrders(request), expectedStatus = 200)
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(PutawayApiError.ORDER_LIST_DATA_NULL)
         return MPutawayOrderPage(
             records = res.rows.map { it.toDomain() },
             pageNo = res.pageNo,
@@ -62,7 +62,7 @@ class PutawayRepositoryImpl @Inject constructor(
                 pageSize = DETAIL_PAGE_SIZE
             )
             val res = httpClient.request(api.queryDetails(request), expectedStatus = 200)
-                ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+                ?: throw NetworkException(PutawayApiError.ORDER_DETAIL_DATA_NULL)
             val rows = res.rows.map { it.toDomain() }
             collected += rows
             if (collected.size >= res.total || rows.isEmpty()) break
@@ -90,9 +90,9 @@ class PutawayRepositoryImpl @Inject constructor(
                 data.results.map { it.lineNo }.toSet() != lineNos ||
                 data.results.any { !it.success && it.message.isNullOrBlank() }
             ) {
-                throw NetworkException(NetworkError.INVALID_RESPONSE)
+                throw NetworkException(PutawayApiError.INVALID_SUBMIT_RESULT)
             }
-        } ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+        } ?: throw NetworkException(PutawayApiError.SUBMIT_DATA_NULL)
         return res.results.map { it.toDomain() }
     }
 
@@ -128,9 +128,9 @@ class PutawayRepositoryImpl @Inject constructor(
 
     private fun String.toOrderStatus(): EPutawayOrderStatus =
         EPutawayOrderStatus.entries.firstOrNull { it.label == this }
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(PutawayApiError.INVALID_ORDER_STATUS)
 
     private fun String.toDetailStatus(): EPutawayDetailStatus =
         EPutawayDetailStatus.entries.firstOrNull { it.label == this }
-            ?: throw NetworkException(NetworkError.INVALID_RESPONSE)
+            ?: throw NetworkException(PutawayApiError.INVALID_DETAIL_STATUS)
 }
