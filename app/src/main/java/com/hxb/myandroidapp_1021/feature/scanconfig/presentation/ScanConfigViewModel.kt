@@ -5,9 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigEpcMatch
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.hxb.myandroidapp_1021.feedback.business.scanconfig.ScanConfigFeedback
+import com.hxb.myandroidapp_1021.feedback.other.StorageException
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,11 @@ class ScanConfigViewModel @Inject constructor(
             try {
                 val form = MScanConfigForm(scanConfigRepository.loadConfig())
                 _uiState.update { it.copy(form = form, isLoaded = true) }
-            } catch (_: IOException) {
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: StorageException) {
+                notify(error.userMessage)
+            } catch (_: Exception) {
                 notify(ScanConfigFeedback.LOAD_FAILED)
             }
         }
@@ -63,7 +68,11 @@ class ScanConfigViewModel @Inject constructor(
             try {
                 scanConfigRepository.saveConfig(form.toConfig())
                 onSaveSuccess()
-            } catch (_: IOException) {
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: StorageException) {
+                notify(error.userMessage)
+            } catch (_: Exception) {
                 notify(ScanConfigFeedback.SAVE_FAILED)
             } finally {
                 _uiState.update { it.copy(isSaving = false) }

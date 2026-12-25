@@ -11,7 +11,8 @@ open class NetworkException(
     val type: NetworkError,
     serverMessage: String? = null,
     cause: Throwable? = null,
-    val apiError: ApiError? = null
+    val apiError: ApiError? = null,
+    val sourceCode: String? = null
 ) : Exception(serverMessage?.takeUnless(String::isBlank) ?: type.userMessage, cause) {
     constructor(apiError: ApiError) : this(NetworkError.INVALID_RESPONSE, apiError = apiError)
 
@@ -23,10 +24,16 @@ open class NetworkException(
     }
 
     val userMessage: String
-        get() = formatNetworkMessage(type, apiId, message ?: type.userMessage, apiError)
+        get() = formatNetworkMessage(type, apiId, message ?: type.userMessage, apiError, sourceCode)
 
     fun userMessageWithHint(hint: String): String =
-        formatNetworkMessage(type, apiId, "${message ?: type.userMessage}，$hint", apiError)
+        formatNetworkMessage(
+            type,
+            apiId,
+            "${message ?: type.userMessage}，$hint",
+            apiError,
+            sourceCode
+        )
 
     class Http(statusCode: Int, serverMessage: String?) :
         NetworkException(NetworkError.fromStatusCode(statusCode), serverMessage)

@@ -17,6 +17,7 @@ import com.hxb.myandroidapp_1021.feature.putaway.domain.usecase.SubmitPutawayUse
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
 import com.hxb.myandroidapp_1021.feedback.business.putaway.PutawayConfirmFeedback
 import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.ScannerException
 import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import com.hxb.myandroidapp_1021.navigation.PutawayConfirm
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -127,6 +128,9 @@ class PutawayConfirmViewModel @Inject constructor(
             barcodeScanner.scan { _uiState.update { it.copy(readingLocation = true) } }
         } catch (failure: CancellationException) {
             throw failure
+        } catch (failure: ScannerException) {
+            showNotification(failure.userMessage)
+            return
         } catch (_: Exception) {
             showNotification(PutawayConfirmFeedback.LOCATION_SCAN_FAILED)
             return

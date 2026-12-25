@@ -21,6 +21,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.hxb.myandroidapp_1021.feedback.business.returns.ReturnScanFeedback
+import com.hxb.myandroidapp_1021.feedback.other.ScannerException
 import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -211,7 +212,12 @@ class ReturnScanViewModel @Inject constructor(
                 _uiState.update { it.copy(isSubmitting = false, submitError = error.userMessage) }
                 return@launch
             } catch (_: Exception) {
-                _uiState.update { it.copy(isSubmitting = false, submitError = ReturnScanFeedback.SUBMIT_FAILED) }
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        submitError = ReturnScanFeedback.SUBMIT_FAILED
+                    )
+                }
                 return@launch
             }
             // 仅保留行号与 RFID 均未变化的待上架行的本次读签状态
@@ -220,7 +226,8 @@ class ReturnScanViewModel @Inject constructor(
                 current.copy(
                     order = updatedOrder,
                     tools = updatedOrder.details.filter { !it.isPutaway }.map { detail ->
-                        val previous = previousByLine[detail.lineNo]?.takeIf { it.rfid == detail.rfid }
+                        val previous =
+                            previousByLine[detail.lineNo]?.takeIf { it.rfid == detail.rfid }
                         detail.toScanItem().copy(
                             isRead = previous?.isRead == true,
                             readDate = previous?.readDate.orEmpty()
@@ -311,6 +318,11 @@ class ReturnScanViewModel @Inject constructor(
                     barcodeScanner.scan {}
                 } catch (failure: CancellationException) {
                     throw failure
+                } catch (failure: ScannerException) {
+                    if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
+                        showNotification(failure.userMessage)
+                    }
+                    return@launchBarcodeScan
                 } catch (_: Exception) {
                     if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
                         showNotification(ReturnScanFeedback.LOCATION_SCAN_FAILED)
@@ -343,7 +355,8 @@ class ReturnScanViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isLocationConfirmOpen || state.isSubmitting) return false
         val order = state.order ?: return false
-        val lineNo = matchRfid(order, rfid, state.readList.map { it.lineNo }.toSet()) ?: return false
+        val lineNo =
+            matchRfid(order, rfid, state.readList.map { it.lineNo }.toSet()) ?: return false
         val readDate = now()
         _uiState.update { current ->
             current.copy(

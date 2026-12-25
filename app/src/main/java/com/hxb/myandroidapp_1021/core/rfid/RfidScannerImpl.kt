@@ -1,12 +1,13 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
-import android.util.Log
 import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigReadMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.MScanConfig
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigSession
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
+import com.hxb.myandroidapp_1021.feedback.error.RfidError
+import com.hxb.myandroidapp_1021.feedback.other.RfidException
 import com.seuic.uhf.UHFService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -63,7 +64,11 @@ class RfidScannerImpl @Inject constructor(
 
             when (config.readMode) {
                 EScanConfigReadMode.SINGLE -> scanSingle(config, onMatch, onInventoryChanged)
-                EScanConfigReadMode.CONTINUOUS -> scanContinuously(config, onMatch, onInventoryChanged)
+                EScanConfigReadMode.CONTINUOUS -> scanContinuously(
+                    config,
+                    onMatch,
+                    onInventoryChanged
+                )
             }
         }
     }
@@ -77,7 +82,7 @@ class RfidScannerImpl @Inject constructor(
         // 盘点成功启动后开始计时，超时后取消本次扫描
         val timeoutJob = launch(start = CoroutineStart.LAZY) {
             delay(config.singleReadTimeoutMs.milliseconds)
-            error("扫描超时")
+            throw RfidException(RfidError.SCAN_TIMEOUT)
         }
 
         try {
@@ -126,7 +131,7 @@ class RfidScannerImpl @Inject constructor(
         try {
             configureReader(reader, config)
             currentCoroutineContext().ensureActive()
-            check(reader.inventoryStart()) { "无法开始 RFID 扫描" }
+            if (!reader.inventoryStart()) throw RfidException(RfidError.START_INVENTORY_FAILED)
             try {
                 currentCoroutineContext().ensureActive()
                 onInventoryChanged(true)
@@ -165,8 +170,8 @@ class RfidScannerImpl @Inject constructor(
     ) {
         configurePower(reader, config.power)
         configureInventoryParameters(reader, config.session, config.target)
-        check(reader.setParameters(UHFService.PARAMETER_CLEAR_EPCLIST, 1)) {
-            "无法清空 RFID 读头的上次扫描结果"
+        if (!reader.setParameters(UHFService.PARAMETER_CLEAR_EPCLIST, 1)) {
+            throw RfidException(RfidError.CLEAR_EPC_LIST_FAILED)
         }
     }
 
@@ -174,11 +179,9 @@ class RfidScannerImpl @Inject constructor(
         reader: UHFService,
         power: Int
     ) {
-        check(reader.setPower(power)) {
-            "无法设置 RFID 发射功率为 ${power} dBm"
+        if (!reader.setPower(power)) {
+            throw RfidException(RfidError.SET_POWER_FAILED)
         }
-        val actualPower = reader.power
-        Log.d("RfidScanner", "配置功率：${power} dBm，读头返回功率：${actualPower} dBm")
     }
 
     private fun configureInventoryParameters(
@@ -192,20 +195,16 @@ class RfidScannerImpl @Inject constructor(
             EScanConfigSession.S2 -> 2
             EScanConfigSession.S3 -> 3
         }
-        check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION, sessionValue)) {
-            "无法设置 RFID 会话机制为 ${session.name}"
+        if (!reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION, sessionValue)) {
+            throw RfidException(RfidError.SET_SESSION_FAILED)
         }
         val targetValue = when (target) {
             EScanConfigTarget.A -> 0
             EScanConfigTarget.B -> 1
         }
-        check(reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION_TARGET, targetValue)) {
-            "无法设置 RFID 翻转状态为 ${target.name}"
+        if (!reader.setParameters(UHFService.PARAMETER_INVENTORY_SESSION_TARGET, targetValue)) {
+            throw RfidException(RfidError.SET_TARGET_FAILED)
         }
-        Log.d(
-            "RfidScanner",
-            "会话机制：${session.name}，参数值：$sessionValue，翻转状态：${target.name}，参数值：$targetValue"
-        )
     }
 
     private fun openReader(): UHFService {
@@ -213,9 +212,9 @@ class RfidScannerImpl @Inject constructor(
         val reader = try {
             UHFService.getInstance()
         } catch (failure: LinkageError) {
-            throw IllegalStateException("当前设备不支持东集 RFID 扫描", failure)
+            throw RfidException(RfidError.SDK_UNSUPPORTED, failure)
         }
-        check(reader.open()) { "无法打开 RFID 读头" }
+        if (!reader.open()) throw RfidException(RfidError.OPEN_READER_FAILED)
         preparedReader = reader
         return reader
     }
@@ -223,6 +222,7 @@ class RfidScannerImpl @Inject constructor(
     private fun closeReader() {
         val reader = preparedReader ?: return
         preparedReader = null
-        runCatching { reader.close() }.onFailure { Log.w("RfidScanner", "关闭 RFID 读头失败", it) }
+        // 忽略释放异常，避免覆盖主扫描错误并确保状态复位
+        runCatching { reader.close() }
     }
 }

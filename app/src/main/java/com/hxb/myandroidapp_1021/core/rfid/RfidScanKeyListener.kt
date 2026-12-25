@@ -1,7 +1,8 @@
 package com.hxb.myandroidapp_1021.core.rfid
 
-import android.util.Log
 import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
+import com.hxb.myandroidapp_1021.feedback.error.RfidError
+import com.hxb.myandroidapp_1021.feedback.other.RfidException
 import com.seuic.scankey.IKeyEventCallback
 import com.seuic.scankey.ScanKeyService
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,7 @@ object RfidScanKeyListener {
         val keys = try {
             ScanKeyService.getInstance()
         } catch (failure: LinkageError) {
-            throw IllegalStateException("当前设备不支持东集实体扫描键", failure)
+            throw RfidException(RfidError.KEY_SDK_UNSUPPORTED, failure)
         }
         val heldKeys = mutableSetOf<Int>()
 
@@ -60,8 +61,8 @@ object RfidScanKeyListener {
             keys.registerCallback(callback, SCAN_KEY_CODES.joinToString(","))
             awaitClose()
         } finally {
+            // 忽略注销异常，避免覆盖监听期间的主错误
             runCatching { keys.unregisterCallback(callback) }
-                .onFailure { Log.w("RfidScanner", "注销实体扫描键失败", it) }
         }
     }.flowOn(Dispatchers.IO)
 }

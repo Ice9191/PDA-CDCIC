@@ -22,6 +22,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.hxb.myandroidapp_1021.feedback.business.otherputaway.OtherPutawayScanFeedback
+import com.hxb.myandroidapp_1021.feedback.other.ScannerException
 import com.hxb.myandroidapp_1021.feedback.other.ServiceException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -309,6 +310,11 @@ class OtherPutawayScanViewModel @Inject constructor(
                     barcodeScanner.scan {}
                 } catch (failure: CancellationException) {
                     throw failure
+                } catch (failure: ScannerException) {
+                    if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
+                        showNotification(failure.userMessage)
+                    }
+                    return@launchBarcodeScan
                 } catch (_: Exception) {
                     if (isLocationScanTargetShown(isDrawerTarget, lineNo)) {
                         showNotification(OtherPutawayScanFeedback.LOCATION_SCAN_FAILED)

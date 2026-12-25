@@ -1,6 +1,8 @@
 package com.hxb.myandroidapp_1021.core.scanner
 
 import android.content.Context
+import com.hxb.myandroidapp_1021.feedback.error.ScannerError
+import com.hxb.myandroidapp_1021.feedback.other.ScannerException
 import com.seuic.scanner.Scanner
 import com.seuic.scanner.Scanner.Status
 import com.seuic.scanner.ScannerFactory
@@ -36,7 +38,7 @@ class BarcodeScanner @Inject constructor(
                         Status.STATUS_DECODE_TIMEOUT,
                         Status.STATUS_DECODE_CANCELED -> channel.close()
 
-                        Status.STATUS_ERROR -> channel.close(IllegalStateException("光学扫码失败"))
+                        Status.STATUS_ERROR -> channel.close(ScannerException(ScannerError.SCAN_FAILED))
                     }
                 }
 
@@ -53,9 +55,9 @@ class BarcodeScanner @Inject constructor(
         val scanner = try {
             ScannerFactory.getScanner(context, false)
         } catch (failure: LinkageError) {
-            throw IllegalStateException("当前设备不支持东集光学扫码 SDK", failure)
+            throw ScannerException(ScannerError.SDK_UNSUPPORTED, failure)
         }
-        check(scanner.open()) { "无法打开光学扫码头" }
+        if (!scanner.open()) throw ScannerException(ScannerError.OPEN_FAILED)
         return scanner
     }
 

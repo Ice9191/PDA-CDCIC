@@ -10,9 +10,13 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.hxb.myandroidapp_1021.core.session.model.SessionSnapshot
 import com.hxb.myandroidapp_1021.core.session.model.StoredSession
+import com.hxb.myandroidapp_1021.feedback.error.StorageError
+import com.hxb.myandroidapp_1021.feedback.other.StorageException
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,16 +36,27 @@ class SessionStore @Inject constructor(
         File(context.noBackupFilesDir, "session.preferences_pb")
     }
 
-    suspend fun read(): SessionSnapshot = dataStore.data.first().toSnapshot()
+    suspend fun read(): SessionSnapshot = try {
+        dataStore.data.first().toSnapshot()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: IOException) {
+        throw StorageException(StorageError.SESSION_READ_FAILED, error)
+    }
 
     suspend fun update(
         transform: (SessionSnapshot) -> SessionSnapshot
-    ): SessionSnapshot =
+    ): SessionSnapshot = try {
         dataStore.edit { preferences ->
             val current = preferences.toSnapshot()
             val updated = transform(current)
             preferences.writeSnapshot(updated)
         }.toSnapshot()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: IOException) {
+        throw StorageException(StorageError.SESSION_WRITE_FAILED, error)
+    }
 
     private fun Preferences.toSnapshot(): SessionSnapshot {
         val baseUrl = this[SESSION_BASE_URL]

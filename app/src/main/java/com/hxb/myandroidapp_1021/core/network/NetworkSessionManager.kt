@@ -1,11 +1,12 @@
 package com.hxb.myandroidapp_1021.core.network
 
-import android.util.Log
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.network.model.LoginState
 import com.hxb.myandroidapp_1021.core.session.SessionRepository
 import com.hxb.myandroidapp_1021.core.session.model.ActiveSession
 import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.SessionException
+import com.hxb.myandroidapp_1021.feedback.other.StorageException
 import com.hxb.myandroidapp_1021.feedback.other.formatNetworkMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -154,11 +155,22 @@ class NetworkSessionManager(
             action()
         } catch (error: CancellationException) {
             throw error
-        } catch (error: Exception) {
-            Log.w(
-                "HttpClient",
-                "result=SESSION_STORAGE_FAILURE cause=${error.javaClass.simpleName}"
+        } catch (error: SessionException) {
+            throw NetworkException(
+                type = NetworkError.SESSION_STORAGE_FAILURE,
+                serverMessage = error.error.userMessage,
+                cause = error,
+                sourceCode = error.error.code
             )
+        } catch (error: StorageException) {
+            throw NetworkException(
+                type = NetworkError.SESSION_STORAGE_FAILURE,
+                serverMessage = error.error.userMessage,
+                cause = error,
+                sourceCode = error.error.code
+            )
+        } catch (error: Exception) {
+            // 抛出时保留原始 cause，不在此处重复输出警告日志
             throw NetworkException(NetworkError.SESSION_STORAGE_FAILURE, cause = error)
         }
     }

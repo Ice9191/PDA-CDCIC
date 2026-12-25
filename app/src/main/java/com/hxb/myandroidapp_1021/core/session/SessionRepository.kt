@@ -3,6 +3,8 @@ package com.hxb.myandroidapp_1021.core.session
 import com.hxb.myandroidapp_1021.core.session.model.ActiveSession
 import com.hxb.myandroidapp_1021.core.session.model.RestoredSession
 import com.hxb.myandroidapp_1021.core.session.model.StoredSession
+import com.hxb.myandroidapp_1021.feedback.error.SessionError
+import com.hxb.myandroidapp_1021.feedback.other.SessionException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -57,11 +59,15 @@ class SessionRepository @Inject constructor(
         expiresAt: String,
         fixedBaseUrl: HttpUrl? = null
     ): ActiveSession = sessionMutex.withLock {
-        require(token.isNotBlank()) { "Session token is blank" }
-        val expirationTime = Instant.parse(expiresAt)
-        require(expirationTime > Clock.System.now()) { "Session has expired" }
+        if (token.isBlank()) throw SessionException(SessionError.EMPTY_TOKEN)
+        val expirationTime = try {
+            Instant.parse(expiresAt)
+        } catch (error: IllegalArgumentException) {
+            throw SessionException(SessionError.INVALID_EXPIRES_AT, error)
+        }
+        if (expirationTime <= Clock.System.now()) throw SessionException(SessionError.EXPIRED_TOKEN)
         val currentBaseUrl = fixedBaseUrl ?: store.read().configuredBaseUrl?.toHttpUrlOrNull()
-        check(baseUrl == currentBaseUrl) { "Session server address has changed" }
+        if (baseUrl != currentBaseUrl) throw SessionException(SessionError.SERVER_CHANGED)
 
         val encryptedToken = withContext(Dispatchers.IO) {
             tokenCipher.encrypt(token, sessionMetadata(baseUrl, expirationTime))
@@ -88,7 +94,7 @@ class SessionRepository @Inject constructor(
         sessionMutex.withLock {
             store.update { snapshot ->
                 val shouldClear = expectedSession == null ||
-                    snapshot.session?.encryptedToken == expectedSession.encryptedToken
+                        snapshot.session?.encryptedToken == expectedSession.encryptedToken
                 if (shouldClear) snapshot.copy(session = null) else snapshot
             }
         }

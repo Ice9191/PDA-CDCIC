@@ -3,6 +3,10 @@ package com.hxb.myandroidapp_1021.core.rfid
 import com.hxb.myandroidapp_1021.core.network.exception.NetworkException
 import com.hxb.myandroidapp_1021.core.rfid.enums.ScanInput
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.repository.ScanConfigRepository
+import com.hxb.myandroidapp_1021.feedback.error.RfidError
+import com.hxb.myandroidapp_1021.feedback.other.RfidException
+import com.hxb.myandroidapp_1021.feedback.other.StorageException
+import com.hxb.myandroidapp_1021.feedback.other.formatRfidMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -127,8 +131,12 @@ class RfidScanController(
                 }
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (failure: Exception) {
-                onError(failure.message ?: "无法连接实体扫描键")
+            } catch (failure: StorageException) {
+                onError(failure.userMessage)
+            } catch (failure: RfidException) {
+                onError(failure.userMessage)
+            } catch (_: Exception) {
+                onError(formatRfidMessage(RfidError.KEY_LISTENER_FAILED))
             } finally {
                 holdScanJob?.cancel()
             }
@@ -167,11 +175,14 @@ class RfidScanController(
                 rfidScanner.scanEpcs(onMatch = ::matchRfid)
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (failure: Exception) {
-                onError(
-                    if (failure is NetworkException) failure.userMessage else failure.message
-                        ?: "RFID 扫描失败"
-                )
+            } catch (failure: NetworkException) {
+                onError(failure.userMessage)
+            } catch (failure: StorageException) {
+                onError(failure.userMessage)
+            } catch (failure: RfidException) {
+                onError(failure.userMessage)
+            } catch (_: Exception) {
+                onError(formatRfidMessage(RfidError.SCAN_FAILED))
             } finally {
                 releaseReaderSafely()
                 onScanningChanged(false)

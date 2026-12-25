@@ -14,10 +14,14 @@ import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigSess
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigTarget
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.enums.EScanConfigTriggerMode
 import com.hxb.myandroidapp_1021.feature.scanconfig.domain.model.MScanConfig
+import com.hxb.myandroidapp_1021.feedback.error.StorageError
+import com.hxb.myandroidapp_1021.feedback.other.StorageException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 // RFID 读取设置
@@ -55,49 +59,61 @@ class ScanConfigStore @Inject constructor(@ApplicationContext context: Context) 
     }
 
     suspend fun save(config: MScanConfig) {
-        dataStore.edit { prefs ->
-            // RFID 读取设置
-            prefs[POWER] = config.power
-            prefs[SESSION] = config.session.name
-            prefs[TARGET] = config.target.name
-            prefs[READ_MODE] = config.readMode.name
-            prefs[SINGLE_READ_TIMEOUT_MS] = config.singleReadTimeoutMs
-            prefs[TRIGGER] = config.trigger.name
-            prefs[AUTO_STOP] = config.autoStop
+        try {
+            dataStore.edit { prefs ->
+                // RFID 读取设置
+                prefs[POWER] = config.power
+                prefs[SESSION] = config.session.name
+                prefs[TARGET] = config.target.name
+                prefs[READ_MODE] = config.readMode.name
+                prefs[SINGLE_READ_TIMEOUT_MS] = config.singleReadTimeoutMs
+                prefs[TRIGGER] = config.trigger.name
+                prefs[AUTO_STOP] = config.autoStop
 
-            if (config.durationMs == null) {
-                prefs.remove(DURATION_MS)
-            } else {
-                prefs[DURATION_MS] = config.durationMs
+                if (config.durationMs == null) {
+                    prefs.remove(DURATION_MS)
+                } else {
+                    prefs[DURATION_MS] = config.durationMs
+                }
+
+                // 声音设置
+                prefs[SOUND] = config.sound
+
+                // 二维码和条形码设置
+                prefs[BARCODE_TIMEOUT_MS] = config.barcodeTimeoutMs
+
+                // 读取次数过滤
+                prefs[COUNT_ENABLED] = config.countEnabled
+                prefs[MIN_COUNT] = config.minCount
+                prefs[COUNT_WINDOW_MS] = config.countWindowMs
+
+                // EPC 编码过滤
+                prefs[EPC_ENABLED] = config.epcEnabled
+                prefs[EPC_POLICY] = config.epcPolicy.name
+                prefs[EPC_MATCH] = config.epcMatch.name
+                prefs[EPC_PATTERN] = config.epcPattern
+
+                if (config.epcLength == null) {
+                    prefs.remove(EPC_LENGTH)
+                } else {
+                    prefs[EPC_LENGTH] = config.epcLength
+                }
             }
-
-            // 声音设置
-            prefs[SOUND] = config.sound
-
-            // 二维码和条形码设置
-            prefs[BARCODE_TIMEOUT_MS] = config.barcodeTimeoutMs
-
-            // 读取次数过滤
-            prefs[COUNT_ENABLED] = config.countEnabled
-            prefs[MIN_COUNT] = config.minCount
-            prefs[COUNT_WINDOW_MS] = config.countWindowMs
-
-            // EPC 编码过滤
-            prefs[EPC_ENABLED] = config.epcEnabled
-            prefs[EPC_POLICY] = config.epcPolicy.name
-            prefs[EPC_MATCH] = config.epcMatch.name
-            prefs[EPC_PATTERN] = config.epcPattern
-
-            if (config.epcLength == null) {
-                prefs.remove(EPC_LENGTH)
-            } else {
-                prefs[EPC_LENGTH] = config.epcLength
-            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: IOException) {
+            throw StorageException(StorageError.SCAN_CONFIG_WRITE_FAILED, error)
         }
     }
 
     suspend fun read(): MScanConfig {
-        val prefs = dataStore.data.first()
+        val prefs = try {
+            dataStore.data.first()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: IOException) {
+            throw StorageException(StorageError.SCAN_CONFIG_READ_FAILED, error)
+        }
         val defaults = MScanConfig.DEFAULT
 
         return MScanConfig(

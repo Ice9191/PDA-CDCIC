@@ -3,13 +3,13 @@ package com.hxb.myandroidapp_1021.core.rfid
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
-import android.util.Log
 import com.hxb.myandroidapp_1021.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -36,20 +36,17 @@ class RfidScanSound @Inject constructor(
                 pool.setOnLoadCompleteListener { _, _, status -> loaded.complete(status == 0) }
                 val soundId = pool.load(context, R.raw.scan, 1)
                 if (soundId == 0 || !loaded.await()) {
-                    Log.w("RfidScanSound", "RFID 提示音加载失败")
                     return@withContext
                 }
 
-                for (request in requests) {
-                    if (pool.play(soundId, 1f, 1f, 1, 0, 1f) == 0) {
-                        Log.w("RfidScanSound", "RFID 提示音播放失败")
-                    }
+                requests.consumeEach {
+                    pool.play(soundId, 1f, 1f, 1, 0, 1f)
                     delay(SOUND_PLAY_INTERVAL)
                 }
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (failure: RuntimeException) {
-                Log.w("RfidScanSound", "RFID 提示音不可用", failure)
+            } catch (_: RuntimeException) {
+                // 提示音异常仅停止本次音效，保留扫描结果
             } finally {
                 requests.cancel()
                 soundPool?.release()
