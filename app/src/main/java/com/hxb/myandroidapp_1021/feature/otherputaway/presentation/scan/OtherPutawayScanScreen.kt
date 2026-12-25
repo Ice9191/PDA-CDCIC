@@ -92,6 +92,8 @@ fun OtherPutawayScanScreen(
             fields = { it.displayFields() },
             initialTab = 0,
             actionLabel = "读取",
+            emptyReadText = OtherPutawayScanFeedback.emptyReadTools(actionLabel = "读取"),
+            emptyUnreadText = OtherPutawayScanFeedback.emptyUnreadTools(actionLabel = "读取"),
             statusLabel = { it.statusLabel },
             onBackClick = { showManual = false },
             onHomeClick = onHomeClick,

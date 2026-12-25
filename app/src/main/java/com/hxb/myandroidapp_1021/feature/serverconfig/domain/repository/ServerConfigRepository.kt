@@ -9,6 +9,11 @@ interface ServerConfigRepository {
     suspend fun loadConfig(): MServerConfig
 
     /**
+     * 校验服务器地址和端口格式是否有效
+     */
+    fun isValidAddress(config: MServerConfig): Boolean
+
+    /**
      * 测试服务器连接，成功时返回 null，失败时返回可展示的说明
      */
     suspend fun testConnection(config: MServerConfig): String?

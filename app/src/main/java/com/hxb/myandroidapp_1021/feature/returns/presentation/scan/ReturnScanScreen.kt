@@ -94,6 +94,8 @@ fun ReturnScanScreen(
             fields = { it.displayFields() },
             initialTab = 0,
             actionLabel = "读取",
+            emptyReadText = ReturnScanFeedback.emptyReadTools(actionLabel = "读取"),
+            emptyUnreadText = ReturnScanFeedback.emptyUnreadTools(actionLabel = "读取"),
             onBackClick = { showManual = false },
             onHomeClick = onHomeClick,
             onConfirmToggleRead = viewModel::toggleRead

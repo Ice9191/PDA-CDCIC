@@ -189,6 +189,7 @@ class PagedListController<T>(
                 isRefreshing = true,
                 isLoadingMore = false,
                 loadMoreFailed = false,
+                loadError = null,
                 scrollToTopRequestId = scrollRequestId
             )
         }
@@ -206,6 +207,7 @@ class PagedListController<T>(
                 isLoadingMore = false,
                 loadMoreFailed = false,
                 hasLoaded = true,
+                loadError = null,
                 reachedEnd = reachedEnd,
                 currentPageNo = if (page.total > 0 && distinctItems.isNotEmpty()) 1 else 0,
                 total = page.total,
@@ -221,11 +223,13 @@ class PagedListController<T>(
         clearListFirst: Boolean
     ) {
         _state.update { current ->
+            val keepItems = !clearListFirst && current.items.isNotEmpty()
             current.copy(
                 isRefreshing = false,
                 isLoadingMore = false,
                 loadMoreFailed = false,
                 hasLoaded = true,
+                loadError = if (keepItems) null else error.userMessage,
                 reachedEnd = clearListFirst || current.reachedEnd,
                 toastMessage = error.userMessage,
                 toastId = current.toastId + 1

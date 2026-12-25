@@ -7,6 +7,7 @@ import com.hxb.myandroidapp_1021.feature.serverconfig.domain.model.MServerConfig
 import com.hxb.myandroidapp_1021.feature.serverconfig.domain.repository.ServerConfigRepository
 import com.hxb.myandroidapp_1021.feedback.business.serverconfig.ServerConfigApiError
 import com.hxb.myandroidapp_1021.feedback.error.NetworkError
+import com.hxb.myandroidapp_1021.feedback.other.formatNetworkMessage
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,15 +33,22 @@ class ServerConfigRepositoryImpl @Inject constructor(
         MServerConfig(ipAddress = it.host, port = it.port.toString())
     } ?: defaultConfig
 
+    override fun isValidAddress(config: MServerConfig): Boolean = config.toBaseUrl() != null
+
     override suspend fun testConnection(config: MServerConfig): String? {
-        val baseUrl = config.toBaseUrl() ?: return "请输入有效的 IP 地址和端口号"
+        val baseUrl = config.toBaseUrl() ?: return formatNetworkMessage(NetworkError.BAD_REQUEST)
         val api = httpClient.createRetrofit(baseUrl, healthCheckClient)
             .create(ServerConfigApi::class.java)
         return try {
             httpClient.request(api.checkHealth(), expectedStatus = 200) { healthy ->
                 when (healthy) {
                     null -> throw NetworkException(ServerConfigApiError.HEALTH_DATA_NULL)
-                    false -> throw NetworkException(NetworkError.BUSINESS, "服务器暂时不可用")
+                    false -> throw NetworkException(
+                        type = NetworkError.SERVICE_UNAVAILABLE,
+                        serverMessage = "服务器暂时不可用",
+                        apiError = ServerConfigApiError.HEALTH_UNAVAILABLE
+                    )
+
                     true -> Unit
                 }
             }

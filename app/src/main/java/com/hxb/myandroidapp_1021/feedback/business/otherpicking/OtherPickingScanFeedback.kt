@@ -5,7 +5,7 @@ import com.hxb.myandroidapp_1021.feedback.shared.ScanMessage
 
 /**
  * 其他扫描拣选页面普通反馈，异常来源见 OtherPickingApiError、OtherPickingServiceError 和 NetworkError
- * 人工拣选页空态由 ManualPickingList 经 ScanMessage 间接展示
+ * 人工拣选页弹窗文案由 ManualPickingList 使用 ScanMessage
  */
 object OtherPickingScanFeedback {
     const val LOAD_FAILED = "拣选明细加载失败，请重试"

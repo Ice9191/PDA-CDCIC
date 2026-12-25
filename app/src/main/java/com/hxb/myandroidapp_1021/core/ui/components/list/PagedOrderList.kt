@@ -3,6 +3,7 @@ package com.hxb.myandroidapp_1021.core.ui.components.list
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +31,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -60,6 +62,7 @@ fun <T> PagedOrderList(
     autoLoadMore: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     loadMoreFailedText: String = ListMessage.LOAD_MORE_FAILED,
+    retryText: String = ListMessage.RETRY,
     noMoreDataText: String = ListMessage.NO_MORE_DATA,
     itemContent: @Composable LazyItemScope.(T) -> Unit
 ) {
@@ -111,7 +114,10 @@ fun <T> PagedOrderList(
             }
     }
 
-    val showEmpty = state.hasLoaded && !state.isRefreshing && items.isEmpty()
+    val showLoadError =
+        state.hasLoaded && !state.isRefreshing && items.isEmpty() && state.loadError != null
+    val showEmpty =
+        state.hasLoaded && !state.isRefreshing && items.isEmpty() && state.loadError == null
     val showInitialLoading = !state.hasLoaded && !state.isRefreshing && items.isEmpty()
     val showFooter = state.hasLoaded && items.isNotEmpty()
 
@@ -160,6 +166,31 @@ fun <T> PagedOrderList(
                     .size(24.dp),
                 strokeWidth = 2.dp
             )
+        } else if (showLoadError) {
+            val throttledRetry = rememberThrottledClick(onRefresh)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = state.loadError,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = retryText,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .clickable(onClick = throttledRetry)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
         }
 
         ScrollToTopButton(

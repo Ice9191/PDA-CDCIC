@@ -87,6 +87,8 @@ fun OtherPickingScanScreen(
             title = { it.cardTitle },
             fields = { it.displayFields() },
             initialTab = 0,
+            emptyReadText = OtherPickingScanFeedback.emptyReadTools(actionLabel = "拣选"),
+            emptyUnreadText = OtherPickingScanFeedback.emptyUnreadTools(actionLabel = "拣选"),
             onBackClick = { showManual = false },
             onHomeClick = onHomeClick,
             onConfirmToggleRead = viewModel::toggleRead

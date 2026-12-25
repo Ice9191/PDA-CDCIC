@@ -71,6 +71,8 @@ fun PickingScanScreen(
             lineNo = { it.lineNo },
             title = { it.description },
             fields = { it.displayFields() },
+            emptyReadText = PickingScanFeedback.emptyReadTools(actionLabel = "拣选"),
+            emptyUnreadText = PickingScanFeedback.emptyUnreadTools(actionLabel = "拣选"),
             onBackClick = { showManual = false },
             onHomeClick = onHomeClick,
             onConfirmToggleRead = viewModel::toggleRead

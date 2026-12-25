@@ -44,6 +44,8 @@ fun <T> ManualPickingList(
     onConfirmToggleRead: (Set<Int>) -> Unit,
     initialTab: Int = 1,
     actionLabel: String = "拣选",
+    emptyReadText: String = ScanMessage.emptyReadTools(actionLabel = actionLabel),
+    emptyUnreadText: String = ScanMessage.emptyUnreadTools(actionLabel = actionLabel),
     statusLabel: ((T) -> String)? = null
 ) {
     val bgColor = MaterialTheme.colorScheme.background
@@ -74,7 +76,8 @@ fun <T> ManualPickingList(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            val tabLabels = listOf("已$actionLabel ${readList.size}", "未$actionLabel ${unreadList.size}")
+            val tabLabels =
+                listOf("已$actionLabel ${readList.size}", "未$actionLabel ${unreadList.size}")
             ScanTabs(
                 labels = tabLabels,
                 selectedIndex = selectedTab,
@@ -85,11 +88,7 @@ fun <T> ManualPickingList(
             OrderList(
                 orders = visibleTools,
                 listState = listState,
-                emptyText = if (selectedTab == 0) {
-                    ScanMessage.emptyReadTools(actionLabel = actionLabel)
-                } else {
-                    ScanMessage.emptyUnreadTools(actionLabel = actionLabel)
-                },
+                emptyText = if (selectedTab == 0) emptyReadText else emptyUnreadText,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -99,7 +98,8 @@ fun <T> ManualPickingList(
                 ManualScanCard(
                     title = title(tool),
                     lineLabel = "行号 ${id.toString().padStart(2, '0')}",
-                    statusText = statusLabel?.invoke(tool) ?: if (selectedTab == 0) "已$actionLabel" else "未$actionLabel",
+                    statusText = statusLabel?.invoke(tool)
+                        ?: if (selectedTab == 0) "已$actionLabel" else "未$actionLabel",
                     isRead = selectedTab == 0,
                     fields = fields(tool),
                     selected = id in selectedIds,
@@ -117,7 +117,7 @@ fun <T> ManualPickingList(
         val toReadCount = unreadList.count { lineNo(it) in selectedIds }
         val toUnreadCount = readList.count { lineNo(it) in selectedIds }
         ConfirmDialog(
-            title = "确认操作",
+            title = ScanMessage.MANUAL_CONFIRM_TITLE,
             onConfirm = {
                 onConfirmToggleRead(selectedIds)
                 selectedIds = emptySet()
@@ -126,8 +126,8 @@ fun <T> ManualPickingList(
             onDismiss = { showConfirmDialog = false }
         ) {
             Column {
-                if (toReadCount > 0) Text("人工读取 $toReadCount 件工具")
-                if (toUnreadCount > 0) Text("取消读取 $toUnreadCount 件工具")
+                if (toReadCount > 0) Text(ScanMessage.manualReadCount(count = toReadCount))
+                if (toUnreadCount > 0) Text(ScanMessage.cancelReadCount(count = toUnreadCount))
             }
         }
     }

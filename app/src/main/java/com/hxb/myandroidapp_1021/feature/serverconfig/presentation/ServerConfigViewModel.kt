@@ -61,6 +61,16 @@ class ServerConfigViewModel @Inject constructor(
         val state = _uiState.value
         if (!state.actionsEnabled) return
         val request = MServerConfig(state.ipAddress, state.port)
+        if (!serverConfigRepository.isValidAddress(request)) {
+            _uiState.update {
+                it.copy(
+                    connectionStatus = EServerConfigConnectionStatus.FAILURE,
+                    notificationMessage = ServerConfigFeedback.INVALID_ADDRESS,
+                    notificationId = it.notificationId + 1
+                )
+            }
+            return
+        }
         _uiState.update {
             it.copy(
                 isTesting = true,
@@ -71,7 +81,8 @@ class ServerConfigViewModel @Inject constructor(
         viewModelScope.launch {
             val errorMessage = serverConfigRepository.testConnection(request)
             _uiState.update { current ->
-                val resultIsCurrent = current.connectionStatus == EServerConfigConnectionStatus.TESTING
+                val resultIsCurrent =
+                    current.connectionStatus == EServerConfigConnectionStatus.TESTING
                 val hasNewNotification = resultIsCurrent && errorMessage != null
                 current.copy(
                     isTesting = false,
@@ -101,7 +112,13 @@ class ServerConfigViewModel @Inject constructor(
         val state = _uiState.value
         if (!state.actionsEnabled) return
         val config = MServerConfig(state.ipAddress, state.port)
-        _uiState.update { it.copy(isSaving = true, saveErrorMessage = null, notificationMessage = null) }
+        _uiState.update {
+            it.copy(
+                isSaving = true,
+                saveErrorMessage = null,
+                notificationMessage = null
+            )
+        }
         viewModelScope.launch {
             try {
                 if (!serverConfigRepository.saveConfig(config)) {
@@ -114,7 +131,10 @@ class ServerConfigViewModel @Inject constructor(
                 throw error
             } catch (error: NetworkException) {
                 _uiState.update {
-                    it.copy(notificationMessage = error.userMessage, notificationId = it.notificationId + 1)
+                    it.copy(
+                        notificationMessage = error.userMessage,
+                        notificationId = it.notificationId + 1
+                    )
                 }
             } catch (_: Exception) {
                 _uiState.update {

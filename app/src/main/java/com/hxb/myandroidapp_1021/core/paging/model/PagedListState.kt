@@ -5,6 +5,7 @@ data class PagedListState<T>(
     val isLoadingMore: Boolean = false,      // 是否正在加载下一页
     val loadMoreFailed: Boolean = false,     // 下一页是否加载失败
     val hasLoaded: Boolean = false,          // 是否已完成首次请求（含失败）
+    val loadError: String? = null,           // 首次加载或重查第一页的失败原因
     val reachedEnd: Boolean = false,         // 是否已到达分页末尾
     val currentPageNo: Int = 0,              // 当前已加载的页码
     val pageSize: Int = DEFAULT_PAGE_SIZE,   // 每页请求数量
